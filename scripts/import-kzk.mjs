@@ -39,11 +39,14 @@ function parse(id, h) {
     by: (field(b, "Инициатор\\(и\\)", "Ответник\\(ници\\)") ?? "").split(/;\s*/).filter(Boolean),
     against: (field(b, "Ответник\\(ници\\)", "Обединена с производство|Искане за временни мерки") ?? "").split(/;\s*/).filter(Boolean),
     status: field(b, "Текущ статус", "Наложени санкции"),
+    merged: (b.match(/Обединена с производство:\s*(КЗК\/\d+\/\d{4})/) ?? [])[1] ?? null,
     unp: (b.match(/УНП:\s*(\d{5}-\d{4}-\d{4})/) ?? [])[1] ?? null,
     decisions,
   };
 }
 
+const OUTPUT_ONLY = process.env.OUTPUT_ONLY === "1";
+if (!OUTPUT_ONLY) {
 // най-новият номер: от списъка на новите производства по ЗОП, ЗЗК и ЗК
 for (const dt of [1, 2, 3]) {
   const h = await get(`${B}/AllNewDossiers.aspx?dt=${dt}`);
@@ -55,6 +58,8 @@ const top = C.top ?? C.max - 300;
 const queue = [];
 for (let id = C.max; id > top; id--) queue.push(id);
 const since = new Date(Date.now() - 2 * 365 * 864e5).toISOString().slice(0, 10);
+// прочетени преди полето „обединена с“: още веднъж, ако нямат решение
+for (const [id, c] of Object.entries(C.cases)) if (c?.zop && !c.decisions?.length && c.merged === undefined) queue.push(Number(id));
 for (const [id, c] of Object.entries(C.cases)) if (c?.zop && !c.closed && (c.filed ?? "9") >= since && (!c.seen || Date.now() - Date.parse(c.seen) > 7 * 864e5)) queue.push(Number(id));
 // 2) назад във времето
 let low = C.low || top + 1;
@@ -72,17 +77,21 @@ if (time()) C.top = C.max;
 while (time() && low > MIN_ID) { low--; if (!(await read(low))) { low++; break; } }
 C.low = low;
 writeFileSync(CACHE, JSON.stringify(C));
+}
 
 // изход: само производствата по ЗОП
 const places = JSON.parse(readFileSync("data/places.json", "utf8")).oblasts;
 const MUNI = new Map();
 for (const o of places) for (const m of o.municipalities) MUNI.set(m.name.replace(/^Община\s+/, "").toUpperCase(), MUNI.has(m.name.replace(/^Община\s+/, "").toUpperCase()) ? null : m.code);
 MUNI.set("СТОЛИЧНА", "SOF46");
-const items = Object.entries(C.cases).filter(([, c]) => c?.zop).map(([id, c]) => {
+const byNo = new Map(Object.values(C.cases).filter((c) => c?.zop && c.no).map((c) => [c.no, c]));
+const items = Object.entries(C.cases).filter(([, c]) => c?.zop).map(([id, c0]) => {
+  // обединено производство: решението е в основното
+  const c = !c0.decisions.length && c0.merged && byNo.get(c0.merged)?.decisions.length ? { ...c0, decisions: byNo.get(c0.merged).decisions, closed: c0.closed ?? byNo.get(c0.merged).closed } : c0;
   const munis = [...new Set(c.against.map((a) => { const m = a.toUpperCase().match(/^(?:ОБЩИНА|СТОЛИЧНА ОБЩИНА)\s*(.*)$/); return m ? (/^СТОЛИЧНА/.test(a.toUpperCase()) ? "SOF46" : MUNI.get(m[1].trim())) : null; }).filter(Boolean))];
   const says = c.decisions.flatMap((d) => d.says);
-  const outcome = says.some((s) => /^отменя/i.test(s)) ? "отменено" : says.some((s) => /без уважение/i.test(s) && !/разноски/i.test(s)) ? "без уважение" : says.some((s) => /прекратява|оставя без разглеждане/i.test(s)) ? "прекратено" : c.closed ? "приключено" : "висящо";
-  return { id: Number(id), no: c.no, desc: c.desc, filed: c.filed, closed: c.closed, by: c.by, against: c.against, munis, unp: c.unp, outcome, decisions: c.decisions };
+  const outcome = says.some((s) => /^отменя/i.test(s)) ? "отменено" : says.some((s) => /без уважение/i.test(s) && !/разноски/i.test(s)) ? "без уважение" : says.some((s) => /прекратява|оставя без разглеждане/i.test(s)) ? "прекратено" : /отказано|прекратено/i.test(c.status ?? "") ? "прекратено" : c.closed || /приключено/i.test(c.status ?? "") ? "приключено" : "висящо";
+  return { id: Number(id), merged: c.merged ?? null, no: c.no, desc: c.desc, filed: c.filed, closed: c.closed, by: c.by, against: c.against, munis, unp: c.unp, outcome, decisions: c.decisions };
 }).sort((a, b) => (b.filed ?? "").localeCompare(a.filed ?? ""));
 writeFileSync("data/kzk.json", JSON.stringify({ updated: new Date().toISOString().slice(0, 10), source: B, coveredFrom: items.map((x) => x.filed).filter(Boolean).sort()[0] ?? null, items }));
-console.log(`ЗОП производства: ${items.length} (от ${items.map((x) => x.filed).filter(Boolean).sort()[0]}); отменени решения: ${items.filter((x) => x.outcome === "отменено").length}; прочетени номера ${low}–${C.max}`);
+console.log(`ЗОП производства: ${items.length} (от ${items.map((x) => x.filed).filter(Boolean).sort()[0]}); отменени решения: ${items.filter((x) => x.outcome === "отменено").length}; прочетени номера ${C.low}–${C.max}`);
