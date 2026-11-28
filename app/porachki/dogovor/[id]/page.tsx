@@ -6,6 +6,19 @@ import { MoneyFlow, type FlowLink, type FlowNode } from "@/components/MoneyFlow"
 import { AnnexList, LinksBox, SignalList } from "@/components/proc";
 import { ProjectPath } from "@/components/ProjectPath";
 import { Page, SectionTitle, Title } from "@/components/ui";
+import { kzkByUnp } from "@/lib/kzk";
+import { KzkList } from "@/components/KzkList";
+
+async function ContractKzk({ unp }: { unp: string }) {
+  const items = await kzkByUnp(unp).catch(() => []);
+  if (!items.length) return null;
+  return (
+    <section id="kzk" className="mb-10 scroll-mt-32 lg:scroll-mt-20">
+      <SectionTitle>Обжалвана пред КЗК</SectionTitle>
+      <KzkList items={items} />
+    </section>
+  );
+}
 import { tenderSignal } from "@/lib/tenderSignal";
 import { contractContext, contractFlags, linkStrength, riskLabel, riskScore } from "@/lib/redFlags";
 import { annexesByRef, buyerUrl, contractAnnexes, firmUrl, fmtDate, fmtEur, getContract, signals, supplierStats } from "@/lib/procurement";
@@ -106,6 +119,8 @@ async function Content({ params }: { params: Promise<{ id: string }> }) {
         <p className="text-xs text-muted mt-2 max-w-3xl">Сигналите са автоматични и показват кога поръчката заслужава по-внимателен поглед. Те не са обвинение в нарушение.</p>
         <SignalNote className="mt-1" />
       </section>
+
+      <ContractKzk unp={c.unp} />
 
       <section className="mb-10">
         <SectionTitle>Къде отиват парите</SectionTitle>
