@@ -33,4 +33,4 @@ jobs:
           git add data/kzk.json scripts/kzk-cache.json
           git diff --cached --quiet && exit 0
           git commit -qm "КЗК: обжалвания по ЗОП"
-          for i in 1 2 3; do git pull --rebase -q && git push -q && break; sleep 5; done
+          for i in 1 2 3; do git pull --rebase --autostash -q && git push -q && break; sleep 5; done

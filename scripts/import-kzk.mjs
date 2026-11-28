@@ -84,5 +84,5 @@ const items = Object.entries(C.cases).filter(([, c]) => c?.zop).map(([id, c]) =>
   const outcome = says.some((s) => /^отменя/i.test(s)) ? "отменено" : says.some((s) => /без уважение/i.test(s) && !/разноски/i.test(s)) ? "без уважение" : says.some((s) => /прекратява|оставя без разглеждане/i.test(s)) ? "прекратено" : c.closed ? "приключено" : "висящо";
   return { id: Number(id), no: c.no, desc: c.desc, filed: c.filed, closed: c.closed, by: c.by, against: c.against, munis, unp: c.unp, outcome, decisions: c.decisions };
 }).sort((a, b) => (b.filed ?? "").localeCompare(a.filed ?? ""));
-writeFileSync("data/kzk.json", JSON.stringify({ updated: new Date().toISOString().slice(0, 10), source: B, coveredFrom: items.at(-1)?.filed ?? null, items }));
-console.log(`ЗОП производства: ${items.length} (от ${items.at(-1)?.filed}); отменени решения: ${items.filter((x) => x.outcome === "отменено").length}; прочетени номера ${low}–${C.max}`);
+writeFileSync("data/kzk.json", JSON.stringify({ updated: new Date().toISOString().slice(0, 10), source: B, coveredFrom: items.map((x) => x.filed).filter(Boolean).sort()[0] ?? null, items }));
+console.log(`ЗОП производства: ${items.length} (от ${items.map((x) => x.filed).filter(Boolean).sort()[0]}); отменени решения: ${items.filter((x) => x.outcome === "отменено").length}; прочетени номера ${low}–${C.max}`);
