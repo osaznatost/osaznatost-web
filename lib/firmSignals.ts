@@ -48,7 +48,9 @@ export async function firmSignals(eik: string, pre?: Awaited<ReturnType<typeof s
   if (high || mid) out.push({ level: high ? "high" : "mid", kind: "risk", n: high + mid });
   if (flags.size) out.push({ level: "mid", kind: "flags", n: flags.size });
   if (total >= 5 && single / total >= 0.5) out.push({ level: "mid", kind: "single", n: Math.round((single / total) * 100) });
-  return { sigs: out, offs, debt, deals, pl, high, mid, single, total, S };
+  // базата не отговори навреме: има договори по статистиката, но списъкът е празен → резултатът е непълен
+  const incomplete = (st?.contracts ?? 0) > 0 && S.contracts.length === 0;
+  return { incomplete, sigs: out, offs, debt, deals, pl, high, mid, single, total, S };
 }
 
 /** Готовото нощно обобщение (scripts/build-firm-signals.mjs): ЕИК → [брой сигнали, сериозни, видове, дата]. */

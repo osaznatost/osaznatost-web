@@ -8,6 +8,7 @@ export async function GET(req: Request) {
   for (const e of eiks) {
     try {
       const r = await firmSignals(e);
+      if (r.incomplete) { out[e] = null; continue; }
       out[e] = { n: r.sigs.length, high: r.sigs.filter((s) => s.level === "high").length, kinds: r.sigs.map((s) => `${s.kind}:${s.n}:${s.level}`) };
     } catch { out[e] = null; }
   }
