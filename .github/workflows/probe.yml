@@ -4,17 +4,7 @@ jobs:
   p:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-        with: { ref: main }
-      - uses: actions/setup-node@v4
-        with: { node-version: 22, cache: npm }
-      - run: npm ci --ignore-scripts --no-audit --no-fund >/dev/null 2>&1; npm i --no-save --no-audit --no-fund tsx >/dev/null 2>&1; ls node_modules/.bin/tsx
-      - env:
-          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
-          NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
-          MINUTES: "3"
-          FIRST: SFO07
-          DAYS: "0"
+      - env: { PW: "${{ secrets.SITE_PASSWORD }}" }
         run: |
-          npx tsx scripts/firm-signals-direct.mts
-          node -e 'const j=require("/tmp/firm-signals-new.json");const e=Object.entries(j);console.log(e.length);console.log(e.slice(0,8).map(x=>x[0]+" "+JSON.stringify(x[1])).join("\n"))'
+          C="osaz_x"; C="osz_auth=$(printf %s "$PW" | sha256sum | cut -d' ' -f1)"
+          curl -s -H "Cookie: $C" "https://osaznatost.pavlin140.workers.dev/mesta/pvn/pvn21?k=$RANDOM" | sed 's/<[^>]*>/ /g' | grep -o "Обжалвани поръчки[^.]\{0,300\}\|КЗК е отменила[^<]\{0,150\}" | head -4
