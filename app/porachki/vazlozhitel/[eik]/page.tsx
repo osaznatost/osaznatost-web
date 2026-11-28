@@ -2,6 +2,8 @@ import { notFound } from "next/navigation";
 import SignalNote from "@/components/SignalNote";
 import { Suspense } from "react";
 import Link from "next/link";
+import { kzkOfBuyer } from "@/lib/kzk";
+import { KzkList } from "@/components/KzkList";
 import { PolDot } from "@/components/proc";
 import { AnnexList, ContractList } from "@/components/proc";
 import { Page, SectionTitle, Title } from "@/components/ui";
@@ -167,10 +169,24 @@ async function Content({ params }: { params: Promise<{ eik: string }> }) {
           </section>
         );
       })()}
+      <BuyerKzk name={name} />
       <PaidByBuyer name={name} />
       <section id="aneksi" className="mb-10 scroll-mt-32 lg:scroll-mt-20"><SectionTitle>Анекси</SectionTitle><AnnexList items={annexes.slice(0, 20)} /></section>
       <section id="dogovori" className="scroll-mt-32 lg:scroll-mt-20"><SectionTitle>Договори</SectionTitle><ContractList items={contracts.slice(0, 100)} hideBuyer /></section>
     </>
+  );
+}
+
+async function BuyerKzk({ name }: { name?: string }) {
+  const items = name ? await kzkOfBuyer(name).catch(() => []) : [];
+  if (!items.length) return null;
+  const bad = items.filter((c) => c.outcome === "отменено");
+  return (
+    <section id="kzk" className="mb-10 scroll-mt-32 lg:scroll-mt-20">
+      <SectionTitle>Обжалвания пред КЗК</SectionTitle>
+      <p className="text-[15px] text-muted -mt-3 mb-4 max-w-3xl">{items.length} жалби срещу решения на възложителя; в {bad.length} от тях Комисията за защита на конкуренцията е отменила решението като незаконосъобразно.</p>
+      <KzkList items={[...bad, ...items.filter((c) => c.outcome !== "отменено")]} />
+    </section>
   );
 }
 
