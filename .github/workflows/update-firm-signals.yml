@@ -18,7 +18,12 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
-        with: { node-version: 22 }
+        with: { node-version: 22, cache: npm }
+      - name: Фирми без поръчки (от файловете, без сайта)
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund >/dev/null 2>&1
+          npm i --no-save --no-audit --no-fund tsx >/dev/null 2>&1
+          NEW_FILE=/tmp/offline.json npx tsx scripts/firm-signals-offline.mts
       - name: Сигнали
         env:
           SITE_PASSWORD: ${{ secrets.SITE_PASSWORD }}
@@ -30,6 +35,7 @@ jobs:
           git config user.name "osaznatost-bot"; git config user.email "osaznatost-bot@users.noreply.github.com"
           for i in 1 2 3 4 5; do
             git fetch -q origin main && git reset -q --hard origin/main
+            NEW_FILE=/tmp/offline.json node scripts/merge-firm-signals.mjs
             node scripts/merge-firm-signals.mjs
             git add data/proc/firm-signals
             git diff --cached --quiet && exit 0

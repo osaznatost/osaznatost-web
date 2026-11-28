@@ -22,7 +22,10 @@ for (const c of FIRST) if (existsSync(`data/proc/place-suppliers/${c}.json`)) fo
 const lists = readdirSync("data/proc/place-suppliers").map((f) => JSON.parse(readFileSync(`data/proc/place-suppliers/${f}`, "utf8")).slice(0, 20));
 for (let i = 0; i < 20; i++) for (const L of lists) if (L[i] && /^\d{9,13}$/.test(L[i].eik)) eiks.add(L[i].eik);
 // след изпълнителите — всички фирми, свързани с длъжностни лица (пряко или през общ съдружник)
-if (existsSync("data/tr-links/by-firm")) for (const f of readdirSync("data/tr-links/by-firm")) for (const e of Object.keys(JSON.parse(readFileSync(`data/tr-links/by-firm/${f}`, "utf8")))) eiks.add(e);
+// (само тези с поръчки — останалите се смятат без сайта, scripts/firm-signals-offline.mts)
+const sup = new Set();
+for (const f of readdirSync("data/proc/supplier-totals")) for (const k of Object.keys(JSON.parse(readFileSync(`data/proc/supplier-totals/${f}`, "utf8")))) sup.add(k.replace(/\D/g, "").slice(0, 9));
+if (existsSync("data/tr-links/by-firm")) for (const f of readdirSync("data/tr-links/by-firm")) for (const e of Object.keys(JSON.parse(readFileSync(`data/tr-links/by-firm/${f}`, "utf8")))) if (sup.has(e.slice(0, 9))) eiks.add(e);
 
 const shards = {};
 const load = (k) => (shards[k] ??= existsSync(`${OUT}/${k}.json`) ? JSON.parse(readFileSync(`${OUT}/${k}.json`, "utf8")) : {});

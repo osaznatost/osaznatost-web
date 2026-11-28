@@ -29,7 +29,13 @@ export function firmsOf(links: TrLinks, only?: string): DealFirm[] {
 }
 
 /** Решенията в общината `code` за общинско имущество, в които се споменава някоя от фирмите. */
-export async function propertyDeals(code: string, firms?: DealFirm[], onlySlug?: string): Promise<Deal[]> {
+const muniMemo = new Map<string, Promise<Deal[]>>();
+export function propertyDeals(code: string, firms?: DealFirm[], onlySlug?: string): Promise<Deal[]> {
+  // Всички сделки в общината (без филтър) се смятат веднъж на процес
+  if (!firms && !onlySlug) { let p = muniMemo.get(code); if (!p) { p = propertyDealsInner(code).catch((e) => { muniMemo.delete(code); throw e; }); muniMemo.set(code, p); if (muniMemo.size > 60) muniMemo.delete(muniMemo.keys().next().value!); } return p; }
+  return propertyDealsInner(code, firms, onlySlug);
+}
+async function propertyDealsInner(code: string, firms?: DealFirm[], onlySlug?: string): Promise<Deal[]> {
   const [L, links] = await Promise.all([localData(code), firms ? Promise.resolve(null) : data<TrLinks>(`tr-links/${code}.json`)]);
   if (!L?.resolutions?.length) return [];
   const fs = (firms ?? (links ? firmsOf(links, onlySlug) : [])).map((f) => ({ f, re: firmRe(f.name) })).filter((x) => x.re);
