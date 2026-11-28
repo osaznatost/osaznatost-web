@@ -28,10 +28,15 @@ jobs:
       - name: Запис
         run: |
           git config user.name "osaznatost-bot"; git config user.email "osaznatost-bot@users.noreply.github.com"
-          git add data/proc/firm-signals
-          git diff --cached --quiet && exit 0
-          git commit -qm "Сигнали по фирми"
-          for i in 1 2 3; do git pull --rebase -q && git push -q && break; sleep 5; done
+          for i in 1 2 3 4 5; do
+            git fetch -q origin main && git reset -q --hard origin/main
+            node scripts/merge-firm-signals.mjs
+            git add data/proc/firm-signals
+            git diff --cached --quiet && exit 0
+            git commit -qm "Сигнали по фирми"
+            git push -q && break
+            sleep 10
+          done
       - name: Публикуване (за да се видят значките)
         env: { GH_TOKEN: "${{ github.token }}" }
         run: gh workflow run deploy-cloudflare.yml --ref main
