@@ -1,5 +1,5 @@
 // Като build-firm-signals.mjs, но смята направо в Node (същият код lib/firmSignals.ts), без да минава през сайта:
-// по-бързо и без лимитите на Cloudflare Workers. Пуска се с: npx tsx scripts/firm-signals-direct.ts
+// по-бързо и без лимитите на Cloudflare Workers. Пуска се с: npx tsx scripts/firm-signals-direct.mts
 // Нужно: NEXT_PUBLIC_SUPABASE_URL и NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY (от тайните в GitHub).
 import { readFileSync, writeFileSync, mkdirSync, readdirSync, existsSync } from "node:fs";
 import { firmSignals } from "@/lib/firmSignals";
