@@ -30,7 +30,7 @@
   "17 2 * * *"
  ],
  "update-concessions.yml": [
-  "7 5 * * *"
+  "7 */3 * * *"
  ],
  "update-data.yml": [
   "17 4 * * *",
