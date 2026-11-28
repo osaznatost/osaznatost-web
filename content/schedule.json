@@ -17,6 +17,9 @@
  "deploy-cloudflare.yml": [
   "17 */6 * * *"
  ],
+ "kzk-mac.yml": [
+  "37 */3 * * *"
+ ],
  "update-abroad.yml": [
   "41 5 * * *"
  ],
