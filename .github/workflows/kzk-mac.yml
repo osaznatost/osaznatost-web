@@ -29,8 +29,15 @@ jobs:
       - run: caffeinate -i -s node scripts/import-kzk.mjs
       - name: Запис
         run: |
+          git status --short | head -20
+          cp data/kzk.json scripts/kzk-cache.json "$RUNNER_TEMP/"
           git config user.name "osaznatost-bot"; git config user.email "osaznatost-bot@users.noreply.github.com"
-          git add data/kzk.json scripts/kzk-cache.json
-          git diff --cached --quiet && exit 0
-          git commit -qm "КЗК: обжалвания по ЗОП"
-          for i in 1 2 3; do git pull --rebase --autostash -q && git push -q && break; sleep 5; done
+          for i in 1 2 3; do
+            git fetch -q origin main && git reset -q --hard origin/main
+            cp "$RUNNER_TEMP/kzk.json" data/; cp "$RUNNER_TEMP/kzk-cache.json" scripts/
+            git add data/kzk.json scripts/kzk-cache.json
+            git diff --cached --quiet && exit 0
+            git commit -qm "КЗК: обжалвания по ЗОП"
+            git push -q && break
+            sleep 5
+          done
