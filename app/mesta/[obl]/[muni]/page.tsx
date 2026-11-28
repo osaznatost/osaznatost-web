@@ -17,6 +17,8 @@ import { AuditsList } from "@/components/AuditsList";
 import { auditsOfMuni } from "@/lib/audits";
 import { adfiOfMuni } from "@/lib/adfi";
 import { concessionsOfMuni } from "@/lib/concessions";
+import { kzkOfMuni } from "@/lib/kzk";
+import { KzkList } from "@/components/KzkList";
 import { ConcessionList } from "@/components/Concessions";
 import { AdfiList } from "@/components/AdfiList";
 import { MuniPower } from "@/components/MuniPower";
@@ -49,7 +51,7 @@ export default async function MuniPage({ params }: { params: Promise<{ obl: stri
     ...hist.filter((h) => h.expenditure != null).map((h) => ({ series: "Разходи", x: h.year, value: Math.round(h.expenditure! / 1e5) / 10 })),
     ...hist.filter((h) => h.debt != null).map((h) => ({ series: "Дълг", x: h.year, value: Math.round(h.debt! / 1e5) / 10 })),
   ];
-  const [P, PO, audits, adfi, conc] = await Promise.all([placeData(m.code), placeObl(), auditsOfMuni(m.code), adfiOfMuni(m.code).catch(() => []), concessionsOfMuni(m.code).catch(() => [])]);
+  const [P, PO, audits, adfi, conc, kzk] = await Promise.all([placeData(m.code), placeObl(), auditsOfMuni(m.code), adfiOfMuni(m.code).catch(() => []), concessionsOfMuni(m.code).catch(() => []), kzkOfMuni(m.code).catch(() => ({ from: null, items: [] }))]);
   const C = P?.census, OC = PO.oblasts[m.code.slice(0, 3)], BG = PO.country;
   const names = Object.fromEntries(m.settlements.map(([ek, name, t]) => [ek, { name, town: t === 0 }]));
   const pc = (part: number | undefined, total: number) => (part == null ? "–" : `${fmt(share(part, total), 1)}%`);
@@ -173,6 +175,14 @@ export default async function MuniPage({ params }: { params: Promise<{ obl: stri
           <SectionTitle>Проверки на Сметната палата</SectionTitle>
           <p className="text-[15px] text-muted -mt-3 mb-4 max-w-3xl">Одитните доклади, в които е проверявана общината. В тях са констатациите и препоръките; при съмнение за престъпление Сметната палата сезира прокуратурата.</p>
           <AuditsList items={audits} />
+        </section>
+      )}
+
+      {kzk.items.length > 0 && (
+        <section id="kzk" className="mb-12 scroll-mt-32 lg:scroll-mt-20">
+          <SectionTitle>Обжалвани поръчки (КЗК)</SectionTitle>
+          <p className="text-[15px] text-muted -mt-3 mb-4 max-w-3xl">Жалби на участници срещу решения на общината по обществени поръчки. Когато Комисията за защита на конкуренцията отмени решение, значи го е намерила за незаконосъобразно. {kzk.items.filter((c) => c.outcome === "отменено").length} от {kzk.items.length} жалби са довели до отмяна{kzk.from ? ` (данните са от ${kzk.from.slice(0, 4)} г. насам)` : ""}.</p>
+          <KzkList items={[...kzk.items.filter((c) => c.outcome === "отменено"), ...kzk.items.filter((c) => c.outcome !== "отменено")]} />
         </section>
       )}
 
