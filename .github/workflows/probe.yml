@@ -16,5 +16,5 @@ jobs:
           FIRST: SFO07
           DAYS: "0"
         run: |
-          npx tsx scripts/firm-signals-direct.ts
+          npx tsx scripts/firm-signals-direct.mts
           node -e 'const j=require("/tmp/firm-signals-new.json");const e=Object.entries(j);console.log(e.length);console.log(e.slice(0,8).map(x=>x[0]+" "+JSON.stringify(x[1])).join("\n"))'
