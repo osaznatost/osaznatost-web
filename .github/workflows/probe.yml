@@ -8,7 +8,7 @@ jobs:
         with: { ref: main }
       - uses: actions/setup-node@v4
         with: { node-version: 22, cache: npm }
-      - run: npm ci --ignore-scripts --no-audit --no-fund >/dev/null 2>&1; ls node_modules/.bin/tsx
+      - run: npm ci --ignore-scripts --no-audit --no-fund >/dev/null 2>&1; npm i --no-save --no-audit --no-fund tsx >/dev/null 2>&1; ls node_modules/.bin/tsx
       - env:
           NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
