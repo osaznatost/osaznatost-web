@@ -14,3 +14,11 @@ export async function kzkOfBuyer(name: string) {
   const n = norm(name);
   return ((await kzkFile())?.items ?? []).filter((c) => c.against.some((a) => norm(a) === n));
 }
+
+let byUnp: Promise<Map<string, KzkCase[]>> | null = null;
+/** Производствата пред КЗК за дадена поръчка (по уникалния номер, УНП). */
+export async function kzkByUnp(unp: string | null | undefined): Promise<KzkCase[]> {
+  if (!unp) return [];
+  byUnp ??= kzkFile().then((f) => { const m = new Map<string, KzkCase[]>(); for (const c of f?.items ?? []) if (c.unp) (m.get(c.unp) ?? m.set(c.unp, []).get(c.unp)!).push(c); return m; }).catch(() => { byUnp = null; return new Map(); });
+  return (await byUnp).get(unp) ?? [];
+}

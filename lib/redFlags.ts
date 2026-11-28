@@ -2,6 +2,7 @@ import type { Annex, Contract } from "@/lib/procurement";
 import { THRESHOLDS } from "@/lib/buyerAnalysis";
 import { buyerContracts, politicalLinks, supplierContracts } from "@/lib/procurement";
 import { foundedDate, sharedPeople, trHitsMany, trMany, type TrHit } from "@/lib/tr";
+import { kzkByUnp } from "@/lib/kzk";
 import { napDebtsMany } from "@/lib/napDebtors";
 import { legalException } from "@/lib/legalException.mjs";
 
@@ -78,6 +79,9 @@ export async function contractFlags(c: Contract, annexes: Annex[] = [], politica
     const d = [...debts.values()].find((x) => x.since && x.since <= c.contract_date!);
     if (d) f.push({ id: "debtor", label: "Длъжник към държавата", why: `Изпълнителят е в публичния списък на НАП за неплатени данъци и осигуровки от ${d.since!.split("-").reverse().join(".")} (сега ${Math.round(d.eur).toLocaleString("bg-BG")} €), т.е. преди договора. По закон такива задължения са основание за отстраняване от поръчка, освен ако са под 1% от оборота.`, weight: 10 });
   }
+  // КЗК е отменила решение на възложителя по същата поръчка (по УНП)
+  const kz = (await kzkByUnp(c.unp).catch(() => [])).filter((x) => x.outcome === "отменено");
+  if (kz.length) f.push({ id: "kzk", label: "Отменено от КЗК", why: `Комисията за защита на конкуренцията е отменила решение на възложителя по тази поръчка като незаконосъобразно (${kz.map((x) => x.no ?? x.id).join(", ")}).`, weight: 15 });
   if (ctx) {
     if (ctx.depTotal >= 100000 && ctx.depShare >= 0.8) f.push({ id: "dependent", label: "Зависима от един възложител", why: `${Math.round(ctx.depShare * 100)}% от всички поръчки на фирмата са от този възложител.`, weight: 10 });
     if (ctx.buyerTotal >= 1e6 && ctx.buyerShare >= 0.2) f.push({ id: "concentration", label: "Голям дял при възложителя", why: `Фирмата е получила ${Math.round(ctx.buyerShare * 100)}% от парите по поръчките на този възложител.`, weight: ctx.buyerShare >= 0.35 ? 12 : 8 });
