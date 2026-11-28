@@ -38,12 +38,18 @@ async function all(table, select, key = "id") {
     last = rows[rows.length - 1][key];
   }
 }
-const C = await all("proc_contracts", "id,tender_id,buyer_eik,buyer_name,supplier_eiks,supplier_names,tender_name,contract_number,contract_date,contract_type,procedure_type,offers_count,disqualified_offers_count,estimated_value_eur,contract_value_eur,has_subcontractors,subcontracting_percent");
+const C = await all("proc_contracts", "id,unp,tender_id,buyer_eik,buyer_name,supplier_eiks,supplier_names,tender_name,contract_number,contract_date,contract_type,procedure_type,offers_count,disqualified_offers_count,estimated_value_eur,contract_value_eur,has_subcontractors,subcontracting_percent");
 const A = await all("proc_annexes", "id,buyer_eik,contract_number,value_difference_eur");
 const B = await all("proc_buyers", "eik,municipality,municipality_code,oblast,level", "eik");
 const buyerInfo = new Map(B.map((b) => [b.eik, b]));
 const added = new Map();
 for (const a of A) { const k = `${a.buyer_eik}|${a.contract_number}`; added.set(k, (added.get(k) ?? 0) + Math.max(0, a.value_difference_eur ?? 0)); }
+
+// КЗК: отменени решения по УНП; НАП: длъжници (от файловете)
+import { existsSync as _ex, readFileSync as _rd } from "node:fs";
+const KZK = new Set((_ex("data/kzk.json") ? JSON.parse(_rd("data/kzk.json", "utf8")).items : []).filter((x) => x.outcome === "отменено" && x.unp).map((x) => x.unp));
+const napSh = new Map();
+const nap = (e) => { const k = String(e).slice(0, 2); if (!napSh.has(k)) napSh.set(k, _ex(`data/proc/nap-debtors/${k}.json`) ? JSON.parse(_rd(`data/proc/nap-debtors/${k}.json`, "utf8")) : {}); const sh = napSh.get(k); return sh[e] ?? sh[String(e).slice(0, 9)] ?? null; };
 
 function flags(c) {
   const f = [], v = c.contract_value_eur ?? 0, est = c.estimated_value_eur ?? 0;
@@ -63,6 +69,8 @@ function flags(c) {
   if (ps === 1) f.push(["political_name", 8]);
   if (c.has_subcontractors && Number(String(c.subcontracting_percent ?? "").replace(",", ".")) >= 50) f.push(["sub", 8]);
   if (young(c)) f.push(["new", 15]);
+  if (c.contract_date && (c.supplier_eiks ?? []).some((e) => { const d = nap(e); return d && d[3] && d[3] <= c.contract_date; })) f.push(["debtor", 10]);
+  if (c.unp && KZK.has(c.unp)) f.push(["kzk", 15]);
   for (const [id, w] of signalFlags(tenderSignal(c.tender_id))) f.push([id, w]);
   return f;
 }
