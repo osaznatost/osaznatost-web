@@ -3,6 +3,7 @@ import SignalNote from "@/components/SignalNote";
 import { MultiLine } from "@/components/Charts";
 import { Page, SectionTitle, Title } from "@/components/ui";
 import RISK from "@/data/risk.json";
+import TOP from "@/data/proc/firm-signals-top.json";
 import { buyerUrl, contractRef, firmUrl, fmtEur } from "@/lib/procurement";
 import { fmt } from "@/lib/stats";
 
@@ -28,6 +29,27 @@ function Table({ rows, kind }: { rows: Agg[]; kind: "buyer" | "supplier" }) {
           <td className="text-right px-2">{pc(b.single, b.n)}</td>{kind === "supplier" && <td className="text-right px-2">{b.political ? "да" : ""}</td>}
         </tr>
       ))}</tbody></table></div>
+  );
+}
+
+const KIND: Record<string, string> = { sanctions: "санкции", officials: "длъжностни лица", political: "политик", debt: "дълг към НАП", property: "общинско имущество", risk: "рискови договори", flags: "тревожни флагове", single: "без конкуренция" };
+function SignalsTop() {
+  const T = TOP as unknown as { updated: string; counted: number; rows: { eik: string; name: string | null; n: number; high: number; kinds: string[]; contracts: number; eur: number }[] };
+  if (!T.rows?.length) return null;
+  return (
+    <section id="signali" className="mb-12 scroll-mt-32 lg:scroll-mt-20">
+      <SectionTitle>Изпълнители с най-много сигнали</SectionTitle>
+      <p className="text-[15px] text-muted -mt-3 mb-3 max-w-3xl">Същите сигнали като в карето на всяка фирма: връзки с длъжностни лица и политици, дълг към НАП, сделки с общинско имущество, рискови договори, тревожни флагове. Подредени по сериозните сигнали, после по сумата. Сметнати са {T.counted.toLocaleString("bg-BG")} изпълнители (към {T.updated.split("-").reverse().join(".")}); списъкът се допълва всеки час. Сигнал е повод за въпрос, не доказателство.</p>
+      <div className="overflow-x-auto"><table className="w-full text-[15px] num">
+        <thead><tr className="text-left border-b border-rule text-sm text-muted"><th className="py-2 pr-3">Изпълнител</th><th className="px-2">Сигнали</th><th className="text-right px-2">Договори</th><th className="text-right px-2">Стойност</th></tr></thead>
+        <tbody>{T.rows.slice(0, 60).map((r) => (
+          <tr key={r.eik} className="border-b border-rule align-top">
+            <td className="py-1.5 pr-3"><Link href={`${firmUrl(r.eik)}#signali`}>{r.name ?? r.eik}</Link></td>
+            <td className="px-2 text-sm"><span className={`inline-block rounded-full px-1.5 text-white text-[11px] font-semibold mr-1 ${r.high ? "bg-red" : "bg-[#e08a2e]"}`}>{r.n}</span>{r.kinds.map((k) => KIND[k.split(":")[0]] ?? k).join(", ")}</td>
+            <td className="text-right px-2">{r.contracts}</td><td className="text-right px-2">{fmtEur(r.eur)}</td>
+          </tr>
+        ))}</tbody></table></div>
+    </section>
   );
 }
 
@@ -60,6 +82,7 @@ export default function Risk() {
       </section>
       <section className="mb-12"><SectionTitle>Възложители с най-много пари в рискови договори</SectionTitle><p className="text-[15px] text-muted -mt-3 mb-3">Само възложители с поне 20 договора.</p><Table rows={R.buyers.slice(0, 50)} kind="buyer" /></section>
       <section className="mb-12"><SectionTitle>Фирми с най-много пари от рискови договори</SectionTitle><Table rows={R.suppliers.slice(0, 50)} kind="supplier" /></section>
+      <SignalsTop />
       <section className="mb-12"><SectionTitle>По области</SectionTitle>
         <div className="overflow-x-auto"><table className="w-full text-[15px] num"><thead><tr className="text-left border-b border-rule text-sm text-muted"><th className="py-2 pr-3">Област</th><th className="text-right px-2">Договори</th><th className="text-right px-2">Среден индекс</th><th className="text-right px-2">Висок риск</th><th className="text-right px-2">Една оферта</th><th className="text-right px-2">Сума с висок риск</th></tr></thead>
           <tbody>{R.oblasts.map((o) => <tr key={o.key} className="border-b border-rule"><td className="py-1.5 pr-3">{o.key}</td><td className="text-right px-2">{o.n}</td><td className="text-right px-2">{o.avg}</td><td className="text-right px-2">{pc(o.risky, o.n)}</td><td className="text-right px-2">{pc(o.single, o.n)}</td><td className="text-right px-2">{fmtEur(o.riskyValue)}</td></tr>)}</tbody></table></div>

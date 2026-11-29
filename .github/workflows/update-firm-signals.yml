@@ -37,7 +37,8 @@ jobs:
             git fetch -q origin main && git reset -q --hard origin/main
             NEW_FILE=/tmp/offline.json node scripts/merge-firm-signals.mjs
             node scripts/merge-firm-signals.mjs
-            git add data/proc/firm-signals
+            node scripts/build-firm-signals-top.mjs
+            git add data/proc/firm-signals data/proc/firm-signals-top.json
             git diff --cached --quiet && exit 0
             git commit -qm "Сигнали по фирми"
             git push -q && break
