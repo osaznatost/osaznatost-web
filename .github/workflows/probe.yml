@@ -1,12 +1,23 @@
 name: probe
 on: workflow_dispatch
+permissions:
+  contents: write
 jobs:
   p:
     runs-on: ubuntu-latest
+    timeout-minutes: 60
     steps:
-      - env: { PW: "${{ secrets.SITE_PASSWORD }}" }
-        run: |
-          C="osz_auth=$(printf %s "$PW" | sha256sum | cut -d' ' -f1)"
-          B=https://osaznatost.pavlin140.workers.dev
-          for u in /mesta/sfo/sfo07 /mesta/mon/mon24; do
-            r=$(curl -s -o p.html -w "%{http_code} %{time_total}" -H "Cookie: $C" "$B$u?z=$RANDOM"); echo "PG $u $r $(grep -o 'data-osz-partial="[^"]*"' p.html | head -2 | tr '\n' ' ') $(grep -o 'Изпълнители с най-много сигнали\|АДФИ е установила[^<]*\|Възможно съвпадение' p.html | sort -u | head -3 | tr '\n' ';')"; done
+      - uses: actions/checkout@v4
+        with: { ref: main }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+          RISK_ONLY: "1"
+        run: node scripts/build-place-suppliers.mjs 2>&1 | tail -5
+      - run: |
+          cp -r data/proc/place-risk "$RUNNER_TEMP/pr"
+          git config user.name "osaznatost-bot"; git config user.email "osaznatost-bot@users.noreply.github.com"
+          for i in 1 2 3; do git fetch -q origin main && git reset -q --hard origin/main; cp "$RUNNER_TEMP"/pr/*.json data/proc/place-risk/; git add data/proc/place-risk; git diff --cached --quiet && exit 0; git commit -qm "Рискът в общините: и анексите"; git push -q && break; sleep 5; done
+          echo PUSHED
