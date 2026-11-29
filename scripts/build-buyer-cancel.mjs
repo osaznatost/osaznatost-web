@@ -25,6 +25,19 @@ for (const [eik, b] of B) {
 }
 rates.sort((a, b) => a - b);
 const median = rates.length ? rates[Math.floor(rates.length / 2)] : null;
-const out = { updated: new Date().toISOString().slice(0, 10), from: S.first, to: S.last, median, buyers };
+// Общината като възложител: „ОБЩИНА <име>“ от обявленията ↔ кода на общината.
+const names = existsSync(`${DIR}/names.json`) ? JSON.parse(readFileSync(`${DIR}/names.json`, "utf8")) : {};
+const norm = (x) => String(x ?? "").toUpperCase().replace(/[„“"'.]/g, "").replace(/\s*-\s*/g, " ").replace(/\s+/g, " ").trim();
+const places = JSON.parse(readFileSync("data/places.json", "utf8"));
+const byName = new Map();
+for (const o of places.oblasts) for (const m of o.municipalities) byName.set(`ОБЩИНА ${norm(m.name)}`, [...(byName.get(`ОБЩИНА ${norm(m.name)}`) ?? []), m.code]);
+const munis = {};
+for (const [eik, nm] of Object.entries(names)) {
+  const codes = byName.get(norm(nm));
+  if (codes?.length !== 1 || !buyers[eik]) continue;
+  const c = codes[0];
+  if (!munis[c] || buyers[eik][0] > buyers[munis[c]][0]) munis[c] = eik; // при няколко ЕИК (клонове) — този с повече процедури
+}
+const out = { updated: new Date().toISOString().slice(0, 10), from: S.first, to: S.last, median, buyers, munis };
 writeFileSync("data/proc/buyer-cancel.json", JSON.stringify(out));
-console.log(`Възложители: ${B.size}; медиана на прекратените (≥10 процедури): ${median == null ? "–" : (median * 100).toFixed(1) + "%"}; обхват ${S.first} – ${S.last}`);
+console.log(`Общини: ${Object.keys(munis).length}; възложители: ${B.size}; медиана на прекратените (≥10 процедури): ${median == null ? "–" : (median * 100).toFixed(1) + "%"}; обхват ${S.first} – ${S.last}`);
