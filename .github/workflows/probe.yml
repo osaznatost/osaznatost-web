@@ -6,7 +6,7 @@ jobs:
     steps:
       - run: |
           UA="osaznatost-bot/1.0 (+https://osaznatost.pavlin140.workers.dev)"
-          curl -sL -A "$UA" "https://www.samokov.bg/bg/web/council/sessions-2023-2027" > s.html; wc -c s.html
-          grep -o 'href="https://www.samokov.bg/[^"]*council[^"]*"' s.html | sort -u | head -40
-          grep -o '_cur=[0-9]*' s.html | sort -u | tail -5
-          grep -o 'href="https://www.samokov.bg/web/council/w/[^"]*"' s.html | head -40 | tail -10
+          P="https://www.samokov.bg/bg/web/council/sessions-2023-2027?p_p_id=com_liferay_asset_publisher_web_portlet_AssetPublisherPortlet_INSTANCE_ihev&p_p_lifecycle=0&p_p_state=normal&p_p_mode=view&_com_liferay_asset_publisher_web_portlet_AssetPublisherPortlet_INSTANCE_ihev_delta=12&p_r_p_resetCur=false&_com_liferay_asset_publisher_web_portlet_AssetPublisherPortlet_INSTANCE_ihev_cur=4"
+          curl -sL -A "$UA" "$P" > p4.html; grep -o 'href="https://www.samokov.bg/web/council/w/[^"]*"' p4.html | sort -u | python3 -c "import sys,urllib.parse;[print(urllib.parse.unquote(l.strip())) for l in sys.stdin]"
+          U=$(grep -o 'href="https://www.samokov.bg/web/council/w/[^"]*"' p4.html | sort -u | tail -1 | cut -d'"' -f2); echo "U=$U"
+          curl -sL -A "$UA" "$U" > post.html; grep -o 'href="[^"]*documents[^"]*"' post.html | head -10
