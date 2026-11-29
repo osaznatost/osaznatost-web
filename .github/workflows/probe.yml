@@ -6,5 +6,4 @@ jobs:
     steps:
       - run: |
           UA="osaznatost-bot/1.0 (+https://osaznatost.pavlin140.workers.dev)"
-          curl -sL -A "$UA" https://www.gabrovo.bg/bg/page/274 > g.html; wc -c g.html
-          grep -o 'href="[^"]*"[^>]*>[^<]\{3,120\}' g.html | grep -iv "dropdown\|nav-link" | sed -n '1,80p'
+          for u in "https://www.gabrovo.bg/bg/search/council" "https://www.gabrovo.bg/bg/page/1728"; do echo "== $u"; curl -sL -A "$UA" "$u" > g.html; wc -c g.html; grep -o '<form[^>]*>\|<input[^>]*name="[^"]*"[^>]*>\|<select[^>]*>' g.html | head -15; grep -o 'href="[^"]*"[^>]*>[^<]\{3,120\}' g.html | grep -v "dropdown\|/bg/page/\(5[5-9]\|6[01]\|1[0-9][0-9]\)\b" | sed -n '30,80p'; done
