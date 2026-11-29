@@ -6,4 +6,9 @@ jobs:
     steps:
       - run: |
           UA="osaznatost-bot/1.0 (+https://osaznatost.pavlin140.workers.dev)"
-          for u in "https://www.gabrovo.bg/bg/search/council" "https://www.gabrovo.bg/bg/page/1728"; do echo "== $u"; curl -sL -A "$UA" "$u" > g.html; wc -c g.html; grep -o '<form[^>]*>\|<input[^>]*name="[^"]*"[^>]*>\|<select[^>]*>' g.html | head -15; grep -o 'href="[^"]*"[^>]*>[^<]\{3,120\}' g.html | grep -v "dropdown\|/bg/page/\(5[5-9]\|6[01]\|1[0-9][0-9]\)\b" | sed -n '30,80p'; done
+          curl -sL -A "$UA" -c j -b j "https://www.gabrovo.bg/bg/search/council" > g.html
+          grep -o '<option[^>]*>[^<]*' g.html | head -15
+          T=$(grep -o '<option value="[^"]*"[^>]*>Решени[^<]*' g.html | head -1 | cut -d'"' -f2); echo T=$T
+          curl -sL -A "$UA" -c j -b j -X POST --data "_method=POST&data[Document][type]=$T&data[Document][number]=&data[Document][date]=&data[Document][keywords]=" "https://www.gabrovo.bg/bg/search/council" > r.html; wc -c r.html
+          sed 's/<[^>]*>/ /g' r.html | tr -s ' \n' | grep -v "^ *$" | sed -n '/Търсене/,$p' | head -c 2500; echo
+          grep -o 'href="[^"]*\(\.pdf\|document\|Document\|/bg/document\)[^"]*"' r.html | head -10; grep -o 'page:[0-9]*\|/page:[0-9]*' r.html | sort -u | tail -3
