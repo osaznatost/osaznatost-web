@@ -7,9 +7,10 @@ const norm = (s: string) => s.toUpperCase().replace(/\s+/g, " ").trim();
 /** Санкции за даден човек по пълно име. */
 export const sanctionsFor = (name: string) => SANCTIONS.people.find((p) => norm(p.name) === norm(name));
 import cases from "@/content/cases.json";
-/** Обвинения и присъди за човек: съвпадение по първо и последно име. */
+/** Обвинения и присъди за човек: съвпадение по първо и последно име, а ако и двете са с три имена — и по бащиното
+ *  (иначе кметът на Лом Цветан Петров Цветанов би се смесил с бившия министър Цветан Генчев Цветанов). */
 export function casesFor(name: string) {
-  const w = name.toUpperCase().split(/\s+/);
-  return cases.cases.filter((c) => { const v = c.person.toUpperCase().split(/\s+/); return v[0] === w[0] && v.at(-1) === w.at(-1); })
+  const w = name.toUpperCase().replace(/\(.*?\)/g, "").trim().split(/\s+/);
+  return cases.cases.filter((c) => { const v = c.person.toUpperCase().replace(/\(.*?\)/g, "").trim().split(/\s+/); return v[0] === w[0] && v.at(-1) === w.at(-1) && (v.length < 3 || w.length < 3 || v[1] === w[1]); })
     .map((c) => ({ ...c, levelLabel: cases.levels[c.level as keyof typeof cases.levels].label }));
 }
