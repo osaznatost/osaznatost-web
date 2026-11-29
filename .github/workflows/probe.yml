@@ -9,19 +9,11 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
       - run: |
-          cat > /tmp/t.mjs <<'JS'
-          const key = (d) => KEYFN;
-          JS
           node -e '
           const src=require("fs").readFileSync("scripts/import-ocds-people.mjs","utf8");
-          const k=src.match(/const key = [^\n]+/)[0];
-          eval(k.replace("const key","globalThis.key"));
-          (async()=>{const tags={};let ex=null,n=0;
-          for(const d of ["2026-11-20","2026-11-21","2026-11-24","2026-11-25"]){
-            const r=await fetch(`https://storage.eop.bg/open-data-${d}/${encodeURIComponent(key(d))}`);const j=JSON.parse((await r.text()).replace(/^﻿/,""));
-            for(const x of j.releases||[]){for(const t of x.tag||[])tags[t]=(tags[t]||0)+1;
-              if(!ex&&((x.tag||[]).some(t=>/termin|implement|contractAmend/i.test(t))||x.contracts?.some(c=>c.implementation))){ex=x}}
-          }
-          console.log(JSON.stringify(tags));
-          if(ex)console.log(JSON.stringify({tag:ex.tag,contracts:ex.contracts,awards:ex.awards?.map(a=>({value:a.value}))}).slice(0,3000));
-          })()'
+          eval(src.match(/const key = [^\n]+/)[0].replace("const key","globalThis.key"));
+          (async()=>{let n=0,ex=[];const tags={};
+          for(let i=1;i<=30;i++){const d=new Date(Date.now()-i*864e5).toISOString().slice(0,10);
+            const r=await fetch(`https://storage.eop.bg/open-data-${d}/${encodeURIComponent(key(d))}`);if(!r.ok)continue;const j=JSON.parse((await r.text()).replace(/^﻿/,""));
+            for(const x of j.releases||[]){for(const t of x.tag||[])tags[t]=(tags[t]||0)+1;if((x.tag||[]).includes("contractUpdate")||(x.tag||[]).some(t=>/termin|implement/.test(t))){n++;if(ex.length<2)ex.push(x)}}}
+          console.log("TAGS",JSON.stringify(tags),"N",n);for(const x of ex)console.log("EX",JSON.stringify({tag:x.tag,contracts:x.contracts,parties:x.parties?.map(p=>p.name)}).slice(0,2500));})()'
