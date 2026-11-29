@@ -98,7 +98,8 @@ if (!process.env.ONLY && !process.env.RISK_ONLY) {
       try {
         const single = await get(`proc_contracts_geo?contract_date=gte.${since}&offers_count=eq.1&contract_value_eur=gt.0&order=contract_value_eur.desc.nullslast&limit=20&municipality_code=eq.${code}`);
         const lite = await get(`proc_contracts_geo?select=contract_date,contract_value_eur,supplier_eiks,supplier_names&municipality_code=eq.${code}&contract_date=gte.${since}&contract_value_eur=gte.30000&order=contract_date.desc&limit=2000`);
-        writeFileSync(`${RD}/${code}.json`, JSON.stringify({ since, single, lite }));
+        const annex = await get(`proc_annexes_geo?published_at=gte.${since}&value_difference_eur=gt.0&order=value_difference_eur.desc.nullslast&limit=20&municipality_code=eq.${code}`).catch(() => null);
+        writeFileSync(`${RD}/${code}.json`, JSON.stringify({ since, single, lite, ...(annex ? { annex } : {}) }));
         ok++;
       } catch (e) { console.log("place-risk грешка", code, e.message); }
     }

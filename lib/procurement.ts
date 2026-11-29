@@ -83,7 +83,7 @@ const at = (f: PlaceFilter) => (hasGeo(f) ? "proc_annexes_geo" : "proc_annexes")
 export const latestContracts = (f: PlaceFilter = {}) => q<Contract>(`${ct(f)}?contract_date=not.is.null&order=contract_date.desc&limit=30${geoQ(f)}`);
 export const biggestContracts = (since: string, f: PlaceFilter = {}) =>
   q<Contract>(`${ct(f)}?contract_date=gte.${since}&contract_value_eur=gt.0&order=contract_value_eur.desc.nullslast&limit=20${geoQ(f)}`);
-type PlaceRisk = { since: string; single: Contract[]; lite: Pick<Contract, "contract_date" | "contract_value_eur" | "supplier_eiks" | "supplier_names">[] };
+type PlaceRisk = { since: string; annex?: Annex[]; single: Contract[]; lite: Pick<Contract, "contract_date" | "contract_value_eur" | "supplier_eiks" | "supplier_names">[] };
 /** Готовият файл за една община (scripts/build-place-suppliers.mjs), ако покрива искания период. */
 async function placeRisk(f: PlaceFilter, since: string) {
   if (!f.obshtina || f.mesto || f.nivo) return null;
@@ -95,8 +95,8 @@ export const singleOfferBig = async (since: string, f: PlaceFilter = {}) =>
 /** Договори от дадена дата, в които са посочени подизпълнители. */
 export const subcontracted = (since: string, f: PlaceFilter = {}) =>
   q<Contract>(`${ct(f)}?contract_date=gte.${since}&has_subcontractors=is.true&order=contract_date.desc&limit=40${geoQ(f)}`);
-export const biggestAnnexes = (since: string, f: PlaceFilter = {}) =>
-  q<Annex>(`${at(f)}?published_at=gte.${since}&value_difference_eur=gt.0&order=value_difference_eur.desc.nullslast&limit=20${geoQ(f)}`);
+export const biggestAnnexes = async (since: string, f: PlaceFilter = {}) =>
+  (await placeRisk(f, since))?.annex?.filter((a) => (a.published_at ?? "") >= since) ?? q<Annex>(`${at(f)}?published_at=gte.${since}&value_difference_eur=gt.0&order=value_difference_eur.desc.nullslast&limit=20${geoQ(f)}`);
 
 export type PlaceStat = { oblast?: string; municipality?: string; municipality_code?: string; ekatte?: string; settlement?: string; is_village?: boolean; contracts: number; total_eur: number | null; single_offer: number; buyers?: number };
 export const placeOblasts = () => q<PlaceStat>(`proc_place_oblast?order=total_eur.desc.nullslast`);
