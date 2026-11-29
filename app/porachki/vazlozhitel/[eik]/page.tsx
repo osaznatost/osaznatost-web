@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { kzkOfBuyer } from "@/lib/kzk";
 import { KzkList } from "@/components/KzkList";
+import { TenderCancel } from "@/components/TenderCancel";
 import { PolDot } from "@/components/proc";
 import { AnnexList, ContractList } from "@/components/proc";
 import { Page, SectionTitle, Title } from "@/components/ui";
@@ -170,6 +171,7 @@ async function Content({ params }: { params: Promise<{ eik: string }> }) {
         );
       })()}
       <BuyerKzk name={name} />
+      <TenderCancel eik={eik} />
       <PaidByBuyer name={name} />
       <section id="aneksi" className="mb-10 scroll-mt-32 lg:scroll-mt-20"><SectionTitle>Анекси</SectionTitle><AnnexList items={annexes.slice(0, 20)} /></section>
       <section id="dogovori" className="scroll-mt-32 lg:scroll-mt-20"><SectionTitle>Договори</SectionTitle><ContractList items={contracts.slice(0, 100)} hideBuyer /></section>

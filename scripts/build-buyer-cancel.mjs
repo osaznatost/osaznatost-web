@@ -1,0 +1,30 @@
+// Обобщение на прекратените процедури по възложители (от data/tender-cancel, scripts/import-ocds-cancel.mjs)
+// → data/proc/buyer-cancel.json: { updated, from, to, median, buyers: { ЕИК: [обявени, прекратени изцяло, прекратени отчасти, [[номер, обявена, заглавие, прекратена]...последните 8]] } }.
+// Броим само процедурите, обявени в обхвата (за тях знаем и обявяването, и прекратяването).
+import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+const DIR = "data/tender-cancel";
+const S = JSON.parse(readFileSync(`${DIR}/state.json`, "utf8"));
+const B = new Map();
+for (const f of readdirSync(DIR).filter((x) => /^\d\d\.json$/.test(x))) {
+  for (const [tid, [eik, pub, lots, canc, title, cdate]] of Object.entries(JSON.parse(readFileSync(`${DIR}/${f}`, "utf8")))) {
+    if (!eik || !pub) continue;
+    const b = B.get(eik) ?? { n: 0, full: 0, part: 0, list: [] };
+    b.n++;
+    const all = canc.includes("*") || (lots.length > 0 && lots.every((l) => canc.includes(l)));
+    if (all) b.full++; else if (canc.length) b.part++;
+    if (all || canc.length) b.list.push([Number(tid), pub, title, cdate, all ? 1 : 0]);
+    B.set(eik, b);
+  }
+}
+const buyers = {};
+const rates = [];
+for (const [eik, b] of B) {
+  b.list.sort((a, c) => String(c[3] ?? c[1]).localeCompare(String(a[3] ?? a[1])));
+  buyers[eik] = [b.n, b.full, b.part, b.list.slice(0, 8)];
+  if (b.n >= 10) rates.push(b.full / b.n);
+}
+rates.sort((a, b) => a - b);
+const median = rates.length ? rates[Math.floor(rates.length / 2)] : null;
+const out = { updated: new Date().toISOString().slice(0, 10), from: S.first, to: S.last, median, buyers };
+writeFileSync("data/proc/buyer-cancel.json", JSON.stringify(out));
+console.log(`Възложители: ${B.size}; медиана на прекратените (≥10 процедури): ${median == null ? "–" : (median * 100).toFixed(1) + "%"}; обхват ${S.first} – ${S.last}`);
