@@ -7,8 +7,17 @@ jobs:
       - run: |
           UA="osaznatost-bot/1.0 (+https://osaznatost.pavlin140.workers.dev)"
           curl -sL -A "$UA" -c j -b j "https://www.gabrovo.bg/bg/search/council" > g.html
-          grep -o '<option[^>]*>[^<]*' g.html | head -15
-          T=$(grep -o '<option value="[^"]*"[^>]*>Решени[^<]*' g.html | head -1 | cut -d'"' -f2); echo T=$T
-          curl -sL -A "$UA" -c j -b j -X POST --data "_method=POST&data[Document][type]=$T&data[Document][number]=&data[Document][date]=&data[Document][keywords]=" "https://www.gabrovo.bg/bg/search/council" > r.html; wc -c r.html
-          sed 's/<[^>]*>/ /g' r.html | tr -s ' \n' | grep -v "^ *$" | sed -n '/Търсене/,$p' | head -c 2500; echo
-          grep -o 'href="[^"]*\(\.pdf\|document\|Document\|/bg/document\)[^"]*"' r.html | head -10; grep -o 'page:[0-9]*\|/page:[0-9]*' r.html | sort -u | tail -3
+          python3 - <<'P'
+          import re,urllib.parse,subprocess
+          s=open('g.html').read(); f=s[s.find('id="DocumentCouncilForm"'):]; f=f[:f.find('</form>')]
+          fields=re.findall(r'<input[^>]*type="hidden"[^>]*>',f); print(fields)
+          data=[]
+          for x in fields:
+            n=re.search(r'name="([^"]+)"',x); v=re.search(r'value="([^"]*)"',x)
+            if n: data.append((n.group(1), v.group(1) if v else ''))
+          data+= [('data[Document][type]','1'),('data[Document][number]',''),('data[Document][date]',''),('data[Document][keywords]','')]
+          open('post.txt','w').write(urllib.parse.urlencode(data))
+          P
+          curl -sL -A "$UA" -c j -b j -X POST --data @post.txt -H "Referer: https://www.gabrovo.bg/bg/search/council" "https://www.gabrovo.bg/bg/search/council" > r.html; wc -c r.html
+          python3 -c "
+          import re;s=open('r.html').read();i=s.find('DocumentCouncilForm');t=re.sub(r'<script.*?</script>','',s[i:],flags=re.S);t=re.sub(r'<[^>]+>',' ',t);t=re.sub(r'\s+',' ',t);print(t[:2500]);print(re.findall(r'href=\"([^\"]+)\"',s[i:])[:25])"
