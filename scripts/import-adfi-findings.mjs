@@ -3,15 +3,19 @@
 // вредите и дали има сезиране на прокуратурата. Текстът е от самия PDF; ако е сканиран — разпознаване (OCR) с tesseract.
 // Учтиво: 1 PDF на ~3 с; кеш в data/adfi-findings.json (прочетените не се четат пак). Нужно: pdftotext, pdftoppm, tesseract (+bul).
 import { readFileSync, writeFileSync, existsSync, mkdtempSync, rmSync } from "node:fs";
-import { execFileSync } from "node:child_process";
+import { execFileSync, execFile } from "node:child_process";
+import { promisify } from "node:util";
+const run = promisify(execFile);
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 const UA = "osaznatost-bot/1.0 (+https://osaznatost.pavlin140.workers.dev)";
-const MINUTES = Number(process.env.MINUTES ?? 50), OCR_PAGES = Number(process.env.OCR_PAGES ?? 40), T0 = Date.now();
+const MINUTES = Number(process.env.MINUTES ?? 50), HEAD = Number(process.env.HEAD ?? 6), TAIL = Number(process.env.TAIL ?? 10), T0 = Date.now();
 const OUT = "data/adfi-findings.json";
 const F = existsSync(OUT) ? JSON.parse(readFileSync(OUT, "utf8")) : { items: {} };
 const A = JSON.parse(readFileSync("data/adfi.json", "utf8")).items;
+// версия 2: проверка за „счупен“ текстов слой — прочетените без OCR и без находки се четат отново
+for (const [u, x] of Object.entries(F.items)) if (!x.v && !x.ocr && !x.auan && !x.violations) delete F.items[u];
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const num = (s) => Number(String(s).replace(/[\s ]/g, "").replace(/\.(?=\d{3}(\D|$))/g, "").replace(",", "."));
 
@@ -41,17 +45,24 @@ for (const a of A) {
     let t = readFileSync(join(dir, "a.txt"), "utf8");
     const pages = Number((execFileSync("pdfinfo", [join(dir, "a.pdf")]).toString().match(/Pages:\s+(\d+)/) ?? [])[1] ?? 0);
     let byOcr = false;
-    if (t.replace(/\s/g, "").length < 200 * Math.max(1, pages) * 0.3) {
-      // сканиран документ: разпознаване на първите OCR_PAGES страници
-      execFileSync("pdftoppm", ["-r", "150", "-gray", "-png", "-l", String(OCR_PAGES), join(dir, "a.pdf"), join(dir, "p")]);
-      t = "";
-      for (let i = 1; i <= Math.min(pages, OCR_PAGES); i++) {
-        const f = [join(dir, `p-${i}.png`), join(dir, `p-${String(i).padStart(2, "0")}.png`), join(dir, `p-${String(i).padStart(3, "0")}.png`)].find(existsSync);
-        if (f) t += execFileSync("tesseract", [f, "-", "-l", "bul"], { stdio: ["ignore", "pipe", "ignore"] }).toString() + "\n";
-      }
+    // без текстов слой или с „счупен“ текст (букви, но не кирилица) → разпознаване (OCR)
+    const letters = (t.match(/\p{L}/gu) ?? []).length, cyr = (t.match(/[\u0400-\u04FF]/g) ?? []).length;
+    if (letters < 150 * Math.max(1, pages) || cyr / Math.max(1, letters) < 0.5) {
+      // първите страници (съдържание, проверени поръчки) и последните (констатации, актове, заключение)
+      const want = [...new Set([...Array.from({ length: Math.min(pages, HEAD) }, (_, i) => i + 1), ...Array.from({ length: Math.min(pages, TAIL) }, (_, i) => pages - i)])].filter((x) => x >= 1 && x <= pages).sort((a, b) => a - b);
+      const texts = new Array(want.length).fill("");
+      let k = 0;
+      await Promise.all(Array.from({ length: 4 }, async () => {
+        while (k < want.length) {
+          const i = k++, pg = want[i], base = join(dir, `p${pg}`);
+          await run("pdftoppm", ["-r", "150", "-gray", "-png", "-f", String(pg), "-l", String(pg), "-singlefile", join(dir, "a.pdf"), base]);
+          texts[i] = (await run("tesseract", [`${base}.png`, "-", "-l", "bul"], { maxBuffer: 1 << 24 })).stdout;
+        }
+      }));
+      t = texts.join("\n");
       byOcr = true; ocr++;
     }
-    F.items[a.url] = { pages, ocr: byOcr, ...analyse(t) };
+    F.items[a.url] = { v: 2, pages, ocr: byOcr, ...analyse(t) };
     if (++n % 25 === 0) writeFileSync(OUT, JSON.stringify(F));
   } catch (e) { fail++; console.log(`грешка ${a.no}: ${e.message.slice(0, 120)}`); }
   finally { rmSync(dir, { recursive: true, force: true }); }
