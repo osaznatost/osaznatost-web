@@ -8,5 +8,5 @@ jobs:
         run: |
           C="osz_auth=$(printf %s "$PW" | sha256sum | cut -d' ' -f1)"
           B=https://osaznatost.pavlin140.workers.dev
-          for u in /porachki/firma/831652485 /porachki/firma/831652485 /mesta/sfo/sfo07 /mesta/sfo/sfo07; do
-            r=$(curl -s -o p.html -w "%{http_code} %{time_total}" -H "Cookie: $C" "$B$u?z=$RANDOM"); echo "PG $u $r $(grep -c 'osz-partial' p.html) $(grep -o 'Изпълнители с най-много сигнали\|АДФИ е установила[^<]*\|Възможно съвпадение' p.html | sort -u | head -3 | tr '\n' ';')"; done
+          for u in /mesta/sfo/sfo07 /mesta/mon/mon24; do
+            r=$(curl -s -o p.html -w "%{http_code} %{time_total}" -H "Cookie: $C" "$B$u?z=$RANDOM"); echo "PG $u $r $(grep -o 'data-osz-partial="[^"]*"' p.html | head -2 | tr '\n' ' ') $(grep -o 'Изпълнители с най-много сигнали\|АДФИ е установила[^<]*\|Възможно съвпадение' p.html | sort -u | head -3 | tr '\n' ';')"; done
