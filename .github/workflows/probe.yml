@@ -9,4 +9,4 @@ jobs:
           curl -sL -A "$UA" -X POST --data-urlencode "filter1=Търси вписани в регистъра" --data "findEIK=&findNAME=" https://register.ksb.bg/spravki.php > s.html; wc -c s.html
           sed 's/<[^>]*>/ | /g' s.html | tr -s ' \n|' | grep -v "^ *$" | sed -n '1,400p' | grep -n "ЕИК\|[0-9]\{9\}" | head -20
           grep -o '<tr[^>]*>' s.html | wc -l
-          curl -sL -A "$UA" -X POST --data-urlencode "filter1=Търси по ЕИК/Име" --data "findEIK=131090107&findNAME=" https://register.ksb.bg/spravki.php > e.html; sed 's/<[^>]*>/ | /g' e.html | tr -s ' \n|' | grep -v "^ *$" | tail -c 1500
+          curl -sL -A "$UA" -X POST --data-urlencode "filter1=Търси по ЕИК/Име" --data "findEIK=831652485&findNAME=" https://register.ksb.bg/spravki.php > e.html; sed 's/<[^>]*>/ | /g' e.html | tr -s ' \n|' | grep -v "^ *$" | tail -c 2500
