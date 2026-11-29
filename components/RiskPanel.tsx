@@ -8,6 +8,7 @@ import Link from "next/link";
 import { connection } from "next/server";
 import { auditsOfMuni } from "@/lib/audits";
 import { kzkOfMuni } from "@/lib/kzk";
+import { adfiBad, adfiFindings, adfiOfMuni } from "@/lib/adfi";
 import { localData, localIndex, normFirm, personHref } from "@/lib/local";
 import {
   PROC_READY, type PlaceFilter, biggestAnnexes, contractRef, contractUrl, firmUrl, fmtEur, muniContractsLite, supplierTotal, placeSuppliersAll, politicalLinks, singleOfferBig,
@@ -189,6 +190,8 @@ async function RiskPanelInner({ codes, f, scope }: { codes: string[]; f: PlaceFi
 
   // 6. Одити на Сметната палата и АДФИ, в които се споменава общината
   const audits = (await Promise.all(codes.map((c) => auditsOfMuni(c).catch(() => { part.v = true; part.why.push("err"); return []; })))).flat();
+  const adf = one ? await within((async () => { const [a, F] = await Promise.all([adfiOfMuni(codes[0]), adfiFindings()]); return a.filter((r) => r.self && adfiBad(F[r.url])).map((r) => ({ r, f: F[r.url] })); })(), [], 3000, "adfi") : [];
+  if (adf.length) { const dmg = adf.some(({ f }) => f.damages.length || f.prosecutor); sigs.push({ href: "#adfi", level: dmg || adf.length >= 2 ? "high" : "mid", title: `АДФИ е установила нарушения в ${adf.length} проверк${adf.length > 1 ? "и" : "а"} на общината след 2024 г.`, body: <ul className="mt-1 space-y-0.5">{adf.slice(0, 4).map(({ r, f }) => <li key={r.url}><a href={r.url} target="_blank" rel="noreferrer">доклад {r.no}</a> ({r.date?.split("-").reverse().join(".")}): {[f.auan ? `${f.auan} акт${f.auan > 1 ? "а" : ""}` : "", f.damages.length ? "вреди" : "", f.prosecutor ? "към прокуратурата" : ""].filter(Boolean).join(", ") || "нарушения"}</li>)}</ul> }); }
   const kz = one ? (await within(kzkOfMuni(codes[0]), { from: null, items: [] }, 3000, "kzk")).items.filter((c) => c.outcome === "отменено") : [];
   if (kz.length) sigs.push({ href: "#kzk", level: kz.length >= 3 ? "high" : "mid", title: `КЗК е отменила ${kz.length} решени${kz.length > 1 ? "я" : "е"} на общината по обществени поръчки като незаконосъобразн${kz.length > 1 ? "и" : "о"}`, body: <ul className="mt-1 space-y-0.5">{kz.slice(0, 4).map((c) => <li key={c.id}><a href={`https://reg.cpc.bg/Dossier.aspx?DossID=${c.id}`} target="_blank" rel="noreferrer">{(c.desc ?? c.no ?? "").replace(/^с КЗК\S* /, "").slice(0, 120)}</a>{c.filed ? ` (${c.filed.slice(0, 4)})` : ""}</li>)}</ul> });
   if (audits.length) sigs.push({ level: "mid", title: `${audits.length} одитни доклада за ${one ? "общината" : "общини в областта"}`, body: <ul className="mt-1 space-y-0.5">{audits.slice(0, 4).map((a) => <li key={a.id}><a href={a.url} target="_blank" rel="noreferrer">{a.title.slice(0, 120)}</a> ({a.year})</li>)}</ul> });
