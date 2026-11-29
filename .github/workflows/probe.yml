@@ -6,5 +6,7 @@ jobs:
     steps:
       - env: { PW: "${{ secrets.SITE_PASSWORD }}" }
         run: |
-          C="osaz_x"; C="osz_auth=$(printf %s "$PW" | sha256sum | cut -d' ' -f1)"
-          curl -s -H "Cookie: $C" "https://osaznatost.pavlin140.workers.dev/mesta/pvn/pvn21?k=$RANDOM" | sed 's/<[^>]*>/ /g' | grep -o "Обжалвани поръчки[^.]\{0,300\}\|КЗК е отменила[^<]\{0,150\}" | head -4
+          C="osz_auth=$(printf %s "$PW" | sha256sum | cut -d' ' -f1)"
+          B=https://osaznatost.pavlin140.workers.dev
+          for u in / /parlament /parlament/dareniya /parlament/partiya/dps /porachki/risk /porachki/metodologiya /mesta/sfo/sfo07 /mesta/pvn/pvn21 /mesta/mon/mon24 /porachki/firma/130206808 /porachki/firma/831652485 /lica/ivan-aleksandrov-gavalyugov /proverki/sankcii /porachki/vazlozhitel/000776099; do
+            r=$(curl -s -o p.html -w "%{http_code} %{time_total}" -H "Cookie: $C" "$B$u?z=$RANDOM"); echo "PG $u $r $(grep -c 'Страницата не се зареди\|osz-partial' p.html)"; done
