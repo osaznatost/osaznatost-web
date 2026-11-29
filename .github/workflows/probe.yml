@@ -6,6 +6,4 @@ jobs:
     steps:
       - run: |
           UA="osaznatost-bot/1.0 (+https://osaznatost.pavlin140.workers.dev)"
-          curl -sL -A "$UA" "https://register.ksb.bg/index-top.php" > t.html
-          grep -o 'href="[^"]*"\|onclick="[^"]*"\|action="[^"]*"\|name="[^"]*"\|target="[^"]*"' t.html | sort -u | head -40
-          for p in $(grep -o 'href="[a-z_-]*\.php[^"]*"' t.html | cut -d'"' -f2 | sort -u | head -6); do echo "== $p"; curl -sL -A "$UA" "https://register.ksb.bg/$p" | sed 's/<[^>]*>/ /g' | tr -s ' \n' | head -c 1200; echo; curl -sL -A "$UA" "https://register.ksb.bg/$p" | grep -o '<form[^>]*>\|<input[^>]*>\|<select[^>]*>' | head -12; done
+          for p in listFirms.php zalicheni.php spravki.php; do echo "== $p"; curl -sL -A "$UA" "https://register.ksb.bg/$p" > x.html; wc -c x.html; grep -o '<form[^>]*>\|<input[^>]*>\|<select[^>]*>\|href="[^"]*php[^"]*"' x.html | sort -u | head -20; sed 's/<[^>]*>/ /g' x.html | tr -s ' \n' | grep -v "^ *$" | sed -n '20,60p' | cut -c1-200; done
