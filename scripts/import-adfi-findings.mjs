@@ -32,6 +32,8 @@ function analyse(t) {
 }
 
 let n = 0, ocr = 0, fail = 0;
+// предпазител: каквото е прочетено, се записва и при прекалено дълъг документ
+setTimeout(() => { F.updated = new Date().toISOString().slice(0, 10); writeFileSync(OUT, JSON.stringify(F)); console.log(`Спрях по време: ${n} прочетени`); process.exit(0); }, (MINUTES + 8) * 60e3).unref();
 for (const a of A) {
   if ((Date.now() - T0) / 60e3 > MINUTES) break;
   if (F.items[a.url]) continue;
@@ -55,8 +57,10 @@ for (const a of A) {
       await Promise.all(Array.from({ length: 4 }, async () => {
         while (k < want.length) {
           const i = k++, pg = want[i], base = join(dir, `p${pg}`);
-          await run("pdftoppm", ["-r", "150", "-gray", "-png", "-f", String(pg), "-l", String(pg), "-singlefile", join(dir, "a.pdf"), base]);
-          texts[i] = (await run("tesseract", [`${base}.png`, "-", "-l", "bul"], { maxBuffer: 1 << 24 })).stdout;
+          try {
+            await run("pdftoppm", ["-r", "150", "-gray", "-png", "-f", String(pg), "-l", String(pg), "-singlefile", join(dir, "a.pdf"), base], { timeout: 120000 });
+            texts[i] = (await run("tesseract", [`${base}.png`, "-", "-l", "bul"], { maxBuffer: 1 << 24, timeout: 180000, env: { ...process.env, OMP_THREAD_LIMIT: "1" } })).stdout;
+          } catch { /* страницата се пропуска */ }
         }
       }));
       t = texts.join("\n");
