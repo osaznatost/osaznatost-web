@@ -4,9 +4,24 @@ jobs:
   p:
     runs-on: ubuntu-latest
     steps:
-      - env: { PW: "${{ secrets.SITE_PASSWORD }}" }
-        run: |
-          C="osz_auth=$(printf %s "$PW" | sha256sum | cut -d' ' -f1)"
-          B=https://osaznatost.pavlin140.workers.dev
-          for u in /porachki/risk /parlament/dareniya /mesta/pvn/pvn21 /porachki/firma/130206808; do
-            r=$(curl -s -o p.html -w "%{http_code} %{time_total}" -H "Cookie: $C" "$B$u?z=$RANDOM"); echo "PG $u $r $(grep -o 'data-osz-partial="[^"]*"' p.html | head -2 | tr '\n' ' ') $(grep -o 'Изпълнители с най-много сигнали\|АДФИ е установила[^<]*\|Възможно съвпадение' p.html | sort -u | head -3 | tr '\n' ';')"; done
+      - uses: actions/checkout@v4
+        with: { ref: main }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: |
+          cat > /tmp/t.mjs <<'JS'
+          const key = (d) => KEYFN;
+          JS
+          node -e '
+          const src=require("fs").readFileSync("scripts/import-ocds-people.mjs","utf8");
+          const k=src.match(/const key = [^\n]+/)[0];
+          eval(k.replace("const key","globalThis.key"));
+          (async()=>{const tags={};let ex=null,n=0;
+          for(const d of ["2026-11-20","2026-11-21","2026-11-24","2026-11-25"]){
+            const r=await fetch(`https://storage.eop.bg/open-data-${d}/${encodeURIComponent(key(d))}`);const j=JSON.parse((await r.text()).replace(/^﻿/,""));
+            for(const x of j.releases||[]){for(const t of x.tag||[])tags[t]=(tags[t]||0)+1;
+              if(!ex&&((x.tag||[]).some(t=>/termin|implement|contractAmend/i.test(t))||x.contracts?.some(c=>c.implementation))){ex=x}}
+          }
+          console.log(JSON.stringify(tags));
+          if(ex)console.log(JSON.stringify({tag:ex.tag,contracts:ex.contracts,awards:ex.awards?.map(a=>({value:a.value}))}).slice(0,3000));
+          })()'
