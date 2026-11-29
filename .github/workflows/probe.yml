@@ -6,4 +6,5 @@ jobs:
     steps:
       - run: |
           UA="osaznatost-bot/1.0 (+https://osaznatost.pavlin140.workers.dev)"
-          for u in https://register.ksb.bg/ https://ksb.bg/ https://www.ksb.bg/registar https://register.ksb.bg/bg/search; do echo "== $u"; curl -sL -A "$UA" -m 30 -o p.html -w "%{http_code} %{url_effective} %{size_download}\n" "$u" || true; grep -o '<title>[^<]*' p.html | head -1; grep -o 'href="[^"]*"' p.html | grep -i "regist\|search\|tursene\|firm\|member" | sort -u | head -15; grep -o '<form[^>]*>' p.html | head -3; done
+          curl -sL -A "$UA" https://register.ksb.bg/ | head -c 1500; echo
+          for s in $(curl -sL -A "$UA" https://register.ksb.bg/ | grep -o 'src="[^"]*\.js"' | cut -d'"' -f2); do echo "-- $s"; curl -sL -A "$UA" "https://register.ksb.bg/$s" | grep -o '"/api[^"]*"\|/api/[a-zA-Z/_-]*\|https://[a-z.]*ksb[^"]*' | sort -u | head -20; done
