@@ -4,6 +4,7 @@ import { MuniElections } from "@/components/MuniElections";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { MultiLine } from "@/components/Charts";
+import { MuniFunctions } from "@/components/MuniFunctions";
 import { Page, SectionTitle, Title } from "@/components/ui";
 import { quarterLabel } from "@/lib/places";
 import { findOblastBySlug, muniElection, muniFinance, muniFunds, muniSlug, oblastList, placeHref } from "@/lib/regions";
@@ -139,6 +140,8 @@ export default async function MuniPage({ params }: { params: Promise<{ obl: stri
           </section>
         );
       })()}
+
+      <MuniFunctions code={m.code} population={C?.population ?? f?.pop ?? null} />
 
       {P?.ipop && P.ipop.projects.length > 0 && (
         <section className="mb-12">
