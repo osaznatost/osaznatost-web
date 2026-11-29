@@ -20,6 +20,7 @@ import { type AdfiFinding, adfiBad, adfiFindings, adfiOfMuni } from "@/lib/adfi"
 import { concessionsOfMuni } from "@/lib/concessions";
 import { kzkOfMuni } from "@/lib/kzk";
 import { KzkList } from "@/components/KzkList";
+import { TenderCancel } from "@/components/TenderCancel";
 import { ConcessionList } from "@/components/Concessions";
 import { AdfiList } from "@/components/AdfiList";
 import { MuniPower } from "@/components/MuniPower";
@@ -188,6 +189,8 @@ export default async function MuniPage({ params }: { params: Promise<{ obl: stri
           <KzkList items={[...kzk.items.filter((c) => c.outcome === "отменено"), ...kzk.items.filter((c) => c.outcome !== "отменено")]} />
         </section>
       )}
+
+      <TenderCancel muni={m.code} />
 
       {conc.length > 0 && (
         <section id="koncesii" className="mb-12 scroll-mt-32 lg:scroll-mt-20">

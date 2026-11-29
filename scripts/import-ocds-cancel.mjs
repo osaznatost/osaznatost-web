@@ -27,9 +27,13 @@ const S = existsSync(STATE) ? JSON.parse(readFileSync(STATE, "utf8")) : { first:
 const shards = new Map();
 const shard = (tid) => { const k = String(Number(tid) % 100).padStart(2, "0"); if (!shards.has(k)) { const f = `${DIR}/${k}.json`; shards.set(k, existsSync(f) ? JSON.parse(readFileSync(f, "utf8")) : {}); } return shards.get(k); };
 // ЕИК на възложителя: идентификаторът на страната с роля buyer (9 или 13 цифри).
+const NAMES = `${DIR}/names.json`;
+const names = existsSync(NAMES) ? JSON.parse(readFileSync(NAMES, "utf8")) : {};
 const buyerEik = (r) => {
   const p = (r.parties ?? []).find((x) => x.id === r.buyer?.id) ?? (r.parties ?? []).find((x) => x.roles?.includes("buyer"));
-  return String(p?.identifier?.id ?? "").replace(/\D/g, "") || null;
+  const e = String(p?.identifier?.id ?? "").replace(/\D/g, "") || null;
+  if (e && !names[e]) names[e] = p?.identifier?.legalName ?? p?.name ?? r.buyer?.name ?? null;
+  return e;
 };
 
 const yesterday = addDays(day(new Date()), -1);
@@ -51,7 +55,8 @@ for (let i = 0; i < days.length; i += 6) {
       const S2 = shard(tid), tags = r.tag ?? [];
       // [ЕИК, дата на обявяване, [позиции], [прекратени позиции], заглавие, дата на прекратяване]
       const cur = S2[tid] ?? [null, null, [], [], null, null];
-      cur[0] ??= buyerEik(r);
+      const be = buyerEik(r);
+      cur[0] ??= be;
       cur[4] ??= (t.title ?? "").slice(0, 200) || null;
       for (const l of t.lots ?? []) if (l.id && !cur[2].includes(l.id)) cur[2].push(l.id);
       if (tags.includes("tender")) { const d = String(r.date ?? "").slice(0, 10); if (d && (!cur[1] || d < cur[1])) cur[1] = d; }
@@ -72,4 +77,5 @@ for (const d of fwd) { if (d === addDays(S.last, 1)) S.last = d; }
 for (const d of bwd.reverse()) { if (d === addDays(S.first, -1)) S.first = d; }
 for (const [k, v] of shards) writeFileSync(`${DIR}/${k}.json`, JSON.stringify(v));
 writeFileSync(STATE, JSON.stringify(S));
+writeFileSync(NAMES, JSON.stringify(names));
 console.log(`Дни: ${ok.length} (неуспешни ${failed.length}); обявления: ${n}; обхват ${S.first} – ${S.last}`);
