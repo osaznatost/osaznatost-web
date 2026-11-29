@@ -6,4 +6,6 @@ jobs:
     steps:
       - run: |
           UA="osaznatost-bot/1.0 (+https://osaznatost.pavlin140.workers.dev)"
-          for p in index-top.php index-bottom.php; do echo "== $p"; curl -sL -A "$UA" "https://register.ksb.bg/$p" | file -; curl -sL -A "$UA" "https://register.ksb.bg/$p" | iconv -f cp1251 -t utf-8 | tr -s ' \n' | head -c 3000; echo; done
+          curl -sL -A "$UA" "https://register.ksb.bg/index-top.php" > t.html
+          grep -o 'href="[^"]*"\|onclick="[^"]*"\|action="[^"]*"\|name="[^"]*"\|target="[^"]*"' t.html | sort -u | head -40
+          for p in $(grep -o 'href="[a-z_-]*\.php[^"]*"' t.html | cut -d'"' -f2 | sort -u | head -6); do echo "== $p"; curl -sL -A "$UA" "https://register.ksb.bg/$p" | sed 's/<[^>]*>/ /g' | tr -s ' \n' | head -c 1200; echo; curl -sL -A "$UA" "https://register.ksb.bg/$p" | grep -o '<form[^>]*>\|<input[^>]*>\|<select[^>]*>' | head -12; done
