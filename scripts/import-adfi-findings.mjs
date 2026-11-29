@@ -25,7 +25,7 @@ function analyse(t) {
   const auan = new Set([...flat.matchAll(/Акт за установяване на административно\s*нарушение\s*(?:№|N|Но|Хо|Жо|Мо)?\s*([\dА-Я-]+\/[\d.]+)/gi)].map((m) => m[1])).size
     || (flat.match(/Акт за установяване на административно\s*нарушение/gi) ?? []).length;
   const violations = (flat.match(/с което е нарушил|с което са нарушени|е допуснал нарушение|е нарушена разпоредбата|в нарушение на чл\./gi) ?? []).length;
-  const damages = [...flat.matchAll(/(?:вреди?|вредата)[^.]{0,120}?(?:в размер на|на стойност|възлизащ[аи]? на)\s*([\d\s ]+(?:[.,]\d{2})?)\s*(лв|лева|евро|EUR)/gi)].map((m) => ({ v: num(m[1]), cur: /евро|EUR/i.test(m[2]) ? "EUR" : "BGN" })).filter((x) => x.v > 0);
+  const damages = [...flat.matchAll(/(?:вред[аи]?|вредата|вредите|щет[аи])[^.]{0,160}?(?:в размер на|на стойност|възлизащ[аи]? на)\s*([\d\s ]+(?:[.,]\d{2})?)\s*(лв|лева|евро|EUR)/gi)].map((m) => ({ v: num(m[1]), cur: /евро|EUR/i.test(m[2]) ? "EUR" : "BGN" })).filter((x) => x.v > 0);
   const prosecutor = /(?:изпрат|сезира|уведом)[а-я]*\s+(?:на\s+)?(?:[А-Яа-я]+\s+){0,3}прокуратура/i.test(flat);
   const clean = /не са установени нарушения|не се установиха нарушения|не установи нарушения/i.test(flat) && !violations && !auan;
   return { unps, auan, violations, damages: damages.slice(0, 10), prosecutor, clean };
