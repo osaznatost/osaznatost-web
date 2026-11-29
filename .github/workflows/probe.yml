@@ -5,5 +5,4 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - run: |
-          UA="osaznatost-bot/1.0 (+https://osaznatost.pavlin140.workers.dev)"
-          for u in https://pitay.government.bg/ https://pitay.government.bg/PDoiExt/ https://pitay.government.bg/PDoiExt/Application/List ; do echo "== $u"; curl -sL -A "$UA" -m 30 -o p.html -w "%{http_code} %{url_effective} %{size_download}\n" "$u" || true; grep -o '<title>[^<]*' p.html | head -1; grep -o 'src="[^"]*\.js"\|/api/[A-Za-z/]*' p.html | sort -u | head -10; done
+          curl -sL -A "osaznatost-bot/1.0 (+https://osaznatost.pavlin140.workers.dev)" -o a.pdf -w "%{http_code} %{content_type} %{size_download}\n" "https://www.smolyan.bg/media/content_files/file/0%20-%20%D0%9E%D0%91%D0%A9%D0%98%D0%9D%D0%A1%D0%9A%D0%98%20%D0%A1%D0%AA%D0%92%D0%95%D0%A2%20-%20%D0%9C%D0%90%D0%9D%D0%94%D0%90%D0%A2%20-%202023-2027/2_%20%D0%A0%D0%95%D0%A8%D0%95%D0%9D%D0%98%D0%AF%20%D0%9D%D0%90%20%D0%9E%D0%91%D0%A1/2026/1033-1054/%D0%A0%D0%B5%D1%88%D0%B5%D0%BD%D0%B8%D0%B5%20%E2%84%96%201033.pdf"
