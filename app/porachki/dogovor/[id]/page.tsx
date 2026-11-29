@@ -7,7 +7,21 @@ import { AnnexList, LinksBox, SignalList } from "@/components/proc";
 import { ProjectPath } from "@/components/ProjectPath";
 import { Page, SectionTitle, Title } from "@/components/ui";
 import { kzkByUnp } from "@/lib/kzk";
+import { adfiByUnp } from "@/lib/adfi";
+import { FindingLine } from "@/components/AdfiList";
 import { KzkList } from "@/components/KzkList";
+
+async function ContractAdfi({ unp }: { unp: string }) {
+  const items = await adfiByUnp(unp).catch(() => []);
+  if (!items.length) return null;
+  return (
+    <section id="adfi" className="mb-10 scroll-mt-32 lg:scroll-mt-20">
+      <SectionTitle>Проверена от АДФИ</SectionTitle>
+      <p className="text-[15px] text-muted -mt-3 mb-3 max-w-3xl">Поръчката е спомената в доклад от финансова инспекция. Един доклад често обхваща няколко поръчки: отворете го, за да видите какво е установено точно за тази.</p>
+      <ul className="space-y-3 max-w-4xl">{items.map(({ r, f }) => <li key={r.url} className="text-[15px]"><a href={r.url} target="_blank" rel="noreferrer">{r.object}</a><span className="block text-sm text-muted">{r.date?.split("-").reverse().join(".")} · доклад {r.no} · PDF</span><FindingLine f={f} /></li>)}</ul>
+    </section>
+  );
+}
 
 async function ContractKzk({ unp }: { unp: string }) {
   const items = await kzkByUnp(unp).catch(() => []);
@@ -121,6 +135,7 @@ async function Content({ params }: { params: Promise<{ id: string }> }) {
       </section>
 
       <ContractKzk unp={c.unp} />
+      <ContractAdfi unp={c.unp} />
 
       <section className="mb-10">
         <SectionTitle>Къде отиват парите</SectionTitle>
