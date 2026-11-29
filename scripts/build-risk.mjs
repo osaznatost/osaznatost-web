@@ -30,9 +30,16 @@ const NO_COMP = /договаряне без|пряко договаряне|б�
 async function all(table, select, key = "id") {
   const out = [];
   for (let last = ""; ;) {
-    const r = await fetch(`${URL_}/rest/v1/${table}?select=${select}&order=${key}&limit=1000${last ? `&${key}=gt.${encodeURIComponent(last)}` : ""}`, { headers: HEAD });
-    if (!r.ok) throw new Error(`${table}: HTTP ${r.status} ${await r.text()}`);
-    const rows = await r.json();
+    // повторни опити: при натоварена база отделна страница може да изтече
+    let rows = null;
+    for (let a = 0; a < 6 && !Array.isArray(rows); a++) {
+      if (a) await new Promise((res) => setTimeout(res, 5000 * a));
+      try {
+        const r = await fetch(`${URL_}/rest/v1/${table}?select=${select}&order=${key}&limit=1000${last ? `&${key}=gt.${encodeURIComponent(last)}` : ""}`, { headers: HEAD });
+        if (!r.ok) { if (a === 5) throw new Error(`${table}: HTTP ${r.status} ${await r.text()}`); continue; }
+        rows = await r.json();
+      } catch (e) { if (a === 5) throw e; }
+    }
     out.push(...rows);
     if (rows.length < 1000) return out;
     last = rows[rows.length - 1][key];
