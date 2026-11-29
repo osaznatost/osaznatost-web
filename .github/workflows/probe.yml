@@ -6,4 +6,5 @@ jobs:
     steps:
       - run: |
           UA="osaznatost-bot/1.0 (+https://osaznatost.pavlin140.workers.dev)"
-          for u in https://www.smolyan.bg/ https://obs.smolyan.bg/ https://www.targovishte.bg/ https://obs.targovishte.bg/ https://www.gabrovo.bg/bg/obshtinski-savet; do echo "== $u"; curl -sL -A "$UA" -m 30 -o p.html -w "%{http_code} %{url_effective} %{size_download}\n" "$u" || true; grep -o '<title>[^<]*' p.html | head -1; grep -io 'href="[^"]*"[^>]*>[^<]*\(решени\|съвет\|протокол\)[^<]*' p.html | sort -u | head -15; done
+          curl -sL -A "$UA" https://www.gabrovo.bg/bg/page/274 > g.html; wc -c g.html
+          grep -o 'href="[^"]*"[^>]*>[^<]\{3,120\}' g.html | grep -iv "dropdown\|nav-link" | sed -n '1,80p'
