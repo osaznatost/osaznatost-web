@@ -15,11 +15,12 @@ import PROMISES from "@/content/promises.json";
 import { partyByGroup } from "@/lib/partyMeta";
 import { ELECTIONS, EXIT, PARTY_META, SUBSIDY, partyBySlug } from "@/lib/partyMeta";
 import { fmt } from "@/lib/stats";
-import { erikForParty } from "@/lib/erik";
+import { donorFirms, erikForParty } from "@/lib/erik";
+import { firmUrl } from "@/lib/procurement";
 
 /** Дарения за кампаниите от ЕРИК (Сметната палата): сборове по избори и най-големите дарения с името на дарителя. */
 async function Donations({ names }: { names: string[] }) {
-  const r = await erikForParty(names).catch(() => null);
+  const [r, DF] = await Promise.all([erikForParty(names).catch(() => null), donorFirms().catch(() => null)]);
   if (!r) return null;
   const e = (v: number) => `${Math.round(v).toLocaleString("bg-BG")} €`;
   const d = (s: string) => s.split("-").reverse().join(".");
@@ -32,13 +33,13 @@ async function Donations({ names }: { names: string[] }) {
             <div key={`${election.id}-${part.name}`}>
               <p className="text-[15px]"><b>{election.name}</b> · {part.name}: <b className="num">{e(part.eur)}</b> от {part.n.toLocaleString("bg-BG")} дарения{part.inKind ? <> (в т.ч. {e(part.inKind)} непарични)</> : null}.</p>
               {part.big.length > 0 && <details className="mt-1 text-[15px]"><summary className="cursor-pointer text-green font-semibold">Дарения от {e(r.E.bigFrom)} нагоре ({part.big.length})</summary>
-                <ul className="mt-2 space-y-0.5">{part.big.slice(0, 40).map((b, i) => <li key={i}><span className="num font-semibold">{e(b[1])}</span> · {b[0]} · {d(b[2])}{b[3] && !/парич/i.test(b[3]) ? ` · ${b[3].toLowerCase()}` : ""}{b[4] ? " · с декларация за произхода" : ""}</li>)}</ul>
+                <ul className="mt-2 space-y-0.5">{part.big.slice(0, 40).map((b, i) => <li key={i}><span className="num font-semibold">{e(b[1])}</span> · {b[0]} · {d(b[2])}{b[3] && !/парич/i.test(b[3]) ? ` · ${b[3].toLowerCase()}` : ""}{b[4] ? " · с декларация за произхода" : ""}{b[1] >= (DF?.min ?? Infinity) && DF?.items[b[0]] ? <span className="block text-sm text-muted pl-3 border-l-2 border-[#e08a2e] mt-0.5">Възможно съвпадение по име: {DF.items[b[0]].people.map((p, j) => <span key={j}>{j ? "; или " : ""}{p.full.toLowerCase().replace(/(^|\s|-)\S/g, (m) => m.toUpperCase())} — {p.firms.slice(0, 3).map((f, k) => <span key={k}>{k ? ", " : ""}{f.role} на <Link href={firmUrl(f.eik)}>{f.firm}</Link>{f.total ? ` (поръчки за ${e(f.total)})` : ""}</span>)}{p.firms.length > 3 ? ` и още ${p.firms.length - 3}` : ""}</span>)}</span> : null}</li>)}</ul>
               </details>}
             </div>
           ))}
         </div>
       )}
-      <p className="text-xs text-muted mt-3">Източник: {r.E.source}, данни към {d(r.E.fetched)}. Регистърът пази данните само до следващите избори от същия вид. Имената на дарителите са публикувани по Изборния кодекс; показваме ги само за даренията от {e(r.E.bigFrom)} нагоре, по-малките са в сбора.</p>
+      <p className="text-xs text-muted mt-3">Източник: {r.E.source}, данни към {d(r.E.fetched)}. Регистърът пази данните само до следващите избори от същия вид. Имената на дарителите са публикувани по Изборния кодекс; показваме ги само за даренията от {e(r.E.bigFrom)} нагоре, по-малките са в сбора.{DF ? ` При даренията от ${e(DF.min)} нагоре отбелязваме, ако човек със същите собствено и фамилно име е управител или собственик на фирма с обществени поръчки. ЕРИК не публикува бащино име, затова това е само възможно съвпадение, не доказана връзка; имената, които се срещат при повече от трима души във фирмите-изпълнители, пропускаме.` : ""}</p>
     </section>
   );
 }

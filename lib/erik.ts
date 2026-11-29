@@ -21,3 +21,7 @@ export async function erikForParty(names: string[]) {
   }
   return { E, rows };
 }
+
+export type DonorFirm = { total: number; people: { full: string; firms: { eik: string; firm: string; role: string; total: number }[] }[] };
+/** Възможни съвпадения дарител ↔ хора във фирми с поръчки (само по две имена; scripts/build-donor-firms.mjs). */
+export const donorFirms = async () => (await data<{ min: number; note: string; items: Record<string, DonorFirm> }>("erik/donor-firms.json")) ?? null;
