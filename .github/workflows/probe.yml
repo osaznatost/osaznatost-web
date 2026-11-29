@@ -4,9 +4,13 @@ jobs:
   p:
     runs-on: ubuntu-latest
     steps:
-      - env: { PW: "${{ secrets.SITE_PASSWORD }}" }
-        run: |
-          C="osz_auth=$(printf %s "$PW" | sha256sum | cut -d' ' -f1)"
-          B=https://osaznatost.pavlin140.workers.dev
-          for u in /parlament/dareniya /parlament /mesta/mon/mon24; do
-            r=$(curl -s -o p.html -w "%{http_code} %{time_total}" -H "Cookie: $C" "$B$u?z=$RANDOM"); echo "PG $u $r $(grep -c 'Страницата не се зареди\|osz-partial' p.html)"; done
+      - run: |
+          sudo apt-get install -y -qq poppler-utils tesseract-ocr tesseract-ocr-bul >/dev/null 2>&1
+          UA="osaznatost-bot/1.0 (+https://osaznatost.pavlin140.workers.dev)"
+          curl -sL -A "$UA" "https://www.adfi.minfin.bg/upload/6712/%D0%94%D0%98%D0%944-%D0%91%D0%9B-20-%5B5%5D.pdf" -o a.pdf
+          pdfinfo a.pdf | grep -i "pages\|producer"; pdftotext a.pdf t.txt; wc -c t.txt
+          time (pdftoppm -r 150 -gray -png a.pdf pg && for f in pg*.png; do tesseract $f - -l bul 2>/dev/null; done > ocr.txt)
+          wc -c ocr.txt; ls pg*.png | wc -l
+          echo ==== HEAD; head -c 3000 ocr.txt
+          echo ==== KEY; grep -n -i "нарушени\|ЗОП\|обществен\|вред\|акт\|прокурат\|ЕИК\|ООД\|установи" ocr.txt | head -60
+          echo ==== TAIL; tail -c 3000 ocr.txt
