@@ -5,4 +5,25 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - run: |
-          curl -sL -A "osaznatost-bot/1.0 (+https://osaznatost.pavlin140.workers.dev)" -o a.pdf -w "%{http_code} %{content_type} %{size_download}\n" "https://www.smolyan.bg/media/content_files/file/0%20-%20%D0%9E%D0%91%D0%A9%D0%98%D0%9D%D0%A1%D0%9A%D0%98%20%D0%A1%D0%AA%D0%92%D0%95%D0%A2%20-%20%D0%9C%D0%90%D0%9D%D0%94%D0%90%D0%A2%20-%202023-2027/2_%20%D0%A0%D0%95%D0%A8%D0%95%D0%9D%D0%98%D0%AF%20%D0%9D%D0%90%20%D0%9E%D0%91%D0%A1/2026/1033-1054/%D0%A0%D0%B5%D1%88%D0%B5%D0%BD%D0%B8%D0%B5%20%E2%84%96%201033.pdf"
+          cat > p.py <<'PY'
+import json,urllib.request,urllib.parse
+from collections import Counter
+keys=Counter();tags=Counter();ex=None;aw=None
+for d in ['2026-11-20','2026-11-18','2026-10-15']:
+    y,m,dd=d.split('-')
+    k=f"Автоматично генерирани данни за обявления, публикувани в ЦАИС ЕОП на {dd}.{m}.{y} г., съгласно стандарт OCDS.json"
+    u=f"https://storage.eop.bg/open-data-{d}/"+urllib.parse.quote(k)
+    R=json.loads(urllib.request.urlopen(u,timeout=60).read().decode('utf-8-sig'))['releases']
+    for r in R:
+        for t in r.get('tag',[]): tags[t]+=1
+        for kk,v in r.items():
+            keys[kk]+=1
+            if isinstance(v,dict):
+                for k2 in v: keys[kk+'.'+k2]+=1
+        if not ex and (r.get('bids') or (r.get('tender') or {}).get('tenderers')): ex=r
+        if not aw and 'award' in r.get('tag',[]): aw=r
+print(tags); print(keys.most_common(80))
+if ex: print('BIDS', json.dumps({k:ex.get(k) for k in ['tag','bids','parties']}|{'tenderers':ex['tender'].get('tenderers')},ensure_ascii=False)[:3000])
+if aw: print('AWARD', json.dumps({k:aw.get(k) for k in ['tag','awards','parties','bids']},ensure_ascii=False)[:3000])
+PY
+          python3 p.py
