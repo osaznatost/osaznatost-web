@@ -5,9 +5,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - run: |
-          sudo apt-get install -y -qq poppler-utils >/dev/null 2>&1
-          curl -sL -A "osaznatost-bot/1.0" "https://www.adfi.minfin.bg/upload/6712/%D0%94%D0%98%D0%944-%D0%91%D0%9B-20-%5B5%5D.pdf" -o a.pdf; pdftotext a.pdf t.txt
-          python3 -c "
-          import re;t=open('t.txt').read();L=len(re.findall(r'[^\W\d_]',t));C=len(re.findall(r'[Ѐ-ӿ]',t));print('letters',L,'cyr',C)
-          print(repr(t[2000:2600]))
-          i=t.find('административно');print(repr(t[i-200:i+200]))"
+          sudo apt-get install -y -qq poppler-utils tesseract-ocr tesseract-ocr-bul >/dev/null 2>&1
+          curl -sL -A "osaznatost-bot/1.0" "https://www.adfi.minfin.bg/upload/6700/%D0%94%D0%98%D0%942-%D0%A1%D0%A4-42-%5B1%5D.pdf" -o a.pdf
+          N=$(pdfinfo a.pdf | awk '/Pages/{print $2}'); echo N $N
+          S=$((N-9)); [ $S -lt 1 ] && S=1
+          pdftoppm -r 150 -gray -png -f $S -l $N a.pdf p; for f in p*.png; do OMP_THREAD_LIMIT=1 tesseract $f - -l bul 2>/dev/null; done > o.txt
+          grep -n -i -B1 -A2 "вред\|прокурат\|щета\|размер на" o.txt | head -80
