@@ -1,0 +1,33 @@
+name: АДФИ — какво е установено (PDF на докладите)
+on:
+  # schedule (Cloudflare):
+    # cf-cron: "13 */2 * * *"
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: adfi-findings
+  cancel-in-progress: false
+jobs:
+  read:
+    runs-on: ubuntu-latest
+    timeout-minutes: 70
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: sudo apt-get install -y -qq poppler-utils tesseract-ocr tesseract-ocr-bul >/dev/null 2>&1
+      - run: node scripts/import-adfi-findings.mjs
+      - name: Запис
+        run: |
+          cp data/adfi-findings.json "$RUNNER_TEMP/"
+          git config user.name "osaznatost-bot"; git config user.email "osaznatost-bot@users.noreply.github.com"
+          for i in 1 2 3; do
+            git fetch -q origin main && git reset -q --hard origin/main
+            cp "$RUNNER_TEMP/adfi-findings.json" data/
+            git add data/adfi-findings.json
+            git diff --cached --quiet && exit 0
+            git commit -qm "АДФИ: констатации"
+            git push -q && break
+            sleep 5
+          done
