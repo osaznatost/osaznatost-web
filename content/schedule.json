@@ -24,7 +24,7 @@
   "41 5 * * *"
  ],
  "update-adfi-findings.yml": [
-  "13 */2 * * *"
+  "13 * * * *"
  ],
  "update-adfi.yml": [
   "52 4 * * 2,5"

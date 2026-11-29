@@ -1,7 +1,7 @@
 name: АДФИ — какво е установено (PDF на докладите)
 on:
   # schedule (Cloudflare):
-    # cf-cron: "13 */2 * * *"
+    # cf-cron: "13 * * * *"
   workflow_dispatch:
 permissions:
   contents: write
