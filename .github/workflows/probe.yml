@@ -4,16 +4,6 @@ jobs:
   p:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-        with: { ref: main }
-      - uses: actions/setup-node@v4
-        with: { node-version: 22 }
       - run: |
-          node -e '
-          const src=require("fs").readFileSync("scripts/import-ocds-people.mjs","utf8");
-          eval(src.match(/const key = [^\n]+/)[0].replace("const key","globalThis.key"));
-          (async()=>{let n=0,ex=[];const tags={};
-          for(let i=1;i<=30;i++){const d=new Date(Date.now()-i*864e5).toISOString().slice(0,10);
-            const r=await fetch(`https://storage.eop.bg/open-data-${d}/${encodeURIComponent(key(d))}`);if(!r.ok)continue;const j=JSON.parse((await r.text()).replace(/^﻿/,""));
-            for(const x of j.releases||[]){for(const t of x.tag||[])tags[t]=(tags[t]||0)+1;if((x.tag||[]).includes("contractUpdate")||(x.tag||[]).some(t=>/termin|implement/.test(t))){n++;if(ex.length<2)ex.push(x)}}}
-          console.log("TAGS",JSON.stringify(tags),"N",n);for(const x of ex)console.log("EX",JSON.stringify({tag:x.tag,contracts:x.contracts,parties:x.parties?.map(p=>p.name)}).slice(0,2500));})()'
+          UA="osaznatost-bot/1.0 (+https://osaznatost.pavlin140.workers.dev)"
+          for u in https://www.smolyan.bg/ https://obs.smolyan.bg/ https://www.targovishte.bg/ https://obs.targovishte.bg/ https://www.gabrovo.bg/bg/obshtinski-savet; do echo "== $u"; curl -sL -A "$UA" -m 30 -o p.html -w "%{http_code} %{url_effective} %{size_download}\n" "$u" || true; grep -o '<title>[^<]*' p.html | head -1; grep -io 'href="[^"]*"[^>]*>[^<]*\(решени\|съвет\|протокол\)[^<]*' p.html | sort -u | head -15; done
