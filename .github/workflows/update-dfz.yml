@@ -1,0 +1,47 @@
+name: Земеделски субсидии (ДФЗ)
+on:
+  # schedule (Cloudflare):
+    # cf-cron: "23 2 * * 0"   # седмично, докато всички области и години се изчетат
+  workflow_dispatch:
+    inputs:
+      years: { description: "Години", default: "2025,2024" }
+      only: { description: "Само тези области (код от справката, през запетая)", default: "" }
+      minutes: { description: "Минути", default: "150" }
+      debug: { description: "DEBUG", default: "" }
+permissions:
+  contents: write
+  actions: write
+concurrency:
+  group: update-dfz
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 175
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm ci --no-audit --no-fund && npx playwright install --with-deps chromium
+      - name: Справката на ДФЗ
+        env:
+          ONLY: ${{ inputs.only || '' }}
+          MINUTES: ${{ inputs.minutes || '150' }}
+          DEBUG: ${{ inputs.debug || '' }}
+        run: |
+          node scripts/fetch-dfz.mjs "${{ inputs.years || '2025,2024' }}" 20000 || true
+          mkdir -p /tmp/dfz && cp -r data/dfz/. /tmp/dfz/ 2>/dev/null || true
+      - name: Запис
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          [ -n "$(ls /tmp/dfz 2>/dev/null)" ] || exit 0
+          git config user.name "osaznatost-bot"; git config user.email "osaznatost-bot@users.noreply.github.com"
+          for i in 1 2 3 4 5; do
+            git fetch -q origin main && git reset -q --hard origin/main
+            mkdir -p data/dfz && cp -r /tmp/dfz/. data/dfz/
+            git add data/dfz
+            git diff --cached --quiet && exit 0
+            git commit -qm "Земеделски субсидии (ДФЗ): обновяване"
+            git push -q && break
+            sleep 10
+          done
