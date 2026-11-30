@@ -27,6 +27,9 @@ async function authed(req: Request, env: Env) {
 }
 
 // Заглавките, по които Next различава отговорите (RSC навигация и т.н.)
+// Параметрите, които сайтът реално ползва. Всички други (напр. случайни ?x=123) се махат с пренасочване,
+// за да не може някой да заобиколи кеша и да натовари базата с безброй „различни“ адреси.
+const PARAMS = new Set(["q", "p", "m", "mesto", "nivo", "oblast", "obshtina", "next", "greshka", "eik", "item", "_rsc", "v"]);
 const VARY = ["rsc", "next-router-state-tree", "next-router-prefetch", "next-router-segment-prefetch", "next-url"];
 
 // Минимален cron: числа, *, */n, a-b, a-b/n и списъци; ден от седмицата 0–6 (0 = неделя). Часовете са UTC.
@@ -66,6 +69,11 @@ export default {
     const kv = env.CACHE;
     if (!kv || req.method !== "GET" || SKIP.test(url.pathname) || !(await authed(req, env))) return handler.fetch(req, env, ctx);
 
+    if ([...url.searchParams.keys()].some((k) => !PARAMS.has(k))) {
+      const clean = new URL(url);
+      for (const k of [...clean.searchParams.keys()]) if (!PARAMS.has(k)) clean.searchParams.delete(k);
+      return Response.redirect(clean.toString(), 301);
+    }
     const key = `page:${env.BUILD_ID ?? "dev"}:${await sha(url.pathname + url.search + "|" + VARY.map((h) => req.headers.get(h) ?? "").join("|"))}`;
     const hit = await kv.getWithMetadata<{ s: number; h: [string, string][] }>(key, "stream").catch(() => null);
     if (hit?.value && hit.metadata) {
