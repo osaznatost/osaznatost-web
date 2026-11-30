@@ -3,7 +3,7 @@ on: workflow_dispatch
 jobs:
   p:
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 50
     steps:
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
@@ -13,17 +13,16 @@ jobs:
           cat > p.mjs <<'JS'
           const L = JSON.parse(process.env.L);
           const UA = "osaznatost-bot/1.0 (+https://osaznatost.pavlin140.workers.dev)";
-          const hit = async (u) => { try { const r = await fetch(u, { headers: { "user-agent": UA }, redirect: "follow", signal: AbortSignal.timeout(12000) }); const t = r.ok ? await r.text() : ""; return [r.status, t]; } catch (e) { return [0, ""]; } };
+          const hit = async (u) => { try { const r = await fetch(u, { headers: { "user-agent": UA }, redirect: "follow", signal: AbortSignal.timeout(10000) }); const t = r.ok ? await r.text() : ""; return [r.status, t, r.url]; } catch { return [0, "", u]; } };
           for (const [code, name, slugs] of L) {
             const res = [];
-            for (const s of slugs) {
-              const [st, t] = await hit(`https://${s}.obs-savet.eu/`);
-              if (st === 200 && /Общински съвет/.test(t)) res.push(`OBS:${s}`);
-              for (const d of [`https://www.${s}.bg`, `https://${s}.bg`]) {
-                const [s2, t2] = await hit(`${d}/wp-json/wp/v2/categories?search=%D0%A0%D0%B5%D1%88%D0%B5%D0%BD%D0%B8%D1%8F&per_page=20`);
-                if (s2 === 200 && t2.startsWith("[")) { try { const j = JSON.parse(t2); if (j.length) res.push(`WP:${d}:${j.map((c) => `${c.id}=${c.name}(${c.count})`).join(";")}`); } catch {} break; }
-              }
-              await new Promise((r) => setTimeout(r, 400));
+            for (const s of slugs) for (const d of [`https://obs.${s}.bg`, `https://obs-${s}.bg`, `https://www.obs-${s}.bg`, `https://os-${s}.bg`, `https://obs${s}.bg`, `https://${s}obs.bg`]) {
+              const [st, t, fin] = await hit(`${d}/`);
+              if (st !== 200 || !/Общински съвет|ОБЩИНСКИ СЪВЕТ/.test(t)) continue;
+              const [s2, t2] = await hit(`${d}/wp-json/wp/v2/categories?search=%D0%A0%D0%B5%D1%88%D0%B5%D0%BD%D0%B8%D1%8F&per_page=20`);
+              let wp = ""; try { if (s2 === 200 && t2.startsWith("[")) wp = " WP:" + JSON.parse(t2).map((c) => `${c.id}=${c.name}(${c.count})`).join(";"); } catch {}
+              res.push(`${fin}${wp}`);
+              await new Promise((r) => setTimeout(r, 300));
             }
             if (res.length) console.log("HIT", code, name, res.join(" | "));
           }
