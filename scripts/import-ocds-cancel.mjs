@@ -40,6 +40,8 @@ const yesterday = addDays(day(new Date()), -1);
 const days = [];
 if (!S.last) { S.last = addDays(yesterday, -1); S.first = yesterday; }
 for (let d = addDays(S.last, 1); d <= yesterday; d = addDays(d, 1)) days.push(d);
+// RESCAN_FROM=ГГГГ-ММ-ДД: прочита отново вече прочетените дни (напр. за имената на възложителите); записите са идемпотентни.
+if (process.env.RESCAN_FROM) for (let d = process.env.RESCAN_FROM; d <= S.last && days.length < MAX_BACK; d = addDays(d, 1)) days.push(d);
 let back = 0;
 for (let d = addDays(S.first, -1); d >= FROM && back < MAX_BACK; d = addDays(d, -1), back++) days.push(d);
 
