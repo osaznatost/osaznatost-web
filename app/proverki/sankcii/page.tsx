@@ -54,7 +54,7 @@ export default async function Sankcii({ searchParams }: { searchParams: Promise<
         <ul className="text-[15px] space-y-1">{[...byParty.entries()].sort((a, b) => b[1] - a[1]).map(([k, n]) => <li key={k} className="border-b border-rule"><Link href={`${pq(k)}#sankcii`} className="flex justify-between py-1 no-underline text-ink hover:text-green"><span className="underline decoration-rule underline-offset-4">{k}</span><b className="num">{n}</b></Link></li>)}</ul>
         {(() => {
           // съдебните случаи по партия и по ниво, по един и същи начин за всички
-          const LV = ["conviction", "nonfinal", "trial", "charged", "dropped", "acquitted"] as const;
+          const LV = ["conviction", "nonfinal", "trial", "charged", "conflict", "dropped", "acquitted"] as const;
           const LBL = CASES.levels as Record<string, { label: string }>;
           const rows = new Map<string, Record<string, number>>();
           for (const c of CASES.cases) { const k = c.party || NOPARTY_C; const r = rows.get(k) ?? {}; r[c.level] = (r[c.level] ?? 0) + 1; rows.set(k, r); }
@@ -95,7 +95,7 @@ export default async function Sankcii({ searchParams }: { searchParams: Promise<
         <p className="text-[15px] text-muted -mt-3 mb-4 max-w-3xl">Политици и високопоставени лица с обвинения или присъди, само по съобщения на прокуратурата и съдилищата или медии, които ги цитират. Нивото е най-важното: обвинението не е доказателство за вина.</p>
         <ul className="flex flex-wrap gap-3 mb-5 text-sm">{Object.entries(CASES.levels).map(([k, l]) => <li key={k} className="bg-surface rounded-sm px-3 py-2 max-w-xs"><b>{l.label}</b>: {l.about}</li>)}</ul>
         {sel && <Filter sel={sel} n={CS.length} />}
-        <ul className="grid gap-4 lg:grid-cols-2">{[...CS].sort((a, b) => ["conviction", "nonfinal", "trial", "charged", "dropped", "acquitted"].indexOf(a.level) - ["conviction", "nonfinal", "trial", "charged", "dropped", "acquitted"].indexOf(b.level)).map((c) => (
+        <ul className="grid gap-4 lg:grid-cols-2">{[...CS].sort((a, b) => ["conviction", "nonfinal", "trial", "charged", "conflict", "dropped", "acquitted"].indexOf(a.level) - ["conviction", "nonfinal", "trial", "charged", "conflict", "dropped", "acquitted"].indexOf(b.level)).map((c) => (
           <li key={c.person + c.what} className="ring-1 ring-rule rounded-sm p-5 bg-white">
             <span className={`text-xs font-semibold px-2.5 py-1 rounded-full ${c.level === "conviction" ? "bg-red text-white" : c.level === "nonfinal" ? "bg-[#e08a2e] text-white" : c.level === "acquitted" ? "bg-[#2f9e6a] text-white" : "bg-surface"}`}>{CASES.levels[c.level as keyof typeof CASES.levels].label}</span>
             <p className="font-semibold text-lg mt-2">{personPage(c.person) ? <Link href={personPage(c.person)!}>{c.person}</Link> : c.person}</p>
