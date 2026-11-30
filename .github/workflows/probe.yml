@@ -3,28 +3,31 @@ on: workflow_dispatch
 jobs:
   p:
     runs-on: ubuntu-latest
-    timeout-minutes: 40
     steps:
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
-      - env:
-          L: '[["BLG40", "Сандански", ["sandanski"]], ["PAZ08", "Велинград", ["velingrad"]], ["GAB29", "Севлиево", ["sevlievo"]], ["PDV26", "Родопи", ["rodopi"]], ["BLG11", "Гоце Делчев", ["gocedelchev", "gotsedelchev"]], ["SLS10", "Дулово", ["dulovo"]], ["BGS17", "Поморие", ["pomorie"]], ["LOV34", "Троян", ["troian", "troyan"]], ["BGS18", "Руен", ["ruen"]], ["KRZ14", "Кирково", ["kirkovo"]], ["PVN37", "Червен бряг", ["chervenbriag", "chervenbryag"]], ["PDV25", "Раковски", ["rakovski"]], ["TGV22", "Омуртаг", ["omurtag"]], ["PDV23", "Първомай", ["parvomay"]], ["SFO17", "Елин Пелин", ["elinpelin"]], ["BGS09", "Карнобат", ["karnobat"]], ["VAR02", "Аксаково", ["aksakovo"]], ["VRC08", "Бяла Слатина", ["bialaslatina", "byalaslatina"]], ["VTR22", "Павликени", ["pavlikeni"]], ["PAZ20", "Панагюрище", ["panagyurishte", "panagyuriste"]], ["PAZ21", "Пещера", ["peshtera", "pestera"]], ["RAZ14", "Исперих", ["isperih"]], ["PDV41", "Стамболийски", ["stamboliyski"]], ["SZR36", "Чирпан", ["chirpan"]], ["BLG37", "Разлог", ["razlog"]], ["VRC20", "Козлодуй", ["kozloduy"]], ["VAR13", "Долни чифлик", ["dolnichiflik"]], ["LOV33", "Тетевен", ["teteven"]], ["PER36", "Радомир", ["radomir"]], ["PVN16", "Левски", ["levski"]]]'
-        run: |
+      - run: |
           cat > p.mjs <<'JS'
-          const L = JSON.parse(process.env.L);
           const UA = "osaznatost-bot/1.0 (+https://osaznatost.pavlin140.workers.dev)";
-          const get = async (u) => { try { const r = await fetch(u, { headers: { "user-agent": UA }, redirect: "follow", signal: AbortSignal.timeout(15000) }); return r.ok ? [await r.text(), r.url] : ["", u]; } catch { return ["", u]; } };
-          const links = (h, base) => [...h.matchAll(/<a[^>]+href="([^"#]+)"[^>]*>([\s\S]*?)<\/a>/g)].map((m) => { try { return [m[2].replace(/<[^>]+>/g, "").replace(/\s+/g, " ").trim().slice(0, 70), new URL(m[1].replace(/&amp;/g, "&"), base).href]; } catch { return null; } }).filter(Boolean);
-          for (const [code, name, slugs] of L) {
-            let home = null;
-            for (const s of slugs) { for (const d of [`https://www.${s}.bg/`, `https://${s}.bg/`, `https://www.${s}.org/`, `https://${s}.org/`]) { const [h, u] = await get(d); if (h.length > 3000 && /общин/i.test(h)) { home = [h, u]; break; } } if (home) break; }
-            if (!home) { console.log("NOHOME", code, name); continue; }
-            const L1 = links(home[0], home[1]).filter(([t, u]) => /решени|reshen|обс\b|общински съвет|obs/i.test(t + " " + u));
-            const uniq = [...new Map(L1.map((x) => [x[1], x])).values()].slice(0, 8);
-            console.log("HOME", code, name, home[1], JSON.stringify(uniq));
-            const r = uniq.find(([t, u]) => /решени|reshen/i.test(t + u));
-            if (r) { const [h2, u2] = await get(r[1]); const L2 = links(h2, u2).filter(([t, u]) => /202[3-6]|решени|reshen|\.pdf|\.docx?/i.test(t + " " + u)); console.log("  RES", r[1], h2.length, JSON.stringify([...new Map(L2.map((x) => [x[1], x])).values()].slice(0, 10))); }
+          const get = async (u) => { try { const r = await fetch(u, { headers: { "user-agent": UA }, signal: AbortSignal.timeout(20000) }); return r.ok ? await r.text() : ""; } catch { return ""; } };
+          const C = {
+            PDV26: "https://rodopi.bg/obshtinski-savet/resheniya/",
+            SLS10: "https://dulovo.bg/resheniya-na-obshtinski-syvet-dulovo/",
+            BLG40: "https://sandanski.bg/%d0%be%d0%b1%d1%89%d0%b8%d0%bd%d1%81%d0%ba%d0%b8-%d1%81%d1%8a%d0%b2%d0%b5%d1%82/%d0%bf%d1%80%d0%be%d1%82%d0%be%d0%ba%d0%be%d0%bb%d0%b8%d1%80%d0%b5%d1%88%d0%b5%d0%bd%d0%b8%d1%8f-%d0%bd%d0%b0-%d0%be%d0%b1%d1%89%d0%b8%d0%bd%d1%81%d0%ba%d0%b8-%d1%81%d1%8a%d0%b2%d0%b5%d1%82-%d1%81/",
+            TGV22: "https://omurtag.bg/?page_id=756",
+            KRZ14: "https://www.kirkovo.bg/?pid=5,2004",
+            SFO17: "https://www.elinpelin.bg/section-672-content.html",
+            PAZ21: "https://www.peshtera.bg/index.php?option=com_content&view=category&layout=blog&id=108&Itemid=227",
+            RAZ14: "https://www.isperih.bg/bg/meetings",
+            PVN37: "https://www.chervenbryag.bg/bg/obshchinski-svet",
+            SZR36: "https://www.chirpan.bg/bg/obshtinski-savet",
+            PAZ08: "http://m.velingrad.bg/?page_id=489",
+          };
+          for (const [c, u] of Object.entries(C)) {
+            const h = await get(u);
+            const f = [...h.matchAll(/href="([^"]+\.(?:pdf|docx?|odt|rar|zip)(?:\?[^"]*)?)"[^>]*>([\s\S]{0,120}?)<\/a>/gi)].map((m) => [m[1].slice(-70), m[2].replace(/<[^>]+>/g, "").trim().slice(0, 60)]);
+            const sub = [...h.matchAll(/<a[^>]+href="([^"#]+)"[^>]*>([^<]{0,90}(?:2024|2025|2026|Протокол|протокол|Заседание|заседание)[^<]{0,60})<\/a>/g)].map((m) => [m[1].slice(-80), m[2].trim()]);
+            console.log("C", c, h.length, "files", f.length, JSON.stringify(f.slice(0, 4)), "sub", sub.length, JSON.stringify(sub.slice(0, 5)));
           }
-          console.log("DONE");
           JS
           node p.mjs
