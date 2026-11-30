@@ -21,6 +21,7 @@ import { concessionsOfMuni } from "@/lib/concessions";
 import { kzkOfMuni } from "@/lib/kzk";
 import { KzkList } from "@/components/KzkList";
 import { TenderCancel } from "@/components/TenderCancel";
+import { MuniPopulation } from "@/components/MuniPopulation";
 import { ConcessionList } from "@/components/Concessions";
 import { AdfiList } from "@/components/AdfiList";
 import { MuniPower } from "@/components/MuniPower";
@@ -118,6 +119,8 @@ export default async function MuniPage({ params }: { params: Promise<{ obl: stri
           )}
         </section>
       )}
+
+      <MuniPopulation code={m.code} name={m.name} settlements={m.settlements as [string, string, number][]} census={C?.population ?? null} />
 
       {P?.map && (
         <section id="naseleni" className="mb-12 scroll-mt-32 lg:scroll-mt-20">
