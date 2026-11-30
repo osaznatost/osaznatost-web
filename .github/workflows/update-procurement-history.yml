@@ -8,6 +8,9 @@ on:
       from:
         description: "До коя дата назад (ГГГГ-ММ-ДД)"
         default: "2020-01-01"
+      days:
+        description: "Колко дни назад за едно пускане"
+        default: "400"
 
 concurrency:
   group: procurement
@@ -28,7 +31,7 @@ jobs:
           SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
           HISTORY: "1"
           HISTORY_FROM: ${{ github.event.inputs.from || '2020-01-01' }}
-          MAX_DAYS: "400"
+          MAX_DAYS: ${{ github.event.inputs.days || '400' }}
         run: node scripts/import-procurement.mjs
       - name: Къде се намира всеки възложител
         env:
