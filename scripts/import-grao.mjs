@@ -19,7 +19,7 @@ for (const o of places.oblasts) for (const m of o.municipalities) {
   for (const [ek, name, kind] of m.settlements) { const k = norm(name); sm.set(k, [...(sm.get(k) ?? []), [ek, kind]]); }
   munis.set(`${norm(o.name)}|${norm(m.name)}`, { code: m.code, sm });
 }
-const muniAlias = { "СТОЛИЧНА": "СТОЛИЧНА" };
+const muniAlias = { "ВЪЛЧИДОЛ": "ВЪЛЧИ ДОЛ", "ДОБРИЧКА": "ДОБРИЧ СЕЛСКА", "ДОБРИЧ ГРАД": "ДОБРИЧ", "ДОБРИЧ": "ДОБРИЧ" };
 const findMuni = (obl, mun) => {
   const o = OBL[obl] ?? obl, m = norm(muniAlias[mun] ?? mun);
   return munis.get(`${norm(o)}|${m}`) ?? [...munis.entries()].find(([k]) => k.endsWith(`|${m}`) && k.startsWith(norm(o).split(" ")[0]))?.[1] ?? null;
@@ -34,10 +34,16 @@ const unmatched = new Set();
 for (const [y, f] of files) {
   const t = await get(`${BASE}/${f}`);
   if (!t) { console.log(`${y}: няма файл`); continue; }
-  let cur = null, nM = 0;
-  for (const line of t.split(/\r?\n/)) {
+  let cur = null, nM = 0, obl = null;
+  for (const raw of t.split(/\r?\n/)) {
+    const line = raw.trim().replace(/!/g, "|");
     const h = line.match(/област\s+(.+?)\s+община\s+(.+?)\s*$/i);
-    if (h) { cur = findMuni(norm(h[1]), norm(h[2])); if (!cur) unmatched.add(`${h[1]} / ${h[2]}`); else nM++; continue; }
+    // по-старият формат (до 2005 г.): „ОБЛАСТ:X“ и на следващия ред „ОБЩИНА:Y“
+    const ho = line.match(/^ОБЛАСТ:\s*(\S.*?)\s{2,}/) ?? line.match(/^ОБЛАСТ:\s*(\S.*)$/);
+    if (ho) { obl = ho[1].trim(); continue; }
+    const hm = line.match(/^ОБЩИНА:\s*(\S.*?)(\s{2,}|$)/);
+    const hh = h ? [h[1], h[2]] : hm && obl ? [obl, hm[1]] : null;
+    if (hh) { cur = findMuni(norm(hh[0]), norm(hh[1])); if (!cur) unmatched.add(`${hh[0]} / ${hh[1]}`); else nM++; continue; }
     if (!cur || !line.startsWith("|")) continue;
     const cells = line.split("|").slice(1, -1).map((x) => x.trim());
     const nums = cells.slice(1).map((x) => (/^\d+$/.test(x) ? Number(x) : null));
@@ -57,6 +63,13 @@ for (const [y, f] of files) {
   }
   console.log(`${y}: ${nM} общини`);
   await new Promise((s) => setTimeout(s, 1500));
+}
+// Години без ред „ВСИЧКО ЗА ОБЩИНАТА“ (старият формат): сбор на населените места.
+for (const o of out.values()) for (const y of years) {
+  if (o.perm[y] != null) continue;
+  let p = 0, c = 0, any = false;
+  for (const s of o.s.values()) if (s.perm[y] != null) { p += s.perm[y]; c += s.curr[y]; any = true; }
+  if (any) { o.perm[y] = p; o.curr[y] = c; }
 }
 mkdirSync("data/population", { recursive: true });
 const arr = (o) => years.map((y) => o[y] ?? null);
