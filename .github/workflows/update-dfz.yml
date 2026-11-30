@@ -41,6 +41,7 @@ jobs:
             git fetch -q origin main && git reset -q --hard origin/main
             mkdir -p data/dfz && cp -r /tmp/dfz/. data/dfz/
             git add data/dfz
+            node scripts/guard-data.mjs || { git reset -q; exit 1; }
             git diff --cached --quiet && exit 0
             git commit -qm "Земеделски субсидии (ДФЗ): обновяване"
             git push -q && break

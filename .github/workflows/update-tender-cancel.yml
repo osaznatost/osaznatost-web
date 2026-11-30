@@ -37,6 +37,7 @@ jobs:
             git fetch -q origin main && git reset -q --hard origin/main
             rm -rf data/tender-cancel && cp -r /tmp/tc data/tender-cancel && cp /tmp/bc.json data/proc/buyer-cancel.json
             git add data/tender-cancel data/proc/buyer-cancel.json
+            node scripts/guard-data.mjs || { git reset -q; exit 1; }
             git diff --cached --quiet && exit 0
             git commit -qm "Прекратени процедури: обновяване"
             git push -q && break

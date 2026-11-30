@@ -24,6 +24,7 @@ jobs:
       - name: Запис, ако има промяна
         run: |
           git add data/ministries.json data/public-companies.json 2>/dev/null || git add data/ministries.json
+          node scripts/guard-data.mjs || { git reset -q; exit 1; }
           if git diff --cached --quiet; then echo "Няма промяна"; exit 0; fi
           git config user.name "osaznatost-bot"
           git config user.email "osaznatost-bot@users.noreply.github.com"
