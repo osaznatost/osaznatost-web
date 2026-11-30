@@ -1,0 +1,34 @@
+name: Население по адресна регистрация (ГРАО)
+on:
+  # schedule (Cloudflare):
+    # cf-cron: "17 5 20 1,2,3 *"   # ГРАО публикува таблицата за годината в началото на следващата
+  workflow_dispatch:
+permissions:
+  contents: write
+  actions: write
+concurrency:
+  group: update-grao
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: node scripts/import-grao.mjs && cp -r data/population /tmp/pop
+      - name: Запис
+        run: |
+          git config user.name "osaznatost-bot"; git config user.email "osaznatost-bot@users.noreply.github.com"
+          for i in 1 2 3 4 5; do
+            git fetch -q origin main && git reset -q --hard origin/main
+            rm -rf data/population && cp -r /tmp/pop data/population
+            git add data/population
+            git diff --cached --quiet && exit 0
+            git commit -qm "Население по адресна регистрация (ГРАО)"
+            git push -q && break
+            sleep 10
+          done
+          gh workflow run deploy-cloudflare.yml --ref main
+        env: { GH_TOKEN: "${{ github.token }}" }
