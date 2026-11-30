@@ -3,19 +3,28 @@ on: workflow_dispatch
 jobs:
   p:
     runs-on: ubuntu-latest
+    timeout-minutes: 40
     steps:
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
-      - run: |
+      - env:
+          L: '[["BLG40", "Сандански", ["sandanski"]], ["PAZ08", "Велинград", ["velingrad"]], ["GAB29", "Севлиево", ["sevlievo"]], ["PDV26", "Родопи", ["rodopi"]], ["BLG11", "Гоце Делчев", ["gocedelchev", "gotsedelchev"]], ["SLS10", "Дулово", ["dulovo"]], ["BGS17", "Поморие", ["pomorie"]], ["LOV34", "Троян", ["troian", "troyan"]], ["BGS18", "Руен", ["ruen"]], ["KRZ14", "Кирково", ["kirkovo"]], ["PVN37", "Червен бряг", ["chervenbriag", "chervenbryag"]], ["PDV25", "Раковски", ["rakovski"]], ["TGV22", "Омуртаг", ["omurtag"]], ["PDV23", "Първомай", ["parvomay"]], ["SFO17", "Елин Пелин", ["elinpelin"]], ["BGS09", "Карнобат", ["karnobat"]], ["VAR02", "Аксаково", ["aksakovo"]], ["VRC08", "Бяла Слатина", ["bialaslatina", "byalaslatina"]], ["VTR22", "Павликени", ["pavlikeni"]], ["PAZ20", "Панагюрище", ["panagyurishte", "panagyuriste"]], ["PAZ21", "Пещера", ["peshtera", "pestera"]], ["RAZ14", "Исперих", ["isperih"]], ["PDV41", "Стамболийски", ["stamboliyski"]], ["SZR36", "Чирпан", ["chirpan"]], ["BLG37", "Разлог", ["razlog"]], ["VRC20", "Козлодуй", ["kozloduy"]], ["VAR13", "Долни чифлик", ["dolnichiflik"]], ["LOV33", "Тетевен", ["teteven"]], ["PER36", "Радомир", ["radomir"]], ["PVN16", "Левски", ["levski"]]]'
+        run: |
           cat > p.mjs <<'JS'
+          const L = JSON.parse(process.env.L);
           const UA = "osaznatost-bot/1.0 (+https://osaznatost.pavlin140.workers.dev)";
-          const get = async (u) => { try { const r = await fetch(u, { headers: { "user-agent": UA }, signal: AbortSignal.timeout(20000) }); return r.ok ? await r.text() : ""; } catch { return ""; } };
-          const links = (h, base) => [...h.matchAll(/<a[^>]+href="([^"#]+)"[^>]*>([\s\S]*?)<\/a>/g)].map((m) => [m[2].replace(/<[^>]+>/g, "").replace(/\s+/g, " ").trim().slice(0, 90), new URL(m[1].replace(/&amp;/g, "&"), base).href]);
-          let h = await get("https://obs.troyan.bg/");
-          console.log("TROYAN menu", JSON.stringify(links(h, "https://obs.troyan.bg/").filter(([t, u]) => /реш|протокол|документ|download/i.test(t + u)).slice(0, 25)));
-          for (const u of ["https://obs.troyan.bg/component/jdownloads/?Itemid=435", "https://obs.troyan.bg/80-news/546-protokol-14-ot-17-12-2020-g-resheniya"]) { const x = await get(u); console.log("T", u, x.length, JSON.stringify(links(x, u).filter(([t, u2]) => /2025|2026|протокол|download/i.test(t + u2)).slice(0, 20))); }
-          h = await get("https://obskubrat.bg/decision/decision.php");
-          console.log("KUBRAT", h.length, h.match(/onclick="[^"]{0,200}"/g)?.slice(0, 5), h.match(/<script[^>]*>[\s\S]{0,1500}?<\/script>/g)?.slice(-2));
-          console.log("KUBRAT2", (h.match(/href="[^"]+\.(pdf|docx?)"/g) ?? []).slice(0, 5), (h.match(/data-[a-z]+="[^"]+"/g) ?? []).slice(0, 10));
+          const get = async (u) => { try { const r = await fetch(u, { headers: { "user-agent": UA }, redirect: "follow", signal: AbortSignal.timeout(15000) }); return r.ok ? [await r.text(), r.url] : ["", u]; } catch { return ["", u]; } };
+          const links = (h, base) => [...h.matchAll(/<a[^>]+href="([^"#]+)"[^>]*>([\s\S]*?)<\/a>/g)].map((m) => { try { return [m[2].replace(/<[^>]+>/g, "").replace(/\s+/g, " ").trim().slice(0, 70), new URL(m[1].replace(/&amp;/g, "&"), base).href]; } catch { return null; } }).filter(Boolean);
+          for (const [code, name, slugs] of L) {
+            let home = null;
+            for (const s of slugs) { for (const d of [`https://www.${s}.bg/`, `https://${s}.bg/`, `https://www.${s}.org/`, `https://${s}.org/`]) { const [h, u] = await get(d); if (h.length > 3000 && /общин/i.test(h)) { home = [h, u]; break; } } if (home) break; }
+            if (!home) { console.log("NOHOME", code, name); continue; }
+            const L1 = links(home[0], home[1]).filter(([t, u]) => /решени|reshen|обс\b|общински съвет|obs/i.test(t + " " + u));
+            const uniq = [...new Map(L1.map((x) => [x[1], x])).values()].slice(0, 8);
+            console.log("HOME", code, name, home[1], JSON.stringify(uniq));
+            const r = uniq.find(([t, u]) => /решени|reshen/i.test(t + u));
+            if (r) { const [h2, u2] = await get(r[1]); const L2 = links(h2, u2).filter(([t, u]) => /202[3-6]|решени|reshen|\.pdf|\.docx?/i.test(t + " " + u)); console.log("  RES", r[1], h2.length, JSON.stringify([...new Map(L2.map((x) => [x[1], x])).values()].slice(0, 10))); }
+          }
+          console.log("DONE");
           JS
           node p.mjs
