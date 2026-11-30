@@ -4,30 +4,10 @@ jobs:
   p:
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v4
+        with: { ref: main }
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
-      - run: |
-          cat > p.mjs <<'JS'
-          const UA = "osaznatost-bot/1.0 (+https://osaznatost.pavlin140.workers.dev)";
-          const get = async (u) => { try { const r = await fetch(u, { headers: { "user-agent": UA }, signal: AbortSignal.timeout(20000) }); return r.ok ? await r.text() : ""; } catch { return ""; } };
-          const C = {
-            PDV26: "https://rodopi.bg/obshtinski-savet/resheniya/",
-            SLS10: "https://dulovo.bg/resheniya-na-obshtinski-syvet-dulovo/",
-            BLG40: "https://sandanski.bg/%d0%be%d0%b1%d1%89%d0%b8%d0%bd%d1%81%d0%ba%d0%b8-%d1%81%d1%8a%d0%b2%d0%b5%d1%82/%d0%bf%d1%80%d0%be%d1%82%d0%be%d0%ba%d0%be%d0%bb%d0%b8%d1%80%d0%b5%d1%88%d0%b5%d0%bd%d0%b8%d1%8f-%d0%bd%d0%b0-%d0%be%d0%b1%d1%89%d0%b8%d0%bd%d1%81%d0%ba%d0%b8-%d1%81%d1%8a%d0%b2%d0%b5%d1%82-%d1%81/",
-            TGV22: "https://omurtag.bg/?page_id=756",
-            KRZ14: "https://www.kirkovo.bg/?pid=5,2004",
-            SFO17: "https://www.elinpelin.bg/section-672-content.html",
-            PAZ21: "https://www.peshtera.bg/index.php?option=com_content&view=category&layout=blog&id=108&Itemid=227",
-            RAZ14: "https://www.isperih.bg/bg/meetings",
-            PVN37: "https://www.chervenbryag.bg/bg/obshchinski-svet",
-            SZR36: "https://www.chirpan.bg/bg/obshtinski-savet",
-            PAZ08: "http://m.velingrad.bg/?page_id=489",
-          };
-          for (const [c, u] of Object.entries(C)) {
-            const h = await get(u);
-            const f = [...h.matchAll(/href="([^"]+\.(?:pdf|docx?|odt|rar|zip)(?:\?[^"]*)?)"[^>]*>([\s\S]{0,120}?)<\/a>/gi)].map((m) => [m[1].slice(-70), m[2].replace(/<[^>]+>/g, "").trim().slice(0, 60)]);
-            const sub = [...h.matchAll(/<a[^>]+href="([^"#]+)"[^>]*>([^<]{0,90}(?:2024|2025|2026|Протокол|протокол|Заседание|заседание)[^<]{0,60})<\/a>/g)].map((m) => [m[1].slice(-80), m[2].trim()]);
-            console.log("C", c, h.length, "files", f.length, JSON.stringify(f.slice(0, 4)), "sub", sub.length, JSON.stringify(sub.slice(0, 5)));
-          }
-          JS
-          node p.mjs
+      - run: sudo apt-get install -y poppler-utils antiword >/dev/null 2>&1 || true
+      - env: { ONLY: "SML16,VRC27", DEBUG: "1", MINUTES: "5" }
+        run: node scripts/import-council-sites.mjs 2>&1 | cut -c1-260 | grep -E "DBG page|DBG file|Мадан|Мездра" | head -30
