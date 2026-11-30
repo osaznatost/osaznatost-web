@@ -4,11 +4,18 @@ jobs:
   p:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-        with: { ref: main }
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
-      - run: sudo apt-get install -y poppler-utils antiword >/dev/null 2>&1 || true
-      - env: { ONLY: "VAR04", DEBUG: "1", MINUTES: "6" }
-        run: node scripts/import-council-sites.mjs 2>&1 | cut -c1-300 | head -40
-      - run: curl -sL -A "osaznatost-bot/1.0" "https://beloslav.obs-savet.eu/" | grep -oE 'href="[^"]*obs/[^"]*"' | sort -u | head -20
+      - run: |
+          cat > p.mjs <<'JS'
+          const UA = "osaznatost-bot/1.0 (+https://osaznatost.pavlin140.workers.dev)";
+          const get = async (u) => { try { const r = await fetch(u, { headers: { "user-agent": UA }, signal: AbortSignal.timeout(20000) }); return r.ok ? await r.text() : ""; } catch { return ""; } };
+          const links = (h, base) => [...h.matchAll(/<a[^>]+href="([^"#]+)"[^>]*>([\s\S]*?)<\/a>/g)].map((m) => [m[2].replace(/<[^>]+>/g, "").replace(/\s+/g, " ").trim().slice(0, 90), new URL(m[1].replace(/&amp;/g, "&"), base).href]);
+          let h = await get("https://obs.troyan.bg/");
+          console.log("TROYAN menu", JSON.stringify(links(h, "https://obs.troyan.bg/").filter(([t, u]) => /реш|протокол|документ|download/i.test(t + u)).slice(0, 25)));
+          for (const u of ["https://obs.troyan.bg/component/jdownloads/?Itemid=435", "https://obs.troyan.bg/80-news/546-protokol-14-ot-17-12-2020-g-resheniya"]) { const x = await get(u); console.log("T", u, x.length, JSON.stringify(links(x, u).filter(([t, u2]) => /2025|2026|протокол|download/i.test(t + u2)).slice(0, 20))); }
+          h = await get("https://obskubrat.bg/decision/decision.php");
+          console.log("KUBRAT", h.length, h.match(/onclick="[^"]{0,200}"/g)?.slice(0, 5), h.match(/<script[^>]*>[\s\S]{0,1500}?<\/script>/g)?.slice(-2));
+          console.log("KUBRAT2", (h.match(/href="[^"]+\.(pdf|docx?)"/g) ?? []).slice(0, 5), (h.match(/data-[a-z]+="[^"]+"/g) ?? []).slice(0, 10));
+          JS
+          node p.mjs
