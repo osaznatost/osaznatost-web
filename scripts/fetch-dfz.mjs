@@ -31,21 +31,25 @@ for (const year of YEARS) {
   if (process.env.DEBUG) console.log("DBG области:", JSON.stringify(await page.$$eval("#P8110_OBLAST option", (os) => os.map((o) => [o.value, o.textContent.trim()]))));
   for (const ob of oblasti) {
     if (done.has(ob) || (ONLY && !ONLY.has(ob))) continue;
+    try {
     if ((Date.now() - T0) / 60e3 > MINUTES) break;
     await page.goto(URL0, { waitUntil: "networkidle" });
     await page.waitForTimeout(1000);
     await retry(() => page.evaluate(([y, o, m]) => { apex.item("P8110_FORYEAR").setValue(y); apex.item("P8110_OBLAST").setValue(o); apex.item("P8110_AMOUNT_FUND").setValue("TOTAL"); apex.item("P8110_AMOUNT_FTYPE").setValue("GT"); apex.item("P8110_AMOUNT_FILTER").setValue(m); }, [year, ob, MIN]));
     await page.waitForTimeout(1500);
-    await Promise.all([page.waitForNavigation({ waitUntil: "networkidle" }).catch(() => {}), page.click("button:has-text('Покажи')")]);
-    // Интерактивният отчет дава по 50 реда. Хващаме заявката на бутона „Напред“ и я повтаряме с до 100 000 реда от първия.
-    await page.waitForLoadState("networkidle").catch(() => {}); await page.waitForTimeout(2000);
+    await Promise.all([page.waitForNavigation({ waitUntil: "networkidle", timeout: 300000 }).catch(() => {}), page.click("button:has-text('Покажи')")]);
+    // Сървърът на ДФЗ отговаря бавно (1–3 мин.): чакаме таблицата с резултатите, а не просто мрежата.
+    const loaded = await page.waitForSelector(".a-IRR-pagination-label", { timeout: 300000 }).then(() => true).catch(() => false);
+    if (!loaded) { console.log(`${year} ${ob}: справката не се зареди, ще опитам при следващото пускане`); continue; }
+    await page.waitForTimeout(2000);
+    // Интерактивният отчет дава по 50 реда. Хващаме заявката на бутона „Напред“ и я повтаряме по 500 реда.
     let post = null;
     const onReq = (r) => { if (/wwv_flow\.ajax/.test(r.url()) && /p_widget_action=PAGE/.test(r.postData() || "")) post = r.postData(); };
     page.on("request", onReq);
-    await page.waitForSelector("button.a-IRR-button--pagination", { timeout: 30000 }).catch(() => {});
     const nextBtn = await retry(() => page.$("button.a-IRR-button--pagination[title='Next']"));
-    if (nextBtn) { await nextBtn.click().catch(() => {}); for (let k = 0; k < 40 && !post; k++) await page.waitForTimeout(250); }
+    if (nextBtn) { await nextBtn.click().catch(() => {}); for (let k = 0; k < 240 && !post; k++) await page.waitForTimeout(250); }
     page.off("request", onReq);
+    if (!post && nextBtn) { console.log(`${year} ${ob}: не хванах заявката за следващата страница, ще опитам пак`); continue; }
     if (post) {
       // По 500 реда на заявка (по-големите сървърът прекъсва)
       let start = 1, total = 0, kept = 0, ok = true;
@@ -53,7 +57,7 @@ for (const year of YEARS) {
         const body = post.replace(/p_widget_action_mod=[^&]*/, "p_widget_action_mod=" + encodeURIComponent(`pgR_min_row=${start}max_rows=500rows_fetched=500`)).replace(/p_widget_num_return=\d+/, "p_widget_num_return=500");
         let html = null;
         for (let k = 0; k < 4 && html === null; k++) {
-          try { const r = await page.request.post("https://seu.dfz.bg/seu/wwv_flow.ajax", { data: body, headers: { "Content-Type": "application/x-www-form-urlencoded; charset=UTF-8", "X-Requested-With": "XMLHttpRequest" }, timeout: 180000 }); html = r.ok() ? await r.text() : null; }
+          try { const r = await page.request.post("https://seu.dfz.bg/seu/wwv_flow.ajax", { data: body, headers: { "Content-Type": "application/x-www-form-urlencoded; charset=UTF-8", "X-Requested-With": "XMLHttpRequest" }, timeout: 300000 }); html = r.ok() ? await r.text() : null; }
           catch { await page.waitForTimeout(5000 * (k + 1)); }
         }
         if (html === null) { ok = false; break; }
@@ -104,9 +108,10 @@ for (const year of YEARS) {
       for (let k = 0; k < 30; k++) { await page.waitForTimeout(500); const first = await page.$$eval("table tr", (trs) => trs.map((tr) => [...tr.cells].map((c) => c.textContent.trim())).filter((r) => r.length >= 18).map((r) => r.join("|")).join("\n")).catch(() => null); if (first && first !== before) { changed = true; break; } }
       if (!changed || pages > 2000) break; // последната страница или нещо се е объркало
     }
-    done.add(ob);
-    console.log(`${year} ${ob}: ${pages} стр., ${kept} юридически лица`);
+    // Само ако резултатите са на една страница (няма бутон „Напред“) — тогава са пълни.
+    if (pages === 1) { done.add(ob); console.log(`${year} ${ob}: 1 стр., ${kept} юридически лица`); }
     writeFileSync(f, JSON.stringify({ year, minLv: MIN, fetched: new Date().toISOString().slice(0, 10), oblasti: [...done], complete: done.size === oblasti.length, rows: [...rows.values()] }));
+    } catch (e) { console.log(`${year} ${ob}: грешка ${e.name}: ${String(e.message).slice(0, 120)}; продължавам`); }
   }
 }
 await browser.close();
