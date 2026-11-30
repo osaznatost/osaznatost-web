@@ -61,6 +61,9 @@ const SITES = {
   VID16: { name: "Димово", wp: "https://www.dimovo.bg", wpCat: /^Решения на ОбС$/, from: "2023-11-01" },
   PAZ04: { name: "Белово", wp: "https://www.belovo.bg", wpCat: /^Решения на Общински съвет$/, from: "2023-11-01" },
   PVN03: { name: "Белене", wp: "https://www.belene.bg", wpCat: /^решения$/i, from: "2023-11-01" },
+  SML16: { name: "Мадан", pages: () => ["https://obs.madan.bg/documenti/resh/resheniya-2023-2027.html"], whole: true, fileRe: /\.(odt|docx?|pdf)\b/i, base: "https://obs.madan.bg/", from: "2023-11-01" },
+  BGS06: { name: "Средец", pages: () => ["https://obs.sredets.bg/resheniia/resheniia-2023-2027/"], whole: true, fileRe: /\.(pdf|docx?|odt)\b/i, base: "https://obs.sredets.bg/", from: "2023-11-01" },
+  VRC27: { name: "Мездра", pages: () => ["https://obs.mezdra.bg/?page_id=18"], sub: /href="(https:\/\/obs\.mezdra\.bg\/\?p=\d+)"[^>]*>\s*Протокол/g, whole: true, fileRe: /\.(pdf|docx?|odt)\b/i, base: "https://obs.mezdra.bg/", from: "2023-11-01" },
   HKV34: { name: "Хасково", list: (p) => `https://www.haskovo.bg/bg/mandat-2023-2027${p ? `/page/${p * 18}` : ""}`, item: /href="\/?(bg\/mandat-2023-2027\/reshenie-\d+-ot-[\d-]+g?)"/g, base: "https://www.haskovo.bg/", from: "2023-11-01" },
   // „Страници с файлове“: страниците (по години/заседания) съдържат връзки към PDF/Word с решенията; всеки файл се чете веднъж.
   DOB28: { name: "Добрич", pages: () => ["2023-g", ...[2024, 2025, 2026, 2027].map((y) => `resheniya-ot-zasedaniya-na-obshtinski-savet-prez-${y}-g`)].map((x) => `https://www.dobrich.bg/bg/resheniya-mandat-2023-2027-g/${x}`), fileRe: /res|resh|\d+-\d+/i, base: "https://www.dobrich.bg/", from: "2023-11-01" },
@@ -560,7 +563,7 @@ async function vidin(code, S, prev) {
     if (u in prev.files) continue;
     const buf = await get(u, true);
     if (!buf) continue;
-    let tx = /\.docx$/i.test(u) ? docxText(buf) : /\.doc$/i.test(u) ? docText(buf) : pdfText(buf);
+    let tx = fileText(u, buf);
     if (/\.pdf$/i.test(u) && tx.replace(/\s/g, "").length < 200) tx = ocrPdf("/tmp/c.pdf");
     const ds = parseVidin(tx, u).filter((d) => d.date >= S.from);
     prev.files[u] = ds.length; prev.decisions.push(...ds); added += ds.length;
@@ -773,6 +776,9 @@ async function sessionNodes(code, S, prev) {
   }
   return added;
 }
+// .odt (LibreOffice): текстът е в content.xml
+const odtText = (buf) => { writeFileSync("/tmp/c.odt", buf); try { return execFileSync("unzip", ["-p", "/tmp/c.odt", "content.xml"], { maxBuffer: 1 << 28 }).toString().replace(/<\/text:p>|<text:line-break\/>/g, "\n").replace(/<text:tab\/>/g, " ").replace(/<[^>]+>/g, "").replace(/&amp;/g, "&").replace(/&quot;/g, '"'); } catch { return ""; } };
+const fileText = (u, buf) => (/\.docx$/i.test(u) ? docxText(buf) : /\.doc$/i.test(u) ? docText(buf) : /\.odt$/i.test(u) ? odtText(buf) : pdfText(buf));
 const docxText = (buf) => { writeFileSync("/tmp/c.docx", buf); try { return execFileSync("unzip", ["-p", "/tmp/c.docx", "word/document.xml"], { maxBuffer: 1 << 28 }).toString().replace(/<\/w:p>/g, "\n").replace(/<w:tab\/>/g, " ").replace(/<[^>]+>/g, ""); } catch { return ""; } };
 async function yearFiles(code, S, prev) {
   let added = 0;
@@ -1114,7 +1120,7 @@ async function wpGeneric(code, S, prev) {
           if (timeUp()) break;
           const buf = await get(u, true, 2);
           if (!buf) continue;
-          const tx = /\.docx$/i.test(u) ? docxText(buf) : /\.doc$/i.test(u) ? docText(buf) : pdfText(buf);
+          const tx = fileText(u, buf);
           const sp = splitDecisions(tx, u, dateOf(ttl) ?? post.date.slice(0, 10));
           // Един файл = едно решение с номер в заглавието на публикацията (напр. „Решение № 1203/29.10.2026г.“)
           if (!sp.length && /решение/i.test(ttl)) { const d = parseGeneric(tx, { number: ttl.match(/(\d+)/)?.[1], date: dateOf(ttl) ?? post.date.slice(0, 10), url: u }); if (d) sp.push(d); }
@@ -1187,7 +1193,7 @@ async function filesGeneric(code, S, prev) {
     const main = S.whole ? html : html.match(/<main[\s\S]*?<\/main>/i)?.[0] ?? html.match(/<article[\s\S]*?<\/article>/i)?.[0] ?? html;
     if (S.inline && isSub) { const tx = htmlText2(main); take(splitDecisions(tx, pu, dateOf(tx.slice(0, 600)))); prev.files[pu] = 1; }
     if (S.pagePdf && isSub) { const buf = await get(`${pu}?pdf=1`, true, 2); if (buf) { const ds = splitDecisions(pdfText(buf), pu, null); take(ds); prev.files[pu] = ds.length; } }
-    const files = [...main.matchAll(/href="([^"]+(?:\.(?:pdf|docx?|rar|zip|7z)(?:[?#][^"]*)?|download-file\.php[^"]*|\/api\/file-download\/[\w-]+))"[^>]*>([\s\S]{0,200}?)<\/a>/gi)]
+    const files = [...main.matchAll(/href="([^"]+(?:\.(?:pdf|docx?|odt|rar|zip|7z)(?:[?#][^"]*)?|download-file\.php[^"]*|\/api\/file-download\/[\w-]+))"[^>]*>([\s\S]{0,200}?)<\/a>/gi)]
       .filter((m) => !S.fileRe || S.fileRe.test(m[1] + " " + m[2])).map((m) => ({ u: new URL(unent(m[1]).replace(/#.*$/, ""), S.base).href, t: htmlText2(m[2]) }));
     if (S.rawFileRe) for (const m of html.matchAll(S.rawFileRe)) { const u = new URL(unent(m[0]), S.base).href; if (!files.some((x) => x.u === u)) files.push({ u, t: "" }); }
     if (process.env.DEBUG) console.log("DBG page", pu, html.length, "files", files.length);
