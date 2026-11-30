@@ -5,6 +5,7 @@ on:
   workflow_dispatch:
     inputs:
       back: { description: "Дни назад за едно пускане", default: "300" }
+      rescan: { description: "Прочети отново от дата (ГГГГ-ММ-ДД)", default: "" }
 permissions:
   contents: write
   actions: write
@@ -22,6 +23,7 @@ jobs:
       - name: Четене на обявленията
         env:
           MAX_BACK: ${{ inputs.back || '300' }}
+          RESCAN_FROM: ${{ inputs.rescan || '' }}
         run: |
           before=$(cat data/tender-cancel/state.json 2>/dev/null || echo none)
           node scripts/import-ocds-cancel.mjs
