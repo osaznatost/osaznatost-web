@@ -15,6 +15,7 @@ import { MPS } from "@/lib/parliament";
 import { tendersByContact } from "@/lib/projects";
 import { PersonFirms } from "@/components/TrBox";
 import { PersonLinks } from "@/components/PersonLinks";
+import { PersonSubsidies } from "@/components/MuniSubsidies";
 import { SignalForm } from "@/components/SignalForm";
 import { declLinksFor } from "@/lib/declLinks";
 import { DeclLinks } from "@/components/DeclLinks";
@@ -199,6 +200,8 @@ async function Body({ params }: { params: Promise<{ slug: string }> }) {
           <PersonFirms name={o.name} verified={!!verifiedFor(code, o.slug)} />
         </section>
       )}
+
+      <PersonSubsidies slug={o.slug} />
 
       <section className="mb-10" id="svarzani">
         <SectionTitle>Свързани лица и фирми (с историята)</SectionTitle>

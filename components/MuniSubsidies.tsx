@@ -43,3 +43,19 @@ export async function MuniSubsidies({ code }: { code: string }) {
     </section>
   );
 }
+
+/** Земеделски субсидии за фирми на това лице (по име и община, без ЕИК). */
+export async function PersonSubsidies({ slug }: { slug: string }) {
+  const f = await data<F>("dfz/munis.json").catch(() => null);
+  const list = f?.links.filter((l) => l.slug === slug) ?? [];
+  if (!list.length) return null;
+  return (
+    <section className="mb-10" id="subsidii">
+      <SectionTitle>Земеделски субсидии за свързани фирми</SectionTitle>
+      <ul className="space-y-1 text-[15px]">{list.map((l, i) => (
+        <li key={i}><Link href={firmUrl(l.eik)}>{l.firm}</Link>: {eur(l.eur)} от ДФ „Земеделие“ за {l.year} г. (в справката: „{l.name}“)</li>
+      ))}</ul>
+      <p className="text-sm text-muted mt-2 max-w-3xl">ДФЗ не публикува ЕИК: съвпадат името на фирмата и общината. Възможно съвпадение по име, не доказателство.</p>
+    </section>
+  );
+}
