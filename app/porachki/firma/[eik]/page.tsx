@@ -1,3 +1,4 @@
+import { FirmTimeline } from "@/components/FirmTimeline";
 import { FirmDeals, firmDeals } from "@/components/PropertyDeals";
 import { notFound } from "next/navigation";
 import { peopleLinks } from "@/lib/people";
@@ -180,7 +181,7 @@ async function Content({ params }: { params: Promise<{ eik: string }> }) {
         {name}
       </Title>
       <FirmSignals eik={eik} pl={pl.length > 0 && political > 0 ? pl.length : 0} political={political} offs={offs} scored={scored} single={s?.single_offer ?? 0} total={s?.contracts ?? contracts.length} />
-      <SectionNav items={[["obobshtenie", "Обобщение"], ["registar", "Собственици и управители"], ["vrazki", "Връзки"], ["risk", `Риск (${high.length})`], ["plateno", "Платено"], ...(eu.length || serial ? [["evro", "Евросредства"] as [string, string]] : []), ["dogovori", `Договори (${contracts.length})`], ["aneksi", `Анекси (${annexes.length})`]]} />
+      <SectionNav items={[["obobshtenie", "Обобщение"], ["registar", "Собственици и управители"], ["vrazki", "Връзки"], ["risk", `Риск (${high.length})`], ["hronologiya", "Хронология"], ["plateno", "Платено"], ...(eu.length || serial ? [["evro", "Евросредства"] as [string, string]] : []), ["dogovori", `Договори (${contracts.length})`], ["aneksi", `Анекси (${annexes.length})`]]} />
       <div id="obobshtenie" className="scroll-mt-32 lg:scroll-mt-20" />
       <section className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4 mb-10">
         {[
@@ -226,6 +227,7 @@ async function Content({ params }: { params: Promise<{ eik: string }> }) {
         {years.size > 1 && <p className="text-sm text-muted mt-3">По години: {[...years.entries()].sort().map(([y, v]) => `${y}: ${fmtEur(v)}`).join(" · ")}.</p>}
       </Anchor>
 
+      <Suspense fallback={null}><FirmTimeline eik={eik} scored={scored} annexes={annexes} /></Suspense>
       <Anchor id="plateno" title="Колко е платено реално" lead="Договорите казват колко е обещано. Тук е колко държавните институции са превели на фирмата.">
         <PaidToFirm name={name} />
       </Anchor>
