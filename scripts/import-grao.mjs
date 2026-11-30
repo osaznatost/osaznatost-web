@@ -55,7 +55,9 @@ for (const [y, f] of files) {
     const name = cells[0];
     const perm = nums[0], curr = nums.length >= 8 ? nums[4] : nums[1];
     const o = out.get(cur.code) ?? { perm: {}, curr: {}, s: new Map(), sumP: {}, sumC: {} }; out.set(cur.code, o);
-    if (/^ВСИЧКО/.test(name)) { o.perm[y] = perm; o.curr[y] = curr; continue; }
+    // „ВСИЧКО ЗА ОБЛАСТТА“ / за страната стоят след последната община на областта — не са на общината.
+    if (/^ВСИЧКО/.test(name)) { if (!/ОБЛАСТ|СТРАНА|РЕПУБЛИКА/i.test(name) && o.perm[y] == null) { o.perm[y] = perm; o.curr[y] = curr; } continue; }
+    if (/^(ОБЩО|ОБЛАСТ)/i.test(name)) continue;
     if (/^(ГР|С|МАН|К|В)\./.test(name)) { o.sumP[y] = (o.sumP[y] ?? 0) + perm; o.sumC[y] = (o.sumC[y] ?? 0) + curr; } // сбор на всички редове (за годините без ред „ВСИЧКО“)
     const m = name.match(/^(ГР|С|МАН|К|В)\.?\s*(.+)$/);
     if (!m) continue;
