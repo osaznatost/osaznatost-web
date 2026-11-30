@@ -59,30 +59,39 @@ const napSh = new Map();
 const nap = (e) => { const k = String(e).slice(0, 2); if (!napSh.has(k)) napSh.set(k, _ex(`data/proc/nap-debtors/${k}.json`) ? JSON.parse(_rd(`data/proc/nap-debtors/${k}.json`, "utf8")) : {}); const sh = napSh.get(k); return sh[e] ?? sh[String(e).slice(0, 9)] ?? null; };
 
 // Възможно разделяне на поръчка: един възложител, един изпълнител, един и същ вид (първите 3 цифри на CPV),
-// поне 3 договора под прага за по-строга процедура в рамките на 90 дни, които заедно го надхвърлят.
+// поне 3 отделни процедури (поръчки) под прага за по-строга процедура в рамките на 90 дни, които заедно го надхвърлят.
 // Броим само договорите по облекчени процедури (не открита процедура, публично състезание или ограничена).
 const HEAVY = /открита процедура|публично състезание|ограничена процедура|състезателна процедура/i;
 const SPLIT = new Map();
 {
-  const G = new Map();
+  // Обособените позиции на една процедура не са разделяне: обединяваме по процедура (tender_id).
+  const T = new Map();
   for (const c of C) {
     const v = c.contract_value_eur ?? 0, e = (c.supplier_eiks ?? [])[0];
     if (!e || !c.contract_date || !c.cpv || v <= 0 || (c.procedure_type && HEAVY.test(c.procedure_type))) continue;
     const works = /строител|works/i.test(c.contract_type ?? "");
-    if (v >= (works ? TH.works : TH.other)) continue;
     const k = `${c.buyer_eik}|${e}|${String(c.cpv).slice(0, 3)}|${works ? "w" : "o"}`;
-    (G.get(k) ?? G.set(k, []).get(k)).push(c);
+    const tk = `${k}|${c.tender_id ?? c.id}`;
+    const t = T.get(tk) ?? { k, date: c.contract_date, sum: 0, ids: [] };
+    t.sum += v; t.ids.push(c.id); if (c.contract_date < t.date) t.date = c.contract_date;
+    T.set(tk, t);
+  }
+  const G = new Map();
+  for (const t of T.values()) {
+    const th = t.k.endsWith("|w") ? TH.works : TH.other;
+    if (t.sum >= th) continue; // цялата процедура е над прага
+    (G.get(t.k) ?? G.set(t.k, []).get(t.k)).push(t);
   }
   for (const [k, xs] of G) {
     if (xs.length < 3) continue;
-    xs.sort((a, b) => (a.contract_date < b.contract_date ? -1 : 1));
+    xs.sort((a, b) => (a.date < b.date ? -1 : 1));
     const th = k.endsWith("|w") ? TH.works : TH.other;
     for (let i = 0, j = 0, sum = 0; j < xs.length; j++) {
-      sum += xs[j].contract_value_eur;
-      while (Date.parse(xs[j].contract_date) - Date.parse(xs[i].contract_date) > 90 * 864e5) sum -= xs[i++].contract_value_eur;
-      if (j - i + 1 >= 3 && sum > th) for (let q = i; q <= j; q++) {
-        const prev = SPLIT.get(xs[q].id);
-        if (!prev || prev[1] < sum) SPLIT.set(xs[q].id, [j - i + 1, Math.round(sum), xs[i].contract_date, xs[j].contract_date, Math.round(th)]);
+      sum += xs[j].sum;
+      while (Date.parse(xs[j].date) - Date.parse(xs[i].date) > 90 * 864e5) sum -= xs[i++].sum;
+      if (j - i + 1 >= 3 && sum > th) for (let q = i; q <= j; q++) for (const id of xs[q].ids) {
+        const prev = SPLIT.get(id);
+        if (!prev || prev[1] < sum) SPLIT.set(id, [j - i + 1, Math.round(sum), xs[i].date, xs[j].date, Math.round(th)]);
       }
     }
   }
