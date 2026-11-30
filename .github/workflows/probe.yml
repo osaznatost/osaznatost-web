@@ -5,5 +5,5 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - run: |
-          for u in https://www.grao.bg/tna/tadr2025.txt https://www.grao.bg/tna/t41nm-15-09-2025_2.txt https://www.grao.bg/tables.html https://www.nsi.bg/statistical-data/206/651; do curl -sL -A "osaznatost-bot/1.0 (+https://osaznatost.pavlin140.workers.dev)" -o f -w "%{http_code} %{size_download} $u\n" "$u"; head -c 600 f | iconv -f cp1251 -t utf-8 2>/dev/null | head -20; echo; done
-          curl -sL -A "osaznatost-bot/1.0" https://www.grao.bg/tables.html | iconv -f cp1251 -t utf-8 | grep -oiE "href=\"[^\"]+\"" | head -60
+          for y in tadr-2025 tadr2018 tadr-2016; do curl -sL -A "osaznatost-bot/1.0 (+https://osaznatost.pavlin140.workers.dev)" "https://www.grao.bg/tna/$y.txt" | iconv -f cp1251 -t utf-8 > $y.txt; echo "== $y $(wc -l < $y.txt)"; head -40 $y.txt; grep -n "БОТЕВГРАД" -B3 -A3 $y.txt | head -30; done
+          curl -sL -A "osaznatost-bot/1.0" https://www.grao.bg/tables.html | iconv -f cp1251 -t utf-8 | grep -oE "tadr[-0-9]+\.txt" | sort -u | tr "\n" " "
