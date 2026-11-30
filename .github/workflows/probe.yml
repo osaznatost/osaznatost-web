@@ -3,6 +3,20 @@ on: workflow_dispatch
 jobs:
   p:
     runs-on: ubuntu-latest
+    timeout-minutes: 50
     steps:
-      - run: |
-          for y in tadr-2000 tadr-2005; do curl -sL -A "osaznatost-bot/1.0 (+https://osaznatost.pavlin140.workers.dev)" "https://www.grao.bg/tna/$y.txt" | iconv -f cp1251 -t utf-8 > $y.txt; echo "== $y"; sed -n 1,22p $y.txt; done
+      - uses: actions/checkout@v4
+        with: { ref: main }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+        run: |
+          node scripts/build-risk.mjs
+          node -e '
+          const s=require("./data/proc/split.json"); const v=Object.values(s);
+          console.log("SPLIT contracts", v.length);
+          const r=require("./data/risk.json"); console.log("FLAGS", JSON.stringify(r.flagCount), "total", r.total, "from", r.from);
+          const groups=new Map(); for(const [id,x] of Object.entries(s)){const k=x.join("|"); groups.set(k,(groups.get(k)||0)+1)}
+          console.log("GROUPS", groups.size); console.log("SAMPLE", JSON.stringify(Object.entries(s).slice(0,5)));'
