@@ -55,3 +55,28 @@ export async function MuniPopulation({ code, name, settlements, census }: { code
     </section>
   );
 }
+
+/** Населението на едно населено място по адресна регистрация (ГРАО). */
+export async function SettlementPopulation({ code, ekatte, label }: { code: string; ekatte: string; label: string }) {
+  const p = await data<Pop>(`population/${code}.json`).catch(() => null);
+  const st = p?.settlements[ekatte];
+  if (!p || !st) return null;
+  const pts = p.years.map((y, i) => [y, st.curr[i]] as const).filter(([, v]) => v != null);
+  if (pts.length < 3) return null;
+  const [y0, v0] = pts[0], [y1, v1] = pts[pts.length - 1];
+  const i10 = pts.find(([y]) => y === y1 - 10);
+  const series = p.years.flatMap((y, i) => [
+    ...(st.curr[i] != null ? [{ series: "по настоящ адрес", x: y, value: st.curr[i]! }] : []),
+    ...(st.perm[i] != null ? [{ series: "по постоянен адрес", x: y, value: st.perm[i]! }] : []),
+  ]);
+  return (
+    <section id="naselenie" className="mb-12 scroll-mt-32 lg:scroll-mt-20">
+      <SectionTitle>Как се променя населението</SectionTitle>
+      <p className="text-[15px] mb-3 max-w-3xl">
+        Регистрирани по настоящ адрес в {label}: <b>{fmt(v1!)}</b> в {y1} г.{v0 ? <> Спрямо {y0} г.: <b>{pct(v0, v1!)}</b></> : null}{i10?.[1] ? <>; за последните 10 години: <b>{pct(i10[1], v1!)}</b></> : null}.
+      </p>
+      <p className="text-sm text-muted -mt-1 mb-3 max-w-3xl">По адресна регистрация (ГРАО), към 31 декември. Заминалите в чужбина често остават с адрес тук, затова броят е по-висок от реалния; посоката на промяната е надеждна.</p>
+      <div className="ring-1 ring-rule rounded-sm p-4 bg-white max-w-4xl"><MultiLine data={series} yLabel="души" height={220} /></div>
+    </section>
+  );
+}

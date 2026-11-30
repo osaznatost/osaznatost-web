@@ -1,3 +1,4 @@
+import { SettlementPopulation } from "@/components/MuniPopulation";
 import { connection } from "next/server";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -53,6 +54,8 @@ async function Body({ params }: { params: Promise<{ obl: string; muni: string; m
       </Title>
       <SectionNav items={[["riskove", "Рискове"], ["vlast", "Кой управлява"], ["resheniya", `Решения на съвета (${res.length})`], ["proekti", "Проекти"], ["porachki", "Поръчки"]]} />
       <div id="riskove" className="scroll-mt-32 lg:scroll-mt-20"><Suspense fallback={<p className="text-muted mb-12">Проверка за сигнали…</p>}><RiskPanel codes={[s.code]} f={{ oblast: s.oblast, obshtina: s.code, mesto: s.ekatte }} scope={`${s.name ?? "населеното място"} и община ${s.municipality}`} /></Suspense></div>
+
+      <SettlementPopulation code={s.code} ekatte={s.ekatte} label={label} />
 
       <Anchor id="vlast" title="Кой управлява">
         <ul className="text-[15px] space-y-1">
