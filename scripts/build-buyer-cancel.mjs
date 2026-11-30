@@ -5,9 +5,12 @@ import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 const DIR = "data/tender-cancel";
 const S = JSON.parse(readFileSync(`${DIR}/state.json`, "utf8"));
 const B = new Map();
+let minPub = null; // данните в ЦАИС ЕОП (OCDS) започват по-късно от FROM, затова „от“ е най-ранното обявяване
+
 for (const f of readdirSync(DIR).filter((x) => /^\d\d\.json$/.test(x))) {
   for (const [tid, [eik, pub, lots, canc, title, cdate]] of Object.entries(JSON.parse(readFileSync(`${DIR}/${f}`, "utf8")))) {
     if (!eik || !pub) continue;
+    if (!minPub || pub < minPub) minPub = pub;
     const b = B.get(eik) ?? { n: 0, full: 0, part: 0, list: [] };
     b.n++;
     const all = canc.includes("*") || (lots.length > 0 && lots.every((l) => canc.includes(l)));
@@ -38,6 +41,6 @@ for (const [eik, nm] of Object.entries(names)) {
   const c = codes[0];
   if (!munis[c] || buyers[eik][0] > buyers[munis[c]][0]) munis[c] = eik; // при няколко ЕИК (клонове) — този с повече процедури
 }
-const out = { updated: new Date().toISOString().slice(0, 10), from: S.first, to: S.last, median, buyers, munis };
+const out = { updated: new Date().toISOString().slice(0, 10), from: minPub ?? S.first, to: S.last, median, buyers, munis };
 writeFileSync("data/proc/buyer-cancel.json", JSON.stringify(out));
-console.log(`Общини: ${Object.keys(munis).length}; възложители: ${B.size}; медиана на прекратените (≥10 процедури): ${median == null ? "–" : (median * 100).toFixed(1) + "%"}; обхват ${S.first} – ${S.last}`);
+console.log(`Общини: ${Object.keys(munis).length}; възложители: ${B.size}; медиана на прекратените (≥10 процедури): ${median == null ? "–" : (median * 100).toFixed(1) + "%"}; обхват ${minPub ?? S.first} – ${S.last}`);
