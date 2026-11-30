@@ -5,5 +5,4 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - run: |
-          for y in tadr-2025 tadr2018 tadr-2016; do curl -sL -A "osaznatost-bot/1.0 (+https://osaznatost.pavlin140.workers.dev)" "https://www.grao.bg/tna/$y.txt" | iconv -f cp1251 -t utf-8 > $y.txt; echo "== $y $(wc -l < $y.txt)"; head -40 $y.txt; grep -n "БОТЕВГРАД" -B3 -A3 $y.txt | head -30; done
-          curl -sL -A "osaznatost-bot/1.0" https://www.grao.bg/tables.html | iconv -f cp1251 -t utf-8 | grep -oE "tadr[-0-9]+\.txt" | sort -u | tr "\n" " "
+          for y in tadr-2000 tadr-2005; do curl -sL -A "osaznatost-bot/1.0 (+https://osaznatost.pavlin140.workers.dev)" "https://www.grao.bg/tna/$y.txt" | iconv -f cp1251 -t utf-8 > $y.txt; echo "== $y"; sed -n 1,22p $y.txt; done
