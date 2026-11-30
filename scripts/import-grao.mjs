@@ -10,7 +10,8 @@ const BASE = "https://www.grao.bg";
 const dec = new TextDecoder("windows-1251");
 const get = async (u) => { for (let i = 0; i < 4; i++) { try { const r = await fetch(u, { headers: { "user-agent": UA } }); if (r.ok) return dec.decode(new Uint8Array(await r.arrayBuffer())); if (r.status === 404) return null; } catch {} await new Promise((s) => setTimeout(s, 2000 * (i + 1))); } return null; };
 
-const norm = (s) => String(s).toUpperCase().replace(/Ѝ/g, "И").replace(/[^А-ЯA-Z0-9 ]/g, " ").replace(/\s+/g, " ").trim();
+// Старите таблици пишат „Ь“ вместо „Ъ“ (ГЬРМЕН); в българския „Ь“ стои само пред „О“.
+const norm = (s) => String(s).toUpperCase().replace(/Ѝ/g, "И").replace(/Ь(?!О)/g, "Ъ").replace(/[^А-ЯA-Z0-9 ]/g, " ").replace(/\s+/g, " ").trim();
 const places = JSON.parse(readFileSync("data/places.json", "utf8"));
 const OBL = { "СОФИЙСКА": "СОФИЯ", "СОФИЯ СТОЛИЦА": "СОФИЯ СТОЛИЦА", "СОФИЯ (СТОЛИЦА)": "СОФИЯ СТОЛИЦА" };
 const munis = new Map(); // "ОБЛАСТ|ОБЩИНА" → { code, settlements: Map(name → [ekatte]) }
@@ -19,10 +20,13 @@ for (const o of places.oblasts) for (const m of o.municipalities) {
   for (const [ek, name, kind] of m.settlements) { const k = norm(name); sm.set(k, [...(sm.get(k) ?? []), [ek, kind]]); }
   munis.set(`${norm(o.name)}|${norm(m.name)}`, { code: m.code, sm });
 }
-const muniAlias = { "ВЪЛЧИДОЛ": "ВЪЛЧИ ДОЛ", "ДОБРИЧКА": "ДОБРИЧ СЕЛСКА", "ДОБРИЧ ГРАД": "ДОБРИЧ", "ДОБРИЧ": "ДОБРИЧ" };
+const muniAlias = { "ВЪЛЧИДОЛ": "ВЪЛЧИ ДОЛ", "ДОБРИЧКА": "ДОБРИЧ СЕЛСКА", "ДОБРИЧ ГРАД": "ДОБРИЧ", "ДОБРИЧ": "ДОБРИЧ", "БОБОВДОЛ": "БОБОВ ДОЛ" };
 const findMuni = (obl, mun) => {
   const o = OBL[obl] ?? obl, m = norm(muniAlias[mun] ?? mun);
-  return munis.get(`${norm(o)}|${m}`) ?? [...munis.entries()].find(([k]) => k.endsWith(`|${m}`) && k.startsWith(norm(o).split(" ")[0]))?.[1] ?? null;
+  const exact = munis.get(`${norm(o)}|${m}`) ?? [...munis.entries()].find(([k]) => k.endsWith(`|${m}`) && k.startsWith(norm(o).split(" ")[0]))?.[1];
+  if (exact) return exact;
+  const any = [...munis.entries()].filter(([k]) => k.endsWith(`|${m}`)); // общината е сменила областта (напр. Кнежа)
+  return any.length === 1 ? any[0][1] : null;
 };
 
 const tables = await get(`${BASE}/tables.html`);
@@ -76,5 +80,5 @@ const arr = (o) => years.map((y) => o[y] ?? null);
 for (const [code, o] of out) {
   writeFileSync(`data/population/${code}.json`, JSON.stringify({ years, perm: arr(o.perm), curr: arr(o.curr), settlements: Object.fromEntries([...o.s].map(([ek, s]) => [ek, { perm: arr(s.perm), curr: arr(s.curr) }])) }));
 }
-writeFileSync("data/population/index.json", JSON.stringify({ years, updated: new Date().toISOString().slice(0, 10), source: `${BASE}/tables.html`, munis: out.size, unmatched: [...unmatched].slice(0, 300) }, null, 1));
+writeFileSync("data/population/index.json", JSON.stringify({ years, updated: new Date().toISOString().slice(0, 10), source: `${BASE}/tables.html`, munis: out.size, unmatchedMunis: [...unmatched].filter((x) => x.includes(" / ")), unmatched: [...unmatched].filter((x) => !x.includes(" / ")).slice(0, 300) }, null, 1));
 console.log(`Общини: ${out.size}; несъвпаднали: ${unmatched.size}`);
