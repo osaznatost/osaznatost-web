@@ -4,19 +4,11 @@ jobs:
   p:
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v4
+        with: { ref: main }
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
-      - run: |
-          cat > p.mjs <<'JS'
-          const UA = "osaznatost-bot/1.0 (+https://osaznatost.pavlin140.workers.dev)";
-          const get = async (u) => { try { const r = await fetch(u, { headers: { "user-agent": UA }, signal: AbortSignal.timeout(15000) }); return r.ok ? await r.text() : ""; } catch { return ""; } };
-          const links = (h, base) => [...h.matchAll(/<a[^>]+href="([^"#]+)"[^>]*>([\s\S]*?)<\/a>/g)].map((m) => [m[2].replace(/<[^>]+>/g, "").replace(/\s+/g, " ").trim(), new URL(m[1], base).href]);
-          for (const b of ["https://obs.sredets.bg/", "https://obs.mezdra.bg/", "https://obs.troyan.bg/", "https://obskubrat.bg/", "https://obs.madan.bg/", "https://obs.elena.bg/"]) {
-            const h = await get(b);
-            const L = links(h, b).filter(([t, u]) => /реш|resh|протокол|protokol|заседан/i.test(t + " " + u));
-            console.log("==", b, h.length, JSON.stringify(L.slice(0, 12)));
-            const d = L.find(([t]) => /^Решени/i.test(t)) ?? L[0];
-            if (d) { const h2 = await get(d[1]); const L2 = links(h2, d[1]).filter(([t, u]) => /реш|resh|\.pdf|\.docx?|протокол/i.test(t + " " + u)); console.log("  ->", d[1], h2.length, JSON.stringify(L2.slice(0, 15))); }
-          }
-          JS
-          node p.mjs
+      - run: sudo apt-get install -y poppler-utils antiword >/dev/null 2>&1 || true
+      - env: { ONLY: "VAR04", DEBUG: "1", MINUTES: "6" }
+        run: node scripts/import-council-sites.mjs 2>&1 | cut -c1-300 | head -40
+      - run: curl -sL -A "osaznatost-bot/1.0" "https://beloslav.obs-savet.eu/" | grep -oE 'href="[^"]*obs/[^"]*"' | sort -u | head -20
