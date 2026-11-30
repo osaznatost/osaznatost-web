@@ -4,6 +4,7 @@ import { buyerContracts, politicalLinks, supplierContracts } from "@/lib/procure
 import { foundedDate, sharedPeople, trHitsMany, trMany, type TrHit } from "@/lib/tr";
 import { kzkByUnp } from "@/lib/kzk";
 import { napDebtsMany } from "@/lib/napDebtors";
+import { data } from "@/lib/data";
 import { legalException } from "@/lib/legalException.mjs";
 
 import { politicalStrength } from "@/lib/politicalFlag.mjs";
@@ -81,6 +82,9 @@ export async function contractFlags(c: Contract, annexes: Annex[] = [], politica
   }
   // КЗК е отменила решение на възложителя по същата поръчка (по УНП)
   const kz = (await kzkByUnp(c.unp).catch(() => [])).filter((x) => x.outcome === "отменено");
+  // Възможно разделяне на поръчка (scripts/build-risk.mjs → data/proc/split.json): [брой, сума €, от, до, праг €]
+  const sp = (await data<Record<string, [number, number, string, string, number]>>("proc/split.json").catch(() => null))?.[c.id];
+  if (sp) f.push({ id: "split", label: "Възможно разделяне на поръчка", why: `Същият възложител е сключил с тази фирма ${sp[0]} договора от същия вид (по CPV) за ${Math.round((Date.parse(sp[3]) - Date.parse(sp[2])) / 864e5) + 1} дни (${sp[2].split("-").reverse().join(".")} – ${sp[3].split("-").reverse().join(".")}), всеки под прага от ${sp[4].toLocaleString("bg-BG")} €, а заедно ${sp[1].toLocaleString("bg-BG")} €. Разделянето на поръчка, за да се избегне по-строга процедура, е забранено (чл. 21, ал. 4 от ЗОП), но може и да има законно обяснение.`, weight: 15 });
   if (kz.length) f.push({ id: "kzk", label: "Отменено от КЗК", why: `Комисията за защита на конкуренцията е отменила решение на възложителя по тази поръчка като незаконосъобразно (${kz.map((x) => x.no ?? x.id).join(", ")}).`, weight: 15 });
   if (ctx) {
     if (ctx.depTotal >= 100000 && ctx.depShare >= 0.8) f.push({ id: "dependent", label: "Зависима от един възложител", why: `${Math.round(ctx.depShare * 100)}% от всички поръчки на фирмата са от този възложител.`, weight: 10 });

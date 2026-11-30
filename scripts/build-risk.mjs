@@ -45,7 +45,7 @@ async function all(table, select, key = "id") {
     last = rows[rows.length - 1][key];
   }
 }
-const C = await all("proc_contracts", "id,unp,tender_id,buyer_eik,buyer_name,supplier_eiks,supplier_names,tender_name,contract_number,contract_date,contract_type,procedure_type,offers_count,disqualified_offers_count,estimated_value_eur,contract_value_eur,has_subcontractors,subcontracting_percent");
+const C = await all("proc_contracts", "id,unp,tender_id,buyer_eik,buyer_name,supplier_eiks,supplier_names,tender_name,contract_number,contract_date,contract_type,procedure_type,offers_count,disqualified_offers_count,estimated_value_eur,contract_value_eur,has_subcontractors,subcontracting_percent,cpv");
 const A = await all("proc_annexes", "id,buyer_eik,contract_number,value_difference_eur");
 const B = await all("proc_buyers", "eik,municipality,municipality_code,oblast,level", "eik");
 const buyerInfo = new Map(B.map((b) => [b.eik, b]));
@@ -57,6 +57,36 @@ import { existsSync as _ex, readFileSync as _rd } from "node:fs";
 const KZK = new Set((_ex("data/kzk.json") ? JSON.parse(_rd("data/kzk.json", "utf8")).items : []).filter((x) => x.outcome === "отменено" && x.unp).map((x) => x.unp));
 const napSh = new Map();
 const nap = (e) => { const k = String(e).slice(0, 2); if (!napSh.has(k)) napSh.set(k, _ex(`data/proc/nap-debtors/${k}.json`) ? JSON.parse(_rd(`data/proc/nap-debtors/${k}.json`, "utf8")) : {}); const sh = napSh.get(k); return sh[e] ?? sh[String(e).slice(0, 9)] ?? null; };
+
+// Възможно разделяне на поръчка: един възложител, един изпълнител, един и същ вид (първите 3 цифри на CPV),
+// поне 3 договора под прага за по-строга процедура в рамките на 90 дни, които заедно го надхвърлят.
+// Броим само договорите по облекчени процедури (не открита процедура, публично състезание или ограничена).
+const HEAVY = /открита процедура|публично състезание|ограничена процедура|състезателна процедура/i;
+const SPLIT = new Map();
+{
+  const G = new Map();
+  for (const c of C) {
+    const v = c.contract_value_eur ?? 0, e = (c.supplier_eiks ?? [])[0];
+    if (!e || !c.contract_date || !c.cpv || v <= 0 || (c.procedure_type && HEAVY.test(c.procedure_type))) continue;
+    const works = /строител|works/i.test(c.contract_type ?? "");
+    if (v >= (works ? TH.works : TH.other)) continue;
+    const k = `${c.buyer_eik}|${e}|${String(c.cpv).slice(0, 3)}|${works ? "w" : "o"}`;
+    (G.get(k) ?? G.set(k, []).get(k)).push(c);
+  }
+  for (const [k, xs] of G) {
+    if (xs.length < 3) continue;
+    xs.sort((a, b) => (a.contract_date < b.contract_date ? -1 : 1));
+    const th = k.endsWith("|w") ? TH.works : TH.other;
+    for (let i = 0, j = 0, sum = 0; j < xs.length; j++) {
+      sum += xs[j].contract_value_eur;
+      while (Date.parse(xs[j].contract_date) - Date.parse(xs[i].contract_date) > 90 * 864e5) sum -= xs[i++].contract_value_eur;
+      if (j - i + 1 >= 3 && sum > th) for (let q = i; q <= j; q++) {
+        const prev = SPLIT.get(xs[q].id);
+        if (!prev || prev[1] < sum) SPLIT.set(xs[q].id, [j - i + 1, Math.round(sum), xs[i].contract_date, xs[j].contract_date, Math.round(th)]);
+      }
+    }
+  }
+}
 
 function flags(c) {
   const f = [], v = c.contract_value_eur ?? 0, est = c.estimated_value_eur ?? 0;
@@ -78,6 +108,7 @@ function flags(c) {
   if (young(c)) f.push(["new", 15]);
   if (c.contract_date && (c.supplier_eiks ?? []).some((e) => { const d = nap(e); return d && d[3] && d[3] <= c.contract_date; })) f.push(["debtor", 10]);
   if (c.unp && KZK.has(c.unp)) f.push(["kzk", 15]);
+  if (SPLIT.has(c.id)) f.push(["split", 15]);
   for (const [id, w] of signalFlags(tenderSignal(c.tender_id))) f.push([id, w]);
   return f;
 }
@@ -106,6 +137,7 @@ for (const x of scored) for (const f of x.f) flagCount[f] = (flagCount[f] ?? 0) 
 const top = scored.filter((x) => (x.c.contract_value_eur ?? 0) >= 50000 && x.s >= 45).sort((a, b) => b.s - a.s || (b.c.contract_value_eur ?? 0) - (a.c.contract_value_eur ?? 0)).slice(0, 300)
   .map(({ c, f, s }) => ({ id: c.id, buyer: c.buyer_name, buyerEik: c.buyer_eik, number: c.contract_number, suppliers: c.supplier_names, supplierEiks: c.supplier_eiks, title: c.tender_name, date: c.contract_date, value: Math.round(c.contract_value_eur ?? 0), flags: f, score: s }));
 
+writeFileSync("data/proc/split.json", JSON.stringify(Object.fromEntries(SPLIT)));
 writeFileSync("data/risk.json", JSON.stringify({
   updated: new Date().toISOString().slice(0, 10), total: C.length, annexes: A.length,
   from: C.reduce((m, c) => (c.contract_date && c.contract_date < m ? c.contract_date : m), "9999"), flagCount,
@@ -115,4 +147,4 @@ writeFileSync("data/risk.json", JSON.stringify({
   suppliers: suppliers.sort((a, b) => b.riskyValue - a.riskyValue).slice(0, 400),
   top,
 }));
-console.log(`Риск: ${C.length} договора, висок риск: ${scored.filter((x) => x.s >= 45).length}`);
+console.log(`Риск: ${C.length} договора, висок риск: ${scored.filter((x) => x.s >= 45).length}; възможно разделяне: ${SPLIT.size}`);

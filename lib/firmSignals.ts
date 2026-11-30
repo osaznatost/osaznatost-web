@@ -9,7 +9,7 @@ import { firmDeals } from "@/components/PropertyDeals";
 
 /** Флагове, които сами по себе си са повод за въпрос, дори в един договор (не са обичайни за големите строители).
  *  Длъжникът и връзката с политик не са тук: те вече са отделни сигнали. */
-export const SHARP = new Set(["threshold", "exact", "disq", "shared", "new", "kzk"]);
+export const SHARP = new Set(["threshold", "exact", "disq", "shared", "new", "kzk", "split"]);
 
 export type FirmSig = { level: "high" | "mid"; kind: "sanctions" | "officials" | "political" | "debt" | "property" | "risk" | "flags" | "single"; n: number };
 
