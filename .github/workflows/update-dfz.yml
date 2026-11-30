@@ -30,6 +30,7 @@ jobs:
           DEBUG: ${{ inputs.debug || '' }}
         run: |
           node scripts/fetch-dfz.mjs "${{ inputs.years || '2025,2024' }}" 20000 || true
+          node scripts/build-dfz.mjs
           mkdir -p /tmp/dfz && cp -r data/dfz/. /tmp/dfz/ 2>/dev/null || true
       - name: Запис
         env: { GH_TOKEN: "${{ github.token }}" }
@@ -45,3 +46,4 @@ jobs:
             git push -q && break
             sleep 10
           done
+          gh workflow run deploy-cloudflare.yml --ref main
