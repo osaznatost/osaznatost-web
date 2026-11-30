@@ -28,6 +28,7 @@ for (const year of YEARS) {
   const rows = new Map((prev?.minLv === MIN ? prev.rows : []).map((r) => [r.slice(0, 3).join("\u0001"), r]));
   await page.goto(URL0, { waitUntil: "networkidle" });
   const oblasti = (await page.$$eval("#P8110_OBLAST option", (os) => os.map((o) => o.value))).filter(Boolean);
+  if (process.env.DEBUG) console.log("DBG области:", JSON.stringify(await page.$$eval("#P8110_OBLAST option", (os) => os.map((o) => [o.value, o.textContent.trim()]))));
   for (const ob of oblasti) {
     if (done.has(ob) || (ONLY && !ONLY.has(ob))) continue;
     if ((Date.now() - T0) / 60e3 > MINUTES) break;
