@@ -146,6 +146,10 @@ for (const x of scored) for (const f of x.f) flagCount[f] = (flagCount[f] ?? 0) 
 const top = scored.filter((x) => (x.c.contract_value_eur ?? 0) >= 50000 && x.s >= 45).sort((a, b) => b.s - a.s || (b.c.contract_value_eur ?? 0) - (a.c.contract_value_eur ?? 0)).slice(0, 300)
   .map(({ c, f, s }) => ({ id: c.id, buyer: c.buyer_name, buyerEik: c.buyer_eik, number: c.contract_number, suppliers: c.supplier_names, supplierEiks: c.supplier_eiks, title: c.tender_name, date: c.contract_date, value: Math.round(c.contract_value_eur ?? 0), flags: f, score: s }));
 
+// Най-новите рискови договори (последните 45 дни), за проследяване в реално време.
+const since = new Date(Date.now() - 45 * 864e5).toISOString().slice(0, 10);
+const recent = scored.filter((x) => x.s >= 45 && x.c.contract_date && x.c.contract_date >= since).sort((a, b) => (b.c.contract_date < a.c.contract_date ? -1 : b.c.contract_date > a.c.contract_date ? 1 : b.s - a.s)).slice(0, 300)
+  .map(({ c, f, s }) => ({ id: c.id, buyer: c.buyer_name, buyerEik: c.buyer_eik, muniCode: buyerInfo.get(c.buyer_eik)?.municipality_code ?? null, suppliers: c.supplier_names, supplierEiks: c.supplier_eiks, title: c.tender_name, date: c.contract_date, value: Math.round(c.contract_value_eur ?? 0), flags: f, score: s }));
 writeFileSync("data/proc/split.json", JSON.stringify(Object.fromEntries(SPLIT)));
 writeFileSync("data/risk.json", JSON.stringify({
   updated: new Date().toISOString().slice(0, 10), total: C.length, annexes: A.length,
@@ -155,5 +159,6 @@ writeFileSync("data/risk.json", JSON.stringify({
   buyers: buyers.sort((a, b) => b.riskyValue - a.riskyValue).slice(0, 400),
   suppliers: suppliers.sort((a, b) => b.riskyValue - a.riskyValue).slice(0, 400),
   top,
+  recent,
 }));
 console.log(`Риск: ${C.length} договора, висок риск: ${scored.filter((x) => x.s >= 45).length}; възможно разделяне: ${SPLIT.size}`);

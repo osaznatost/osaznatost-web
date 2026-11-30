@@ -54,7 +54,7 @@ function SignalsTop() {
 }
 
 export default function Risk() {
-  const R = RISK as unknown as { updated: string | null; total: number; annexes: number; from: string | null; flagCount: Record<string, number>; byScore: Record<string, number>; years: Agg[]; oblasts: Agg[]; buyers: Agg[]; suppliers: Agg[]; top: { id: string; buyer: string; buyerEik: string; number: string; suppliers: string[]; supplierEiks: string[]; title: string; date: string; value: number; flags: string[]; score: number }[] };
+  const R = RISK as unknown as { updated: string | null; total: number; annexes: number; from: string | null; flagCount: Record<string, number>; byScore: Record<string, number>; years: Agg[]; oblasts: Agg[]; buyers: Agg[]; suppliers: Agg[]; top: { id: string; buyer: string; buyerEik: string; number: string; suppliers: string[]; supplierEiks: string[]; title: string; date: string; value: number; flags: string[]; score: number }[]; recent?: { id: string; buyer: string; buyerEik: string; muniCode: string | null; suppliers: string[]; supplierEiks: string[]; title: string; date: string; value: number; flags: string[]; score: number }[] };
   if (!R.total) return <Page><Title back={{ href: "/porachki", label: "Поръчки" }}>Риск в обществените поръчки</Title><p className="text-[15px]">Класацията се изчислява при следващото обновяване на данните.</p></Page>;
   const pc = (a: number, b: number) => (b ? `${fmt((a / b) * 100, 1)}%` : "–");
   const yearsChart = R.years.flatMap((y) => [{ series: "Висок риск, % от договорите", x: Number(y.key), value: Math.round((y.risky / y.n) * 1000) / 10 }, { series: "Една оферта, % от договорите", x: Number(y.key), value: Math.round((y.single / y.n) * 1000) / 10 }]);
@@ -87,6 +87,18 @@ export default function Risk() {
         <div className="overflow-x-auto"><table className="w-full text-[15px] num"><thead><tr className="text-left border-b border-rule text-sm text-muted"><th className="py-2 pr-3">Област</th><th className="text-right px-2">Договори</th><th className="text-right px-2">Среден индекс</th><th className="text-right px-2">Висок риск</th><th className="text-right px-2">Една оферта</th><th className="text-right px-2">Сума с висок риск</th></tr></thead>
           <tbody>{R.oblasts.map((o) => <tr key={o.key} className="border-b border-rule"><td className="py-1.5 pr-3">{o.key}</td><td className="text-right px-2">{o.n}</td><td className="text-right px-2">{o.avg}</td><td className="text-right px-2">{pc(o.risky, o.n)}</td><td className="text-right px-2">{pc(o.single, o.n)}</td><td className="text-right px-2">{fmtEur(o.riskyValue)}</td></tr>)}</tbody></table></div>
       </section>
+      {(R.recent?.length ?? 0) > 0 && (
+        <section className="mb-12" id="novi"><SectionTitle>Нови рискови договори (последните 45 дни)</SectionTitle>
+          <p className="text-[15px] text-muted -mt-3 mb-3 max-w-3xl">Договорите с висок индекс на риска, сключени наскоро, най-новите отгоре. Обновява се всяка сутрин.</p>
+          <ul className="divide-y divide-rule border-y border-rule text-[15px]">{R.recent!.slice(0, 80).map((t) => (
+            <li key={t.id} className="py-2 grid sm:grid-cols-[3.5rem_1fr_auto] gap-x-3">
+              <span className="text-xs font-semibold px-2 py-1 rounded-full bg-red text-white text-center h-fit">{t.score}</span>
+              <span><Link href={`/porachki/dogovor/${encodeURIComponent(t.id)}`}>{t.title}</Link><span className="block text-sm text-muted">{t.buyer} → {t.suppliers.join(", ")} · {t.date} · {t.flags.map((f) => FLAG[f]?.toLowerCase() ?? f).join(", ")}</span></span>
+              <span className="num">{fmtEur(t.value)}</span>
+            </li>
+          ))}</ul>
+        </section>
+      )}
       <section className="mb-12"><SectionTitle>Най-рисковите договори над 50 000 €</SectionTitle>
         <ul className="divide-y divide-rule border-y border-rule text-[15px]">{R.top.slice(0, 100).map((t) => (
           <li key={t.id} className="py-2 grid sm:grid-cols-[3.5rem_1fr_auto] gap-x-3">
