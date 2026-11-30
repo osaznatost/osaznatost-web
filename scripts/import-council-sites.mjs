@@ -1253,7 +1253,7 @@ async function listGeneric(code, S, prev) {
 const VERSION = 2; // смяна на разчитането → всички файлове се четат наново
 mkdirSync("data/council", { recursive: true });
 for (const [code, S] of Object.entries(SITES)) {
-  if (process.env.ONLY && process.env.ONLY !== code) continue;
+  if (process.env.ONLY && !process.env.ONLY.split(",").includes(code)) continue;
   const f = `data/council/${code}.json`;
   let prev = existsSync(f) ? JSON.parse(readFileSync(f, "utf8")) : null;
   if (!prev || prev.version !== VERSION) prev = { files: {}, decisions: [] };
