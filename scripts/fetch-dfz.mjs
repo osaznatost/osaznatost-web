@@ -26,14 +26,15 @@ for (const year of YEARS) {
   const prev = existsSync(f) ? JSON.parse(readFileSync(f, "utf8")) : null;
   const done = new Set(prev?.minLv === MIN ? prev.oblasti ?? [] : []);
   const rows = new Map((prev?.minLv === MIN ? prev.rows : []).map((r) => [r.slice(0, 3).join("\u0001"), r]));
-  await page.goto(URL0, { waitUntil: "networkidle" });
+  await page.goto(URL0, { waitUntil: "domcontentloaded", timeout: 120000 }); await page.waitForLoadState("networkidle", { timeout: 60000 }).catch(() => {});
   const oblasti = (await page.$$eval("#P8110_OBLAST option", (os) => os.map((o) => o.value))).filter(Boolean);
   if (process.env.DEBUG) console.log("DBG области:", JSON.stringify(await page.$$eval("#P8110_OBLAST option", (os) => os.map((o) => [o.value, o.textContent.trim()]))));
+  let fails = 0;
   for (const ob of oblasti) {
     if (done.has(ob) || (ONLY && !ONLY.has(ob))) continue;
     try {
     if ((Date.now() - T0) / 60e3 > MINUTES) break;
-    await page.goto(URL0, { waitUntil: "networkidle" });
+    await page.goto(URL0, { waitUntil: "domcontentloaded", timeout: 120000 }); await page.waitForLoadState("networkidle", { timeout: 60000 }).catch(() => {});
     await page.waitForTimeout(1000);
     await retry(() => page.evaluate(([y, o, m]) => { apex.item("P8110_FORYEAR").setValue(y); apex.item("P8110_OBLAST").setValue(o); apex.item("P8110_AMOUNT_FUND").setValue("TOTAL"); apex.item("P8110_AMOUNT_FTYPE").setValue("GT"); apex.item("P8110_AMOUNT_FILTER").setValue(m); }, [year, ob, MIN]));
     await page.waitForTimeout(1500);
@@ -111,7 +112,13 @@ for (const year of YEARS) {
     // Само ако резултатите са на една страница (няма бутон „Напред“) — тогава са пълни.
     if (pages === 1) { done.add(ob); console.log(`${year} ${ob}: 1 стр., ${kept} юридически лица`); }
     writeFileSync(f, JSON.stringify({ year, minLv: MIN, fetched: new Date().toISOString().slice(0, 10), oblasti: [...done], complete: done.size === oblasti.length, rows: [...rows.values()] }));
-    } catch (e) { console.log(`${year} ${ob}: грешка ${e.name}: ${String(e.message).slice(0, 120)}; продължавам`); }
+      fails = 0;
+    } catch (e) {
+      console.log(`${year} ${ob}: грешка ${e.name}: ${String(e.message).slice(0, 120)}`);
+      // Сървърът на ДФЗ е бавен и при натоварване спира да отговаря: почивка, а след 3 поредни грешки спираме до следващото пускане.
+      if (++fails >= 3) { console.log("ДФЗ не отговаря — спирам до следващото пускане"); break; }
+      await page.waitForTimeout(90000);
+    }
   }
 }
 await browser.close();
