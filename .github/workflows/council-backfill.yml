@@ -50,6 +50,7 @@ jobs:
           git fetch -q origin main && node scripts/merge-council.mjs origin/main ${{ matrix.code }}
           git status --short | grep -v "data/council/${{ matrix.code }}.json" | awk '{print $2}' | xargs -r git checkout -- 2>/dev/null || true
           git add data/council/${{ matrix.code }}.json || exit 0
+          node scripts/guard-data.mjs || { git reset -q; exit 1; }
           if git diff --cached --quiet; then exit 0; fi
           git config user.name "osaznatost-bot"
           git config user.email "osaznatost-bot@users.noreply.github.com"

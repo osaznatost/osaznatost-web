@@ -51,6 +51,7 @@ jobs:
           new=$(python3 -c 'import json;print(json.load(open("data/payments/index.json"))["rows"])')
           if [ "$new" -lt $((old * 95 / 100)) ]; then echo "Редовете паднаха от $old на $new — не записвам"; exit 1; fi
           git add data/payments
+          node scripts/guard-data.mjs || { git reset -q; exit 1; }
           if git diff --cached --quiet; then echo "Няма нови плащания"; exit 0; fi
           git config user.name "osaznatost-bot"
           git config user.email "osaznatost-bot@users.noreply.github.com"

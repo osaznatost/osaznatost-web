@@ -25,6 +25,7 @@ jobs:
             git fetch -q origin main && git reset -q --hard origin/main
             rm -rf data/population && cp -r /tmp/pop data/population
             git add data/population
+            node scripts/guard-data.mjs || { git reset -q; exit 1; }
             git diff --cached --quiet && exit 0
             git commit -qm "Население по адресна регистрация (ГРАО)"
             git push -q && break

@@ -36,6 +36,7 @@ jobs:
             git fetch -q origin main && git reset -q --hard origin/main
             cp "$RUNNER_TEMP/kzk.json" data/; cp "$RUNNER_TEMP/kzk-cache.json" scripts/
             git add data/kzk.json scripts/kzk-cache.json
+            node scripts/guard-data.mjs || { git reset -q; exit 1; }
             git diff --cached --quiet && exit 0
             git commit -qm "КЗК: обжалвания по ЗОП"
             git push -q && break

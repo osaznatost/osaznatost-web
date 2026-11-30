@@ -18,6 +18,7 @@ jobs:
         run: |
           git config user.name "osaznatost-bot"; git config user.email "osaznatost-bot@users.noreply.github.com"
           git add data/concessions.json scripts/nkr-cache.json
+          node scripts/guard-data.mjs || { git reset -q; exit 1; }
           git diff --cached --quiet && exit 0
           git commit -qm "Концесии"
           for i in 1 2 3; do git pull --rebase -q && git push -q && break; sleep 5; done

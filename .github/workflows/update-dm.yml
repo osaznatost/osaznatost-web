@@ -33,6 +33,7 @@ jobs:
           git config user.name "osaznatost-bot"
           git config user.email "osaznatost-bot@users.noreply.github.com"
           git add data/dm
+          node scripts/guard-data.mjs || { git reset -q; exit 1; }
           if git diff --cached --quiet; then exit 0; fi
           git commit -m "dm: цени в България и Европа"
           for i in 1 2 3; do git push && break; git pull --rebase -X theirs -q origin main; done

@@ -26,6 +26,7 @@ jobs:
             git fetch -q origin main && git reset -q --hard origin/main
             cp "$RUNNER_TEMP/adfi-findings.json" data/
             git add data/adfi-findings.json
+            node scripts/guard-data.mjs || { git reset -q; exit 1; }
             git diff --cached --quiet && exit 0
             git commit -qm "АДФИ: констатации"
             git push -q && break

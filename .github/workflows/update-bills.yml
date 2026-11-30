@@ -30,6 +30,7 @@ jobs:
       - name: Запис
         run: |
           git add -A data/bills-src data/bills.json data/laws-auto.json data/budget-draft.json 2>/dev/null || git add data/bills-src data/bills.json data/laws-auto.json
+          node scripts/guard-data.mjs || { git reset -q; exit 1; }
           if git diff --cached --quiet; then exit 0; fi
           git config user.name "osaznatost-bot"
           git config user.email "osaznatost-bot@users.noreply.github.com"

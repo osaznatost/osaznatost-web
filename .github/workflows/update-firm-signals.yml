@@ -39,6 +39,7 @@ jobs:
             node scripts/merge-firm-signals.mjs
             node scripts/build-firm-signals-top.mjs
             git add data/proc/firm-signals data/proc/firm-signals-top.json
+            node scripts/guard-data.mjs || { git reset -q; exit 1; }
             git diff --cached --quiet && exit 0
             git commit -qm "Сигнали по фирми"
             git push -q && break
