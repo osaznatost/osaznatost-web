@@ -3,10 +3,12 @@ on: workflow_dispatch
 jobs:
   p:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
-      - run: sudo apt-get install -y -qq poppler-utils >/dev/null
-      - run: node scripts/pdf.mjs https://www.sevlievo.bg/uploads/posts/2026/5c83ada04b037af6a88647879cdd6b1a.pdf https://www.sevlievo.bg/uploads/posts/2026/77dda8aa0aa54fcb98af0cb711db5c56.pdf
+      - run: sudo apt-get install -y -qq poppler-utils antiword tesseract-ocr-bul p7zip-full >/dev/null
+      - run: node scripts/import-council-sites.mjs
+        env: { ONLY: "KNL48,BLG40", MINUTES: "20" }
+      - run: for c in GAB29 BLG40 KNL48; do [ -f data/council/$c.json ] && node -e "const d=require('./data/council/$c.json');const a=d.decisions;const ds=a.map(x=>x.date).sort();console.log('$c',a.length,Object.keys(d.files||{}).length,ds[0],ds.pop(),JSON.stringify(a.slice(-1)).slice(0,700))"; done; true
