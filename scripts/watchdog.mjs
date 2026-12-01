@@ -23,6 +23,26 @@ for (const f of feeds) {
   if (hours > f.maxHours || fails >= 2) late.push(`- **${f.label}** (\`${f.file}\`): последно успешно ${ok ? `преди ${Math.round(hours)} ч.` : "няма"}; неуспешни опити подред: ${fails}. [Опитите](https://github.com/${repo}/actions/workflows/${f.file})`);
 }
 
+// Самият сайт: ключови страници трябва да отговарят с 200 до 20 с и да съдържат съдържание, а не страница за грешка.
+{
+  const SITE = process.env.SITE_URL ?? "https://osaznatost.pavlin140.workers.dev";
+  let cookie = "";
+  if (process.env.SITE_PASSWORD) {
+    const h = [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(process.env.SITE_PASSWORD)))].map((b) => b.toString(16).padStart(2, "0")).join("");
+    cookie = `osz_auth=${h}`;
+  }
+  for (const [path, must] of [["/", "Осъзнатост"], ["/porachki", "поръч"], ["/mesta/sfo/sfo07", "Ботевград"], ["/sastoyanie", "Състояние"]]) {
+    const t0 = Date.now();
+    try {
+      const r = await fetch(SITE + path, { headers: { cookie, "user-agent": "osaznatost-watchdog" }, signal: AbortSignal.timeout(20000), redirect: "manual" });
+      const body = r.status === 200 ? await r.text() : "";
+      const ms = Date.now() - t0;
+      if (r.status !== 200 || !body.includes(must)) late.push(`- **Сайтът**: \`${path}\` отговори с ${r.status}${r.status === 200 ? " без очакваното съдържание" : ""} (${ms} мс)`);
+      else console.log(`Сайт ${path}: 200, ${ms} мс`);
+    } catch (e) { late.push(`- **Сайтът**: \`${path}\` не отговори до 20 с (${e.name})`); }
+  }
+}
+
 const TITLE = "Пазач: закъсняващо обновяване на данните";
 const open = (await api(`issues?state=open&per_page=50`)).find((i) => i.title === TITLE);
 if (late.length) {
