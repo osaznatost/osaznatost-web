@@ -7,7 +7,7 @@ on:
 permissions:
   contents: write
 concurrency:
-  group: council
+  group: council-mac
   cancel-in-progress: false
 jobs:
   fetch:
