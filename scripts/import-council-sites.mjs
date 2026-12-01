@@ -1065,7 +1065,9 @@ function parseGeneric(text, fb) {
   const pt = !nm && t.match(/Решение\s+по\s+т\.\s*(\d+)[\s\S]{0,40}?Протокол\s*№\s*(\d+)/i); // „Решение по т.1 от Протокол №10/…“
   const number = fb.number || (nm ? nm[1].replace(/\s*[–-]\s*/, "-") : pt ? `${pt[2]}-${pt[1]}` : null);
   const pm = t.match(/П\s*Р\s*О\s*Т\s*О\s*К\s*О\s*Л\s*(?:№|N)\s*(\d+)[^\n]{0,80}/i);
-  const date = (pm && dateOf(pm[0])) || (nm && dateOf(t.slice(t.indexOf(nm[0]), t.indexOf(nm[0]) + 160))) || fb.date;
+  // „… заседание, проведено на 21 октомври 2026 година /Протокол № 12/“ — датата е преди думата „протокол“.
+  const hm = t.slice(0, 800).match(/проведено\s+на\s+([^\n/]{6,40})/i);
+  const date = (pm && dateOf(pm[0])) || (hm && dateOf(hm[1])) || (nm && dateOf(t.slice(t.indexOf(nm[0]), t.indexOf(nm[0]) + 160))) || fb.date;
   if (!number || !date) return null;
   const hd = nm ?? pt;
   const after = hd ? t.slice(t.indexOf(hd[0]) + hd[0].length) : t;
