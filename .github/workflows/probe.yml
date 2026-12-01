@@ -3,13 +3,13 @@ on: workflow_dispatch
 jobs:
   p:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
-      - run: node scripts/hrefs.mjs "https://www.dupnitsa.bg/currentNews-5367-newitem.html" "https://www.karlovo.bg/section-493-content.html" "https://www.elinpelin.org/section-6-content.html" | cut -c1-400
+      - run: node scripts/hrefs.mjs "https://www.dupnitsa.bg/section-88-content.html" "https://www.elinpelin.org/currentNews-12841-newitem.html" | grep -i -E "page|start|newitem|download|===|CTX" | cut -c1-500
       - run: sudo apt-get install -y -qq poppler-utils antiword tesseract-ocr-bul p7zip-full >/dev/null
       - run: node scripts/import-council-sites.mjs
-        env: { ONLY: "GAB29,BLG40", MINUTES: "9" }
-      - run: for c in GAB29 BLG40; do node -e "const d=require('./data/council/$c.json');const a=d.decisions;console.log('$c',a.length,Object.keys(d.files||{}).length,JSON.stringify(a.slice(0,2)).slice(0,900))"; done
+        env: { ONLY: "KNL48,BLG40,GAB29", MINUTES: "25" }
+      - run: for c in GAB29 BLG40 KNL48; do [ -f data/council/$c.json ] && node -e "const d=require('./data/council/$c.json');const a=d.decisions;const ds=a.map(x=>x.date).sort();console.log('$c',a.length,Object.keys(d.files||{}).length,ds[0],ds.pop(),JSON.stringify(a.slice(-1)).slice(0,700))"; done; true
