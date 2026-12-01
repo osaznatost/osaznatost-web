@@ -54,8 +54,15 @@ for (const year of YEARS) {
     await page.waitForTimeout(1500);
     await Promise.all([page.waitForNavigation({ waitUntil: "networkidle", timeout: 300000 }).catch(() => {}), page.click("button:has-text('Покажи')")]);
     // Сървърът на ДФЗ отговаря бавно (1–3 мин.): чакаме таблицата с резултатите, а не просто мрежата.
-    const loaded = await page.waitForSelector(".a-IRR-pagination-label", { timeout: 300000 }).then(() => true).catch(() => false);
+    // Малките общини често нямат нито едно лице над прага: тогава няма страници, а съобщение „няма данни“.
+    const loaded = await page.waitForSelector(".a-IRR-pagination-label, .a-IRR-noDataMsg, table.a-IRR-table", { timeout: 300000 }).then(() => true).catch(() => false);
     if (!loaded) { console.log(`${year} ${key}: справката не се зареди, ще опитам при следващото пускане`); continue; }
+    if (await page.$(".a-IRR-noDataMsg").then((e) => e && e.isVisible()).catch(() => false)) {
+      done.add(key);
+      console.log(`${year} ${key}: няма лица над прага`);
+      writeFileSync(f, JSON.stringify({ year, minLv: MIN, fetched: new Date().toISOString().slice(0, 10), oblasti: [...done], complete: units.every(([o, m]) => done.has(`${o}|${m}`) || done.has(o)), rows: [...rows.values()] }));
+      continue;
+    }
     await page.waitForTimeout(2000);
     // Интерактивният отчет дава по 50 реда. Хващаме заявката на бутона „Напред“ и я повтаряме по 500 реда.
     let post = null;
