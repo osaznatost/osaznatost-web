@@ -125,7 +125,7 @@ for (const year of YEARS) {
     }
     // Само ако резултатите са на една страница (няма бутон „Напред“) — тогава са пълни.
     if (pages === 1) { done.add(key); console.log(`${year} ${key}: 1 стр., ${kept} юридически лица`); }
-    writeFileSync(f, JSON.stringify({ year, minLv: MIN, fetched: new Date().toISOString().slice(0, 10), oblasti: [...done], complete: done.size === oblasti.length, rows: [...rows.values()] }));
+    writeFileSync(f, JSON.stringify({ year, minLv: MIN, fetched: new Date().toISOString().slice(0, 10), oblasti: [...done], complete: units.every(([o, m]) => done.has(`${o}|${m}`) || done.has(o)), rows: [...rows.values()] }));
       fails = 0;
     } catch (e) {
       console.log(`${year} ${ob}: грешка ${e.name}: ${String(e.message).slice(0, 120)}`);
