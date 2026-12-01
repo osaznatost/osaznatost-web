@@ -3,11 +3,9 @@ on: workflow_dispatch
 jobs:
   p:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
-        with: { ref: main }
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
-      - run: sudo apt-get install -y poppler-utils antiword >/dev/null 2>&1 || true
-      - env: { ONLY: "SML16,VRC27", DEBUG: "1", MINUTES: "5" }
-        run: node scripts/import-council-sites.mjs 2>&1 | cut -c1-260 | grep -E "DBG page|DBG file|Мадан|Мездра" | head -30
+      - run: node scripts/probe-sites.mjs "https://obs.mezdra.bg/?page_id=18" "https://obs.sredets.bg/resheniia/resheniia-2023-2027/" "https://www.chirpan.bg/" "https://www.peshtera.bg/" "https://www.elinpelin.org/" "https://www.isperih.bg/" "https://www.sandanski.bg/" "https://www.chervenbryag.bg/" "https://www.karlovo.bg/" "https://www.dupnitsa.bg/" "https://www.goranet.bg/" "https://www.sevlievo.bg/" "https://www.maritsa.org/"
