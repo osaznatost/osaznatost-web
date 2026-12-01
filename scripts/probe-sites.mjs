@@ -8,7 +8,7 @@ for (const u of urls) {
     const seen = new Set();
     for (const m of t.matchAll(/<a[^>]+href="([^"#]+)"[^>]*>([\s\S]{0,200}?)<\/a>/g)) {
       const txt = m[2].replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
-      if (!/съвет|решени|протокол|заседан|\.pdf|\.docx?|resh|reshen|protokol|savet|zased/i.test(txt + " " + m[1])) continue;
+      if (!/съвет|решени|протокол|заседан|\.pdf|\.docx?|\.odt|\.zip|\.rar|resh|reshen|protokol|savet|zased|currentNews|newitem|reshenie/i.test(txt + " " + m[1])) continue;
       const k = m[1]; if (seen.has(k)) continue; seen.add(k);
       if (seen.size > 40) break;
       console.log(`  ${k} | ${txt.slice(0, 80)}`);
