@@ -29,19 +29,33 @@ for (const year of YEARS) {
   await page.goto(URL0, { waitUntil: "domcontentloaded", timeout: 120000 }); await page.waitForLoadState("networkidle", { timeout: 60000 }).catch(() => {});
   const oblasti = (await page.$$eval("#P8110_OBLAST option", (os) => os.map((o) => o.value))).filter(Boolean);
   if (process.env.DEBUG) console.log("DBG области:", JSON.stringify(await page.$$eval("#P8110_OBLAST option", (os) => os.map((o) => [o.value, o.textContent.trim()]))));
-  let fails = 0;
+  // Справка за цяла област е твърде тежка за сървъра на ДФЗ (над 5 мин.) — питаме по общини.
+  const units = [];
   for (const ob of oblasti) {
-    if (done.has(ob) || (ONLY && !ONLY.has(ob))) continue;
+    if (ONLY && !ONLY.has(ob)) continue;
+    if (done.has(ob)) continue; // старият запис по области
+    await retry(() => page.evaluate((o) => apex.item("P8110_OBLAST").setValue(o), ob));
+    let ms = [];
+    for (let k = 0; k < 40 && ms.length === 0; k++) { await page.waitForTimeout(500); ms = (await page.$$eval("#P8110_OBSHTINA option", (os) => os.map((o) => o.value))).filter(Boolean); }
+    for (const m of ms) units.push([ob, m]);
+  }
+  console.log(`${year}: ${units.length} общини за справка, ${units.filter(([o, m]) => done.has(`${o}|${m}`)).length} вече готови`);
+  let fails = 0;
+  for (const [ob, mun] of units) {
+    const key = `${ob}|${mun}`;
+    if (done.has(key)) continue;
     try {
     if ((Date.now() - T0) / 60e3 > MINUTES) break;
     await page.goto(URL0, { waitUntil: "domcontentloaded", timeout: 120000 }); await page.waitForLoadState("networkidle", { timeout: 60000 }).catch(() => {});
     await page.waitForTimeout(1000);
     await retry(() => page.evaluate(([y, o, m]) => { apex.item("P8110_FORYEAR").setValue(y); apex.item("P8110_OBLAST").setValue(o); apex.item("P8110_AMOUNT_FUND").setValue("TOTAL"); apex.item("P8110_AMOUNT_FTYPE").setValue("GT"); apex.item("P8110_AMOUNT_FILTER").setValue(m); }, [year, ob, MIN]));
+    for (let k = 0; k < 40; k++) { if (await page.$(`#P8110_OBSHTINA option[value="${mun}"]`)) break; await page.waitForTimeout(500); }
+    await retry(() => page.evaluate((m) => apex.item("P8110_OBSHTINA").setValue(m), mun));
     await page.waitForTimeout(1500);
     await Promise.all([page.waitForNavigation({ waitUntil: "networkidle", timeout: 300000 }).catch(() => {}), page.click("button:has-text('Покажи')")]);
     // Сървърът на ДФЗ отговаря бавно (1–3 мин.): чакаме таблицата с резултатите, а не просто мрежата.
     const loaded = await page.waitForSelector(".a-IRR-pagination-label", { timeout: 300000 }).then(() => true).catch(() => false);
-    if (!loaded) { console.log(`${year} ${ob}: справката не се зареди, ще опитам при следващото пускане`); continue; }
+    if (!loaded) { console.log(`${year} ${key}: справката не се зареди, ще опитам при следващото пускане`); continue; }
     await page.waitForTimeout(2000);
     // Интерактивният отчет дава по 50 реда. Хващаме заявката на бутона „Напред“ и я повтаряме по 500 реда.
     let post = null;
@@ -50,7 +64,7 @@ for (const year of YEARS) {
     const nextBtn = await retry(() => page.$("button.a-IRR-button--pagination[title='Next']"));
     if (nextBtn) { await nextBtn.click().catch(() => {}); for (let k = 0; k < 240 && !post; k++) await page.waitForTimeout(250); }
     page.off("request", onReq);
-    if (!post && nextBtn) { console.log(`${year} ${ob}: не хванах заявката за следващата страница, ще опитам пак`); continue; }
+    if (!post && nextBtn) { console.log(`${year} ${key}: не хванах заявката за следващата страница, ще опитам пак`); continue; }
     if (post) {
       // По 500 реда на заявка (по-големите сървърът прекъсва)
       let start = 1, total = 0, kept = 0, ok = true;
@@ -76,9 +90,9 @@ for (const year of YEARS) {
         await page.waitForTimeout(1000);
       }
       if (ok) {
-        done.add(ob);
-        console.log(`${year} ${ob}: ${total} реда, ${kept} юридически лица`);
-        writeFileSync(f, JSON.stringify({ year, minLv: MIN, fetched: new Date().toISOString().slice(0, 10), oblasti: [...done], complete: done.size === oblasti.length, rows: [...rows.values()] }));
+        done.add(key);
+        console.log(`${year} ${key}: ${total} реда, ${kept} юридически лица`);
+        writeFileSync(f, JSON.stringify({ year, minLv: MIN, fetched: new Date().toISOString().slice(0, 10), oblasti: [...done], complete: units.every(([o, m]) => done.has(`${o}|${m}`) || done.has(o)), rows: [...rows.values()] }));
         continue;
       }
     }
@@ -110,7 +124,7 @@ for (const year of YEARS) {
       if (!changed || pages > 2000) break; // последната страница или нещо се е объркало
     }
     // Само ако резултатите са на една страница (няма бутон „Напред“) — тогава са пълни.
-    if (pages === 1) { done.add(ob); console.log(`${year} ${ob}: 1 стр., ${kept} юридически лица`); }
+    if (pages === 1) { done.add(key); console.log(`${year} ${key}: 1 стр., ${kept} юридически лица`); }
     writeFileSync(f, JSON.stringify({ year, minLv: MIN, fetched: new Date().toISOString().slice(0, 10), oblasti: [...done], complete: done.size === oblasti.length, rows: [...rows.values()] }));
       fails = 0;
     } catch (e) {
