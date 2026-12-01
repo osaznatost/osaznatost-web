@@ -1207,8 +1207,8 @@ async function filesGeneric(code, S, prev) {
       if (f.u in prev.files) continue;
       const buf = await get(f.u, true, 2);
       if (!buf) continue;
-      const kind = /\.(rar|zip|7z)(\?|$)/i.test(f.u) ? "arc" : /\.docx(\?|$)/i.test(f.u) ? "docx" : /\.doc(\?|$)/i.test(f.u) ? "doc" : /\.pdf(\?|$)/i.test(f.u) ? "pdf" : fileKind(buf);
-      let tx = kind === "arc" ? archiveText(buf) : kind === "docx" ? docxText(buf) : kind === "doc" ? docText(buf) : pdfText(buf);
+      const kind = /\.(rar|zip|7z)(\?|$)/i.test(f.u) ? "arc" : /\.odt(\?|$)/i.test(f.u) ? "odt" : /\.docx(\?|$)/i.test(f.u) ? "docx" : /\.doc(\?|$)/i.test(f.u) ? "doc" : /\.pdf(\?|$)/i.test(f.u) ? "pdf" : fileKind(buf);
+      let tx = kind === "arc" ? archiveText(buf) : kind === "odt" ? odtText(buf) : kind === "docx" ? docxText(buf) : kind === "doc" ? docText(buf) : pdfText(buf);
       // Сканиран PDF (почти без текст): разпознаване на текста от изображенията.
       if (kind === "pdf" && tx.replace(/\s/g, "").length < 200 * Math.max(1, (tx.match(/\f/g) ?? []).length) / 4) { writeFileSync("/tmp/s.pdf", buf); tx = ocrPdf("/tmp/s.pdf") || tx; }
       const ds = S.reshi ? splitReshi(tx, f.u) : splitDecisions(tx, f.u, dateOf(f.t));
