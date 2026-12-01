@@ -7,7 +7,7 @@ import handler from "./.open-next/worker.js";
 import SCHEDULE from "./content/schedule.json";
 
 type KV = { get(k: string, t: "stream"): Promise<ReadableStream | null>; getWithMetadata<M>(k: string, t: "stream"): Promise<{ value: ReadableStream | null; metadata: M | null }>; put(k: string, v: ReadableStream | ArrayBuffer | string, o?: { expirationTtl?: number; metadata?: unknown }): Promise<void> };
-type Env = { CACHE?: KV; SITE_PASSWORD?: string; BUILD_ID?: string; GH_DISPATCH_TOKEN?: string };
+type Env = { CACHE?: KV; SITE_PASSWORD?: string; BUILD_ID?: string; GH_DISPATCH_TOKEN?: string; STALE_CACHE?: string };
 type Ctx = { waitUntil(p: Promise<unknown>): void; passThroughOnException?(): void };
 
 const TTL = 12 * 3600;
@@ -82,12 +82,26 @@ export default {
       return new Response(hit.value, { status: hit.metadata.s, headers: h });
     }
 
-    const res: Response = await handler.fetch(req, env, ctx);
+    // Резервно копие („последна добра версия“), независимо от изданието: ако сайтът падне или базата не отговаря,
+    // показваме последното, което сме имали (заглавка x-osz-cache: stale). Включва се с STALE_CACHE=1 (удвоява записите в KV).
+    const staleKey = `stale:${key.split(":").pop()}`;
+    const stale = async () => {
+      if (env.STALE_CACHE !== "1") return null;
+      const s = await kv.getWithMetadata<{ s: number; h: [string, string][]; t: number }>(staleKey, "stream").catch(() => null);
+      if (!s?.value || !s.metadata) return null;
+      const h = new Headers(s.metadata.h);
+      h.set("x-osz-cache", `stale ${new Date(s.metadata.t).toISOString()}`);
+      h.set("cache-control", "no-store");
+      return new Response(s.value, { status: 200, headers: h });
+    };
+    let res: Response;
+    try { res = await handler.fetch(req, env, ctx); } catch (e) { return (await stale()) ?? new Response("Временна грешка. Опитайте след малко.", { status: 503, headers: { "content-type": "text/plain; charset=utf-8", "retry-after": "60" } }); }
+    if (res.status >= 500) return (await stale()) ?? res;
     const type = res.headers.get("content-type") ?? "";
     if (res.status !== 200 || res.headers.has("set-cookie") || !/text\/html|text\/x-component/.test(type) || !res.body) return res;
     const [a, b] = res.body.tee();
     const keep: [string, string][] = [...res.headers].filter(([k]) => !/^(set-cookie|content-length|content-encoding|transfer-encoding|x-osz-cache)$/i.test(k));
-    ctx.waitUntil(new Response(b).arrayBuffer().then((buf) => (buf.byteLength < 20e6 && !new TextDecoder().decode(buf).includes("osz-partial") ? kv.put(key, buf, { expirationTtl: TTL, metadata: { s: 200, h: keep } }) : undefined)).catch(() => {}));
+    ctx.waitUntil(new Response(b).arrayBuffer().then((buf) => (buf.byteLength < 20e6 && !new TextDecoder().decode(buf).includes("osz-partial") ? Promise.all([kv.put(key, buf, { expirationTtl: TTL, metadata: { s: 200, h: keep } }), env.STALE_CACHE === "1" && /text\/html/.test(type) ? kv.put(staleKey, buf, { expirationTtl: 14 * 86400, metadata: { s: 200, h: keep, t: Date.now() } }) : null]) : undefined)).catch(() => {}));
     const out = new Response(a, res);
     out.headers.set("x-osz-cache", "miss");
     return out;
