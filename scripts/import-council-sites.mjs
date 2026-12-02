@@ -1175,7 +1175,7 @@ async function wpGeneric(code, S, prev) {
 // Файл с едно или много решения (протокол): разделяме по „Р Е Ш Е Н И Е №“; датата е от протокола, ако решението не я съдържа.
 function splitDecisions(text, url, fallbackDate) {
   const t = text.replace(/\f/g, "\n");
-  const head = dateOf((t.match(/П\s*Р\s*О\s*Т\s*О\s*К\s*О\s*Л[\s\S]{0,200}/i) ?? [""])[0]) ?? fallbackDate;
+  const head = dateOf(t.slice(0, 800).match(/проведено\s+на\s+([^\n/]{6,40})/i)?.[1] ?? "") ?? dateOf((t.match(/П\s*Р\s*О\s*Т\s*О\s*К\s*О\s*Л[\s\S]{0,200}/i) ?? [""])[0]) ?? fallbackDate;
   const parts = t.split(/(?=Р\s*Е\s*Ш\s*Е\s*Н\s*И\s*Е\s*:?\s*(?:№|N)?\s*\d)|(?=Решение\s+по\s+т\.\s*\d)/);
   const out = [], seen = new Set();
   for (let i = 0; i < parts.length; i++) {
