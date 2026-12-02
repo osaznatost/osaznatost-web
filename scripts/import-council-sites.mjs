@@ -91,6 +91,8 @@ const SITES = {
   KRZ02: { name: "Ардино", pages: () => ["https://www.ardino.bg/obshtinski-savet/resheniya"], whole: true, fileRe: /re6eniq_obs\//i, base: "https://www.ardino.bg/", from: "2023-11-01" },
   // Костенец (WordPress): „Решения по Протокол №11/22.10.2026 г.“ — по една публикация на заседание.
   SFO25: { name: "Костенец", pages: () => [1, 2, 3, 4].map((p) => `https://kostenetz.com/resheniya-na-obshtinski-savet/${p > 1 ? `page/${p}/` : ""}`), sub: /href="(https:\/\/kostenetz\.com\/resheniya-po-protokol-[^"]+)"/g, inline: true, fileRe: /\.(pdf|docx?)\b/i, base: "https://kostenetz.com/", from: "2023-11-01" },
+  // Каварна (Joomla): по една страница с решенията за всяка година от мандата.
+  DOB17: { name: "Каварна", pages: () => ["4962-2026-2023-2027", "4335-2025-2023-2027", "3641-2024-2023-2027", "3461-2023-2023-2027"].map((x) => `https://www.kavarna.bg/blog/2022-12-01-18-06-50/${x}`), whole: true, inline: false, fileRe: /\.(pdf|docx?|odt)\b/i, base: "https://www.kavarna.bg/", from: "2023-11-01" },
   VRC27: { name: "Мездра", pages: () => ["https://obs.mezdra.bg/?page_id=18"], sub: /href="(https:\/\/obs\.mezdra\.bg\/\?p=\d+)"[^>]*>\s*Протокол/g, whole: true, fileRe: /\.(pdf|docx?|odt)\b/i, base: "https://obs.mezdra.bg/", from: "2023-11-01" },
   HKV34: { name: "Хасково", list: (p) => `https://www.haskovo.bg/bg/mandat-2023-2027${p ? `/page/${p * 18}` : ""}`, item: /href="\/?(bg\/mandat-2023-2027\/reshenie-\d+-ot-[\d-]+g?)"/g, base: "https://www.haskovo.bg/", from: "2023-11-01" },
   // „Страници с файлове“: страниците (по години/заседания) съдържат връзки към PDF/Word с решенията; всеки файл се чете веднъж.
