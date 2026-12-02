@@ -132,7 +132,7 @@ for (const year of YEARS) {
       if (!changed || pages > 2000) break; // последната страница или нещо се е объркало
     }
     // Само ако резултатите са на една страница (няма бутон „Напред“) — тогава са пълни.
-    if (pages === 1) { done.add(key); console.log(`${year} ${key}: 1 стр., ${kept} юридически лица`); }
+    if (pages === 1 && !nextBtn) { done.add(key); console.log(`${year} ${key}: 1 стр., ${kept} юридически лица`); }
     writeFileSync(f, JSON.stringify({ year, minLv: MIN, fetched: new Date().toISOString().slice(0, 10), oblasti: [...done], complete: units.every(([o, m]) => done.has(`${o}|${m}`) || done.has(o)), rows: [...rows.values()] }));
       fails = 0;
     } catch (e) {
