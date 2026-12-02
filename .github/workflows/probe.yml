@@ -8,4 +8,4 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
-      - run: node scripts/probe-sites.mjs "https://ihtiman.bg/" "https://www.novipazar.bg/" "https://www.radnevo.bg/" "https://www.tervel.bg/" "https://www.kavarna.bg/" "https://www.bansko.bg/" "https://www.etropolebg.com/" "https://www.kostenetz.com/" "https://www.tutrakan.bg/" "https://www.simitli.bg/" "https://www.elhovo.bg/" "https://www.knezha.bg/" "https://www.byala.bg/" "https://www.lyaskovets.bg/" "https://www.sadovo.bg/" "https://www.gtoshevo.org/" "https://www.ardino.bg/" "https://www.rakitovo.bg/"
+      - run: node scripts/hrefs2.mjs https://www.radnevo.bg/subsection-448-content.html https://etropole.bg/bg/resheniya https://sadovo.bg/reshenia/ https://www.ardino.bg/obshtinski-savet/resheniya https://kostenetz.com/resheniya-na-obshtinski-savet/ | cut -c1-220
