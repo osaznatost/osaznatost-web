@@ -8,4 +8,4 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
-      - run: node scripts/probe-sites.mjs "https://parvomay.bg/" "https://karnobat.bg/" "https://pavlikeni.bg/" "https://razlog.bg/" "https://kozloduy.bg/" "https://byala-slatina.com/" "https://www.lom.bg/" "https://www.troyan.bg/" "https://www.rakovski.bg/obshtinski-savet.php" "https://www.gotsedelchev.bg/obshtinski-savet" "https://www.tetevenobs.bg/" "https://www.teteven.bg/index.php/2013-01-31-07-20-51"
+      - run: node scripts/hrefs.mjs https://www.lom.bg/section-254-content.html https://www.troyan.bg/bg/obshtinski-savet https://www.teteven.bg/index.php/2016-08-08-07-37-42 | cut -c1-300
