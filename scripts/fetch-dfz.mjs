@@ -40,7 +40,7 @@ for (const year of YEARS) {
     for (const m of ms) units.push([ob, m]);
   }
   console.log(`${year}: ${units.length} общини за справка, ${units.filter(([o, m]) => done.has(`${o}|${m}`)).length} вече готови`);
-  let fails = 0;
+  let fails = 0, longPauses = 0;
   for (const [ob, mun] of units) {
     const key = `${ob}|${mun}`;
     if (done.has(key)) continue;
@@ -138,7 +138,14 @@ for (const year of YEARS) {
     } catch (e) {
       console.log(`${year} ${ob}: грешка ${e.name}: ${String(e.message).slice(0, 120)}`);
       // Сървърът на ДФЗ е бавен и при натоварване спира да отговаря: почивка, а след 3 поредни грешки спираме до следващото пускане.
-      if (++fails >= 3) { console.log("ДФЗ не отговаря — спирам до следващото пускане"); break; }
+      // След няколко поредни справки сървърът на ДФЗ спира да отговаря за известно време: дълга почивка и продължаваме.
+      if (++fails >= 3) {
+        if (++longPauses > 3 || (Date.now() - T0) / 60e3 > MINUTES - 15) { console.log("ДФЗ не отговаря — спирам до следващото пускане"); break; }
+        console.log("ДФЗ не отговаря — почивка 12 мин.");
+        fails = 0;
+        await page.waitForTimeout(12 * 60000);
+        continue;
+      }
       await page.waitForTimeout(90000);
     }
   }
