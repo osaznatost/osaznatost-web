@@ -1070,10 +1070,12 @@ function parseGeneric(text, fb) {
   const pm = t.match(/П\s*Р\s*О\s*Т\s*О\s*К\s*О\s*Л\s*(?:№|N)\s*(\d+)[^\n]{0,80}/i);
   // „… заседание, проведено на 21 октомври 2026 година /Протокол № 12/“ — датата е преди думата „протокол“.
   const hm = t.slice(0, 800).match(/проведено\s+на\s+([^\n/]{6,40})/i);
-  const date = (pm && dateOf(pm[0])) || (hm && dateOf(hm[1])) || (nm && dateOf(t.slice(t.indexOf(nm[0]), t.indexOf(nm[0]) + 160))) || fb.date;
+  // „РЕШЕНИЕ № 568/31.07.2025г.“ — датата до номера е най-сигурна (в текста може да има чужди протоколи).
+  const nd = nm && t.slice(t.indexOf(nm[0]) + nm[0].length).match(/^\s*\/\s*(\d{1,2}\.\s?\d{1,2}\.\s?\d{4})\s*(?:г\.?|год\.?)?/);
+  const date = (nd && dateOf(nd[1])) || (pm && dateOf(pm[0])) || (hm && dateOf(hm[1])) || (nm && dateOf(t.slice(t.indexOf(nm[0]), t.indexOf(nm[0]) + 160))) || fb.date;
   if (!number || !date) return null;
   const hd = nm ?? pt;
-  const after = hd ? t.slice(t.indexOf(hd[0]) + hd[0].length) : t;
+  const after = hd ? t.slice(t.indexOf(hd[0]) + hd[0].length + (nd ? nd[0].length : 0)) : t;
   const om = after.match(/(?:О\s*Т\s*Н\s*О\s*С\s*Н\s*О|ОТН\.|(?:^|\n)\s*Относно)\s*:?\s*([\s\S]{5,600}?)(?:\n\s*(?:ПО\s+ПРЕДЛОЖЕНИЕ|ПО\s+ДОКЛАД|На\s+основание|Общинск\S+\s+съвет|ОБЩИНСКИЯТ?\s+СЪВЕТ)|\s+След\s+направеното|\s+[Сс]ъс?\s+\d+\s+глас|$)/);
   const reshi = after.split(/Р\s*Е\s*Ш\s*И\s*:?/);
   const body = ws((reshi.length > 1 ? reshi.slice(1).join(" ") : after).split(/\n\s*(?:ПРЕДСЕДАТЕЛ|Председател\s+на|Мотиви\s*:|МОТИВИ|Гласували|ГЛАСУВАЛИ|Резултати от гласуването|РАЗГЛАСЯВАНЕ)/)[0]);
