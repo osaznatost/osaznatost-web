@@ -143,7 +143,10 @@ const SITES = {
 // Щадящо: пауза между заявките; ако сайтът покаже проверка срещу ботове, спираме и пазим прочетеното.
 let blocked = false;
 const T0 = Date.now(), BUDGET = Number(process.env.MINUTES ?? 20) * 60e3; // времеви лимит за едно пускане
-const timeUp = () => Date.now() - T0 > BUDGET;
+// Отделен таван за всеки съвет, за да не изяде един бавен сайт (разпознаване на сканирани PDF) цялото пускане.
+let codeT0 = Date.now();
+const CODE_BUDGET = Number(process.env.CODE_MINUTES ?? 15) * 60e3;
+const timeUp = () => Date.now() - T0 > BUDGET || Date.now() - codeT0 > CODE_BUDGET;
 const get = async (u, bin = false, tries = 3) => {
   if (blocked) return null;
   for (let i = 0; i < tries; i++) {
@@ -1304,6 +1307,8 @@ const VERSION = 2; // смяна на разчитането → всички ф
 mkdirSync("data/council", { recursive: true });
 for (const [code, S] of Object.entries(SITES)) {
   if (process.env.ONLY && !process.env.ONLY.split(",").includes(code)) continue;
+  if (Date.now() - T0 > BUDGET) break;
+  codeT0 = Date.now(); blocked = false; // проверката срещу ботове на един сайт не спира останалите
   const f = `data/council/${code}.json`;
   let prev = existsSync(f) ? JSON.parse(readFileSync(f, "utf8")) : null;
   if (!prev || prev.version !== VERSION) prev = { files: {}, decisions: [] };
