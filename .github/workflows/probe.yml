@@ -8,4 +8,4 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
-      - run: node scripts/probe-sites.mjs "https://www.vetovo.bg/" "https://www.straldja.bg/" "https://www.dzhebel.bg/" "https://www.sungurlare.org/" "https://www.varbitsa.bg/" "https://www.glavinitsa.bg/" "https://www.kaloyanovo.org/" "https://www.polskitrambesh.bg/" "https://www.strazhitsa.bg/" "https://www.dolnidabnik.bg/" "https://www.pavel-banya.bg/" "https://www.kaolinovo.bg/" "https://www.garmen.bg/" "https://www.novipazar.bg/" "https://www.byala.org/" "https://www.tutrakan.bg/"
+      - run: node scripts/hrefs2.mjs 'https://dzhebel.bg/%d1%80%d0%b5%d1%88%d0%b5%d0%bd%d0%b8%d1%8f-%d0%bd%d0%b0-%d0%be%d0%b1%d1%89%d0%b8%d0%bd%d1%81%d0%ba%d0%b8-%d1%81%d1%8a%d0%b2%d0%b5%d1%82-%d0%b4%d0%b6%d0%b5%d0%b1%d0%b5%d0%bb-%d0%bc%d0%b0%d0%bd%d0%b4/' 'https://varbitsa.bg/%d0%be%d0%b1%d1%89%d0%b8%d0%bd%d1%81%d0%ba%d0%b8-%d1%81%d1%8a%d0%b2%d0%b5%d1%82/%d1%80%d0%b5%d1%88%d0%b5%d0%bd%d0%b8%d1%8f-%d0%bd%d0%b0-%d0%be%d0%b1%d1%89%d0%b8%d0%bd%d1%81%d0%ba%d0%b8%d1%8f-%d1%81%d1%8a%d0%b2%d0%b5%d1%82/' 'https://kaolinovo.bg/?page_id=6726' | cut -c1-260
