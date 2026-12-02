@@ -95,7 +95,7 @@ const SITES = {
   DOB17: { name: "Каварна", pages: () => ["4962-2026-2023-2027", "4335-2025-2023-2027", "3641-2024-2023-2027", "3461-2023-2023-2027"].map((x) => `https://www.kavarna.bg/blog/2022-12-01-18-06-50/${x}`), whole: true, inline: false, fileRe: /\.(pdf|docx?|odt)\b/i, base: "https://www.kavarna.bg/", from: "2023-11-01" },
   // Джебел и Върбица: една страница с файл с решенията от всяко заседание на мандата.
   KRZ08: { name: "Джебел", pages: () => ["https://dzhebel.bg/%d1%80%d0%b5%d1%88%d0%b5%d0%bd%d0%b8%d1%8f-%d0%bd%d0%b0-%d0%be%d0%b1%d1%89%d0%b8%d0%bd%d1%81%d0%ba%d0%b8-%d1%81%d1%8a%d0%b2%d0%b5%d1%82-%d0%b4%d0%b6%d0%b5%d0%b1%d0%b5%d0%bb-%d0%bc%d0%b0%d0%bd%d0%b4/"], whole: true, fileRe: /wp-content\/uploads\/20(?:2[3-9])\/[^"]*(РЕШЕН|Решени|%D0%A0%D0%95%D0%A8|%D0%A0%D0%B5%D1%88)/i, base: "https://dzhebel.bg/", from: "2023-11-01" },
-  SHU10: { name: "Върбица", pages: () => ["https://varbitsa.bg/%d0%be%d0%b1%d1%89%d0%b8%d0%bd%d1%81%d0%ba%d0%b8-%d1%81%d1%8a%d0%b2%d0%b5%d1%82/%d1%80%d0%b5%d1%88%d0%b5%d0%bd%d0%b8%d1%8f-%d0%bd%d0%b0-%d0%be%d0%b1%d1%89%d0%b8%d0%bd%d1%81%d0%ba%d0%b8%d1%8f-%d1%81%d1%8a%d0%b2%d0%b5%d1%82/"], whole: true, fileRe: /wp-content\/uploads\/20(?:2[3-9])\//i, base: "https://varbitsa.bg/", from: "2023-11-01" },
+  SHU10: { name: "Върбица", pages: () => ["https://varbitsa.bg/%d0%be%d0%b1%d1%89%d0%b8%d0%bd%d1%81%d0%ba%d0%b8-%d1%81%d1%8a%d0%b2%d0%b5%d1%82/%d1%80%d0%b5%d1%88%d0%b5%d0%bd%d0%b8%d1%8f-%d0%bd%d0%b0-%d0%be%d0%b1%d1%89%d0%b8%d0%bd%d1%81%d0%ba%d0%b8%d1%8f-%d1%81%d1%8a%d0%b2%d0%b5%d1%82/"], whole: true, fileRe: /wp-content\/uploads\/20(?:2[3-9])\//i, sessionNum: true, base: "https://varbitsa.bg/", from: "2023-11-01" },
   VRC27: { name: "Мездра", pages: () => ["https://obs.mezdra.bg/?page_id=18"], sub: /href="(https:\/\/obs\.mezdra\.bg\/\?p=\d+)"[^>]*>\s*Протокол/g, whole: true, fileRe: /\.(pdf|docx?|odt)\b/i, base: "https://obs.mezdra.bg/", from: "2023-11-01" },
   HKV34: { name: "Хасково", list: (p) => `https://www.haskovo.bg/bg/mandat-2023-2027${p ? `/page/${p * 18}` : ""}`, item: /href="\/?(bg\/mandat-2023-2027\/reshenie-\d+-ot-[\d-]+g?)"/g, base: "https://www.haskovo.bg/", from: "2023-11-01" },
   // „Страници с файлове“: страниците (по години/заседания) съдържат връзки към PDF/Word с решенията; всеки файл се чете веднъж.
@@ -1253,6 +1253,8 @@ async function filesGeneric(code, S, prev) {
       // Един файл = едно решение, а номерът е само във връзката („Решение 331“).
       if (!ds.length) { const n = f.t.match(/(?:Решение\s*№?|^R)\s*[-–]?\s*(\d+)/i)?.[1]; const d = n && parseGeneric(tx, { number: n, date: dateOf(f.t) ?? dateOf(tx.slice(0, 1500)), url: f.u }); if (d) ds.push(d); }
       if (S.toc) { const toc = new Map([...tx.matchAll(/Решение\s*№\s*(\d+)\s*[–-]\s*(\d+)[\s\S]{0,300}?относно\s+([\s\S]{5,400}?)\s*[–-]\s*стр\./g)].map((m) => [`${m[1]}-${m[2]}`, flat(m[3]).replace(/[;,.]$/, "")])); for (const d of ds) if (toc.has(d.number)) d.title = toc.get(d.number); }
+      // Номерата започват от 1 на всяко заседание (Върбица): пазим ги като „протокол-номер“.
+      if (S.sessionNum) { const pn = (f.t + " " + decodeURIComponent(f.u)).match(/[Пп]ротокол[\s_-]*№?\s*(\d+)/)?.[1]; if (pn) for (const d of ds) if (!String(d.number).includes("-")) d.number = `${pn}-${d.number}`; }
       if (S.linkDate) { const ld = dateOf(f.t); if (ld) for (const d of ds) d.date = ld; }
       if (S.fileDate) { const m = f.u.match(S.fileDate); if (m) for (const d of ds) d.date = `20${m[3]}-${m[2]}-${m[1]}`; }
       prev.files[f.u] = ds.length;
