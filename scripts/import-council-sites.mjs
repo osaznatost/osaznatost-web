@@ -79,6 +79,8 @@ const SITES = {
   BGS17: { name: "Поморие", wp: "https://ospomorie.bg", wpCat: /^Решения$/, from: "2023-11-01" },
   // Тетевен (Joomla): списък със заседания („36 / 30.06.2026“), решенията са в текста или в прикачени файлове.
   LOV33: { name: "Тетевен", pages: () => [0, 10, 20, 30, 40, 50, 60, 70, 80, 90].map((p) => `https://www.teteven.bg/index.php/2016-08-08-07-37-42${p ? `?start=${p}` : ""}`), sub: /href="(\/index\.php\/2016-08-08-07-37-42\/\d+-\d+-\d{2}-\d{2}-20(?:2[3-9]))"/g, inline: true, fileRe: /\.(pdf|docx?|odt)\b/i, base: "https://www.teteven.bg/", from: "2023-11-01" },
+  // Троян (същата система като Севлиево): протоколите от заседанията, всеки със своя страница и файл.
+  LOV34: { name: "Троян", pages: () => [0, 1, 2, 3].map((p) => `https://www.troyan.bg/bg/protokoli-1${p ? `/page/${p * 12}` : ""}`), sub: /href="\/?(bg\/protokoli\/zasedanie-\d+-na-obs[^"?#]*)"/g, whole: true, fileRe: /uploads\/posts\/[^"]*\.(pdf|docx?)/i, base: "https://www.troyan.bg/", from: "2023-11-01" },
   VRC27: { name: "Мездра", pages: () => ["https://obs.mezdra.bg/?page_id=18"], sub: /href="(https:\/\/obs\.mezdra\.bg\/\?p=\d+)"[^>]*>\s*Протокол/g, whole: true, fileRe: /\.(pdf|docx?|odt)\b/i, base: "https://obs.mezdra.bg/", from: "2023-11-01" },
   HKV34: { name: "Хасково", list: (p) => `https://www.haskovo.bg/bg/mandat-2023-2027${p ? `/page/${p * 18}` : ""}`, item: /href="\/?(bg\/mandat-2023-2027\/reshenie-\d+-ot-[\d-]+g?)"/g, base: "https://www.haskovo.bg/", from: "2023-11-01" },
   // „Страници с файлове“: страниците (по години/заседания) съдържат връзки към PDF/Word с решенията; всеки файл се чете веднъж.
