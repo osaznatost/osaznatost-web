@@ -56,7 +56,7 @@ for (const year of YEARS) {
     // Сървърът на ДФЗ отговаря бавно (1–3 мин.): чакаме таблицата с резултатите, а не просто мрежата.
     // Малките общини често нямат нито едно лице над прага: тогава няма страници, а съобщение „няма данни“.
     const loaded = await page.waitForSelector(".a-IRR-pagination-label, .a-IRR-noDataMsg, table.a-IRR-table", { timeout: 300000 }).then(() => true).catch(() => false);
-    if (!loaded) { console.log(`${year} ${key}: справката не се зареди, ще опитам при следващото пускане`); continue; }
+    if (!loaded) throw new Error(`${key}: справката не се зареди`); // броим го като грешка → почивка при няколко поредни
     if (await page.$(".a-IRR-noDataMsg").then((e) => e && e.isVisible()).catch(() => false)) {
       done.add(key);
       console.log(`${year} ${key}: няма лица над прага`);
