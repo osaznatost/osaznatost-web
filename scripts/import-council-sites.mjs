@@ -129,7 +129,7 @@ const get = async (u, bin = false, tries = 3) => {
   for (let i = 0; i < tries; i++) {
     await new Promise((s) => setTimeout(s, 2500));
     try {
-      const b = execFileSync("curl", ["-sSLf", "-m", "90", "-A", UA["User-Agent"], u], { maxBuffer: 1 << 28 });
+      const b = execFileSync("curl", ["-sSLf", "-m", "90", "-A", UA["User-Agent"], "-e", new URL(u).origin + "/", u], { maxBuffer: 1 << 28 });
       if (!bin && /request is being verified|One moment, please/i.test(b.toString("utf8").slice(0, 3000))) { blocked = true; console.log("Сайтът пусна проверка срещу ботове: спираме за днес"); return null; }
       return bin ? b : b.toString("utf8");
     } catch {}
