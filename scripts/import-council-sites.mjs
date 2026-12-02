@@ -76,6 +76,7 @@ const SITES = {
   KNL48: { name: "Дупница", pages: () => ["https://www.dupnitsa.bg/section-88-content.html"], sub: /href="((?:https?:)?(?:\/\/(?:www\.)?dupnitsa\.bg\/)?currentNews-\d+-newitem\.html)"[^>]*>(?:\s|<[^>]+>)*Решени/g, whole: true, fileRe: /(?!)/, rawFileRe: /inc\/service\/service-download-file\.php\?identifier=[\w-]+/g, linkDate: false, base: "https://www.dupnitsa.bg/", from: "2023-11-01" },
   // Елин Пелин: същата система като Дупница; на страницата „Решения“ са последните заседания (новини с прикачен файл).
   SFO17: { name: "Елин Пелин", pages: () => ["https://www.elinpelin.org/section-6-content.html"], sub: /href="(currentNews-\d+-newitem\.html)"/g, whole: true, fileRe: /(?!)/, rawFileRe: /inc\/service\/service-download-file\.php\?identifier=[\w-]+/g, base: "https://www.elinpelin.org/", from: "2023-11-01" },
+  BGS17: { name: "Поморие", wp: "https://ospomorie.bg", wpCat: /^Решения$/, from: "2023-11-01" },
   VRC27: { name: "Мездра", pages: () => ["https://obs.mezdra.bg/?page_id=18"], sub: /href="(https:\/\/obs\.mezdra\.bg\/\?p=\d+)"[^>]*>\s*Протокол/g, whole: true, fileRe: /\.(pdf|docx?|odt)\b/i, base: "https://obs.mezdra.bg/", from: "2023-11-01" },
   HKV34: { name: "Хасково", list: (p) => `https://www.haskovo.bg/bg/mandat-2023-2027${p ? `/page/${p * 18}` : ""}`, item: /href="\/?(bg\/mandat-2023-2027\/reshenie-\d+-ot-[\d-]+g?)"/g, base: "https://www.haskovo.bg/", from: "2023-11-01" },
   // „Страници с файлове“: страниците (по години/заседания) съдържат връзки към PDF/Word с решенията; всеки файл се чете веднъж.
