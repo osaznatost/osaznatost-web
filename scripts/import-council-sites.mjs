@@ -1221,8 +1221,8 @@ async function filesGeneric(code, S, prev) {
       // Също и PDF със скрит „разпознат“ текст, в който кирилицата е станала латиница („PEIIIEHHE“ вместо „РЕШЕНИЕ“, Родопи).
       const lat = (tx.match(/[A-Za-z]/g) ?? []).length, cyr = (tx.match(/[А-Яа-я]/g) ?? []).length;
       if (kind === "pdf" && (tx.replace(/\s/g, "").length < 200 * Math.max(1, (tx.match(/\f/g) ?? []).length) / 4 || lat > 2 * cyr)) { writeFileSync("/tmp/s.pdf", buf); tx = ocrPdf("/tmp/s.pdf") || tx; }
-      // Разпознатият текст понякога смесва латиница и кирилица в заглавието („PEШEHИE“, „Ns 331“).
-      tx = tx.replace(/(^|\n)\s*[РPр]\s*[ЕEе]\s*[ШWш]\s*[ЕEе]\s*[НHн]\s*[ИIи]\s*[ЕEе]\s*(?:[№N][!2sоo°Qq]?|No)\s*(?=\d)/g, "$1РЕШЕНИЕ № ");
+      // Разпознатият текст понякога смесва латиница и кирилица в заглавието („PEШEHИE“, „Ns 331“), а „№“ става „Хе“/„Жо“.
+      tx = tx.replace(/(^|\n)\s*[РP]\s*[ЕE]\s*[ШW]\s*[ЕE]\s*[НH]\s*[ИI]\s*[ЕE]\s*(?:[№N][!2sоo°Qq]?|No|[ХЖМ][еоaа]?)\s*(?=\d)/g, "$1РЕШЕНИЕ № ");
       const ds = S.reshi ? splitReshi(tx, f.u) : splitDecisions(tx, f.u, dateOf(f.t));
       if (process.env.DEBUG) { const hs = [...tx.matchAll(/[^\n]{0,30}Р\s*Е\s*Ш\s*Е\s*Н\s*И\s*Е[^\n]{0,40}/gi)]; console.log("DBG heads", hs.length, ds.length, JSON.stringify(hs.slice(0, 40).map((m) => m[0]))); }
       if (process.env.DEBUG) { const k = Math.max(0, tx.search(/\s(?:-|–|в|0|П|В)\s*\n/) - 1200); console.log("DBG file", kind, ds.length, k, JSON.stringify(tx.slice(k, k + 1800).replace(/ {3,}/g, "  "))); }
