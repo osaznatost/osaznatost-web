@@ -3,9 +3,10 @@ on: workflow_dispatch
 jobs:
   p:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
-      - run: node scripts/probe-sites.mjs "https://rodopi.bg/obshtinski-savet/resheniya/" "https://www.belovo.bg/wp-json/wp/v2/categories?per_page=100" "https://m.velingrad.bg/wp-json/wp/v2/categories?per_page=100"; for u in https://www.belovo.bg/wp-json/wp/v2/categories?per_page=100 https://m.velingrad.bg/wp-json/wp/v2/categories?per_page=100; do curl -s -A osaznatost-bot/1.0 "$u" | grep -o '"name":"[^"]*"' | head -60 | tr '\n' ' '; echo; done
+      - run: node scripts/hrefs.mjs "https://rodopi.bg/obshtinski-savet/resheniya/resheniya-na-obshtinski-savet-rodopi-2025g/" | head -70 | cut -c1-300
+      - run: node -e 'fetch("https://www.belovo.bg/wp-json/wp/v2/categories?per_page=100",{headers:{"user-agent":"osaznatost-bot/1.0"}}).then(r=>r.json()).then(a=>console.log(a.map(c=>c.id+" "+c.name+" "+c.count).join("\n")))'
