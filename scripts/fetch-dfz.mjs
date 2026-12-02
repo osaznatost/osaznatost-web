@@ -99,6 +99,7 @@ for (const year of YEARS) {
       if (ok) {
         done.add(key);
         console.log(`${year} ${key}: ${total} реда, ${kept} юридически лица`);
+        await page.waitForTimeout(20000); // щадим сървъра на ДФЗ: след няколко поредни справки спира да отговаря
         writeFileSync(f, JSON.stringify({ year, minLv: MIN, fetched: new Date().toISOString().slice(0, 10), oblasti: [...done], complete: units.every(([o, m]) => done.has(`${o}|${m}`) || done.has(o)), rows: [...rows.values()] }));
         continue;
       }
