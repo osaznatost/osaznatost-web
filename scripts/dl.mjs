@@ -4,7 +4,7 @@ const r0 = await fetch(page, { headers: { "user-agent": UA } }); const h = await
 console.log("set-cookie", r0.headers.get("set-cookie"));
 const links = [...h.matchAll(/href="([^"]*download-file[^"]*)"()/g)];
 for (const m of links) {
-  const u = new URL(m[1].replace(/&amp;/g, "&"), page).href;
+  const u = new URL(m[1].replace(/&amp;/g, "&"), page).href.replace(/&date=\d+/, "");
   for (const ck of [null, r0.headers.get("set-cookie")?.split(";")[0]]) {
     const r = await fetch(u, { headers: { "user-agent": UA, referer: page, ...(ck ? { cookie: ck } : {}) } });
     const b = Buffer.from(await r.arrayBuffer());

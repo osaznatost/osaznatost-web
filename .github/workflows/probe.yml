@@ -3,10 +3,12 @@ on: workflow_dispatch
 jobs:
   p:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
-      - run: sudo apt-get install -y -qq poppler-utils >/dev/null
-      - run: node scripts/dl.mjs
+      - run: node scripts/dl.mjs | cut -c1-300
+      - run: sudo apt-get install -y -qq poppler-utils antiword tesseract-ocr-bul p7zip-full >/dev/null
+      - run: node scripts/import-council-sites.mjs 2>&1 | grep -E "DBG (page|heads)|Дупница" | cut -c1-1500
+        env: { ONLY: "KNL48", MINUTES: "5", DEBUG: "1" }
