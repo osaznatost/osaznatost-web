@@ -81,6 +81,16 @@ const SITES = {
   LOV33: { name: "Тетевен", pages: () => [0, 10, 20, 30, 40, 50, 60, 70, 80, 90].map((p) => `https://www.teteven.bg/index.php/2016-08-08-07-37-42${p ? `?start=${p}` : ""}`), sub: /href="(\/index\.php\/2016-08-08-07-37-42\/\d+-\d+-\d{2}-\d{2}-20(?:2[3-9]))"/g, inline: true, fileRe: /\.(pdf|docx?|odt)\b/i, base: "https://www.teteven.bg/", from: "2023-11-01" },
   // Троян (същата система като Севлиево): протоколите от заседанията, всеки със своя страница и файл.
   LOV34: { name: "Троян", pages: () => [0, 1, 2, 3].map((p) => `https://www.troyan.bg/bg/protokoli-1${p ? `/page/${p * 12}` : ""}`), sub: /href="\/?(bg\/protokoli\/zasedanie-\d+-na-obs[^"?#]*)"/g, whole: true, fileRe: /uploads\/posts\/[^"]*\.(pdf|docx?)/i, base: "https://www.troyan.bg/", from: "2023-11-01" },
+  // Раднево: страница с решенията за всяка година (системата на Дупница).
+  SZR27: { name: "Раднево", pages: () => [489, 495, 501, 505].map((n) => `https://www.radnevo.bg/section-${n}-content.html`), whole: true, fileRe: /\.(pdf|docx?|odt)\b/i, rawFileRe: /inc\/service\/service-download-file\.php\?identifier=[\w-]+/g, base: "https://www.radnevo.bg/", from: "2023-11-01" },
+  // Етрополе (системата на Севлиево): по една страница на заседание.
+  SFO18: { name: "Етрополе", pages: () => [0, 1, 2, 3].map((p) => `https://etropole.bg/bg/resheniya${p ? `/page/${p * 18}` : ""}`), sub: /href="\/?(bg\/resheniya\/resheniya-na-obs[^"?#]+)"/g, whole: true, fileRe: /uploads\/posts\/[^"]*\.(pdf|docx?)/i, base: "https://etropole.bg/", from: "2023-11-01" },
+  // Садово: всички решения на една страница, по един PDF на решение („Решение № 460“).
+  PDV28: { name: "Садово", pages: () => ["https://sadovo.bg/reshenia/"], whole: true, fileRe: /\/resh-\d+(?:-\d+)?\.pdf/i, base: "https://sadovo.bg/", from: "2023-11-01" },
+  // Ардино: по един файл на заседание („Решения от №514 до №526 … проведено на …“).
+  KRZ02: { name: "Ардино", pages: () => ["https://www.ardino.bg/obshtinski-savet/resheniya"], whole: true, fileRe: /re6eniq_obs\//i, base: "https://www.ardino.bg/", from: "2023-11-01" },
+  // Костенец (WordPress): „Решения по Протокол №11/22.10.2026 г.“ — по една публикация на заседание.
+  SFO25: { name: "Костенец", pages: () => [1, 2, 3, 4].map((p) => `https://kostenetz.com/resheniya-na-obshtinski-savet/${p > 1 ? `page/${p}/` : ""}`), sub: /href="(https:\/\/kostenetz\.com\/resheniya-po-protokol-[^"]+)"/g, inline: true, fileRe: /\.(pdf|docx?)\b/i, base: "https://kostenetz.com/", from: "2023-11-01" },
   VRC27: { name: "Мездра", pages: () => ["https://obs.mezdra.bg/?page_id=18"], sub: /href="(https:\/\/obs\.mezdra\.bg\/\?p=\d+)"[^>]*>\s*Протокол/g, whole: true, fileRe: /\.(pdf|docx?|odt)\b/i, base: "https://obs.mezdra.bg/", from: "2023-11-01" },
   HKV34: { name: "Хасково", list: (p) => `https://www.haskovo.bg/bg/mandat-2023-2027${p ? `/page/${p * 18}` : ""}`, item: /href="\/?(bg\/mandat-2023-2027\/reshenie-\d+-ot-[\d-]+g?)"/g, base: "https://www.haskovo.bg/", from: "2023-11-01" },
   // „Страници с файлове“: страниците (по години/заседания) съдържат връзки към PDF/Word с решенията; всеки файл се чете веднъж.
