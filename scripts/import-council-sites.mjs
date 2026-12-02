@@ -1218,7 +1218,9 @@ async function filesGeneric(code, S, prev) {
       const kind = /\.(rar|zip|7z)(\?|$)/i.test(f.u) ? "arc" : /\.odt(\?|$)/i.test(f.u) ? "odt" : /\.docx(\?|$)/i.test(f.u) ? "docx" : /\.doc(\?|$)/i.test(f.u) ? "doc" : /\.pdf(\?|$)/i.test(f.u) ? "pdf" : fileKind(buf);
       let tx = kind === "arc" ? archiveText(buf) : kind === "odt" ? odtText(buf) : kind === "docx" ? docxText(buf) : kind === "doc" ? docText(buf) : pdfText(buf);
       // Сканиран PDF (почти без текст): разпознаване на текста от изображенията.
-      if (kind === "pdf" && tx.replace(/\s/g, "").length < 200 * Math.max(1, (tx.match(/\f/g) ?? []).length) / 4) { writeFileSync("/tmp/s.pdf", buf); tx = ocrPdf("/tmp/s.pdf") || tx; }
+      // Също и PDF със скрит „разпознат“ текст, в който кирилицата е станала латиница („PEIIIEHHE“ вместо „РЕШЕНИЕ“, Родопи).
+      const lat = (tx.match(/[A-Za-z]/g) ?? []).length, cyr = (tx.match(/[А-Яа-я]/g) ?? []).length;
+      if (kind === "pdf" && (tx.replace(/\s/g, "").length < 200 * Math.max(1, (tx.match(/\f/g) ?? []).length) / 4 || lat > 2 * cyr)) { writeFileSync("/tmp/s.pdf", buf); tx = ocrPdf("/tmp/s.pdf") || tx; }
       const ds = S.reshi ? splitReshi(tx, f.u) : splitDecisions(tx, f.u, dateOf(f.t));
       if (process.env.DEBUG) { const k = Math.max(0, tx.search(/\s(?:-|–|в|0|П|В)\s*\n/) - 1200); console.log("DBG file", kind, ds.length, k, JSON.stringify(tx.slice(k, k + 1800).replace(/ {3,}/g, "  "))); }
       // Един файл = едно решение, а номерът е само във връзката („Решение 331“).
