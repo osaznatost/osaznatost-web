@@ -10,6 +10,7 @@ import { kzkByUnp } from "@/lib/kzk";
 import { adfiByUnp } from "@/lib/adfi";
 import { FindingLine } from "@/components/AdfiList";
 import { KzkList } from "@/components/KzkList";
+import { ZdoiExecution } from "@/components/ZdoiExecution";
 
 async function ContractAdfi({ unp }: { unp: string }) {
   const items = await adfiByUnp(unp).catch(() => []);
@@ -134,6 +135,7 @@ async function Content({ params }: { params: Promise<{ id: string }> }) {
         <SignalNote className="mt-1" />
       </section>
 
+      <ZdoiExecution unp={c.unp} value={value} />
       <ContractKzk unp={c.unp} />
       <ContractAdfi unp={c.unp} />
 
