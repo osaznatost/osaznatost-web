@@ -12,7 +12,11 @@ export function listQuery(f: ListFilter, limit: number, offset = 0) {
   if (f.bez === "1") p.push(`or=(procedure_type.ilike.*без*,procedure_type.ilike.*пряко*)`);
   const min = Number(f.min) || 0;
   if (min) p.push(`contract_value_eur=gte.${min}`);
-  p.push(f.red === "stoinost" ? "order=contract_value_eur.desc.nullslast" : "order=contract_date.desc.nullslast");
+  // Подредбата трябва да съвпада с индексите (contract_date desc; contract_value_eur desc nulls last), иначе заявката изтича.
+  // При търсене по дума подредба няма: базата би обходила всички договори и заявката изтича.
+  if (q && f.red !== "stoinost") { /* без подредба */ }
+  else if (f.red === "stoinost") p.push("order=contract_value_eur.desc.nullslast");
+  else p.push("contract_date=not.is.null", "order=contract_date.desc");
   p.push(`limit=${limit}`, `offset=${offset}`);
   return `proc_contracts?${p.join("&")}`;
 }
