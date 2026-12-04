@@ -45,10 +45,12 @@ async function all(table, select, key = "id") {
     last = rows[rows.length - 1][key];
   }
 }
-const C = await all("proc_contracts", "id,unp,tender_id,buyer_eik,buyer_name,supplier_eiks,supplier_names,tender_name,contract_number,contract_date,contract_type,procedure_type,offers_count,disqualified_offers_count,estimated_value_eur,contract_value_eur,has_subcontractors,subcontracting_percent,cpv");
+const C = await all("proc_contracts", "id,unp,tender_id,buyer_eik,buyer_name,supplier_eiks,supplier_names,tender_name,contract_number,contract_date,contract_type,procedure_type,offers_count,disqualified_offers_count,estimated_value_eur,contract_value_eur,has_subcontractors,subcontracting_percent,cpv,is_framework");
 const A = await all("proc_annexes", "id,buyer_eik,contract_number,value_difference_eur");
 const B = await all("proc_buyers", "eik,municipality,municipality_code,oblast,level", "eik");
 const buyerInfo = new Map(B.map((b) => [b.eik, b]));
+// Копие за scripts/build-analytics.mjs (същото пускане, без второ четене на базата).
+if (process.env.PROC_DUMP) writeFileSync(process.env.PROC_DUMP, JSON.stringify({ C, B }));
 const added = new Map();
 for (const a of A) { const k = `${a.buyer_eik}|${a.contract_number}`; added.set(k, (added.get(k) ?? 0) + Math.max(0, a.value_difference_eur ?? 0)); }
 
