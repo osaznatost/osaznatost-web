@@ -53,14 +53,14 @@ for f in sys.argv[1:]:
         })
     files.append({"file": f.split("/")[-1], "rows": n})
 
-# само последната версия на плана на всеки възложител (партида + година)
+# само последната версия на плана на всеки възложител (партида + година + вид; експортите са по вид)
 last = {}
 for r in rows:
-    k = (r["part"], r["y"])
+    k = (r["part"], r["y"], r["kind"])
     last[k] = max(last.get(k, 0), r["ver"])
 seen, out = set(), []
 for r in rows:
-    if r["ver"] != last[(r["part"], r["y"])]: continue
+    if r["ver"] != last[(r["part"], r["y"], r["kind"])]: continue
     k = (r["part"], r["y"], r["no"], r["kind"], r["title"])
     if k in seen: continue
     seen.add(k)
