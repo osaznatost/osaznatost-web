@@ -55,6 +55,9 @@
  "update-firm-signals.yml": [
   "23 * * * *"
  ],
+ "update-funds-ekatte.yml": [
+  "41 4 * * 1"
+ ],
  "update-grao.yml": [
   "17 5 20 1,2,3 *"
  ],
