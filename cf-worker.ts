@@ -29,7 +29,7 @@ async function authed(req: Request, env: Env) {
 // Заглавките, по които Next различава отговорите (RSC навигация и т.н.)
 // Параметрите, които сайтът реално ползва. Всички други (напр. случайни ?x=123) се махат с пренасочване,
 // за да не може някой да заобиколи кеша и да натовари базата с безброй „различни“ адреси.
-const PARAMS = new Set(["q", "p", "m", "mesto", "nivo", "oblast", "obshtina", "next", "greshka", "eik", "item", "_rsc", "v", "obl", "vid", "proc", "min", "red", "es", "s", "t", "st", "cpv", "kzk", "max", "eik", "nf", "mes"]);
+const PARAMS = new Set(["q", "p", "m", "mesto", "nivo", "oblast", "obshtina", "next", "greshka", "eik", "item", "_rsc", "v", "obl", "vid", "proc", "min", "red", "es", "s", "t", "st", "cpv", "kzk", "max", "eik", "nf", "mes", "edna", "god", "bez"]);
 const VARY = ["rsc", "next-router-state-tree", "next-router-prefetch", "next-router-segment-prefetch", "next-url"];
 
 // Минимален cron: числа, *, */n, a-b, a-b/n и списъци; ден от седмицата 0–6 (0 = неделя). Часовете са UTC.
