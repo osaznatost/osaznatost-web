@@ -10,5 +10,5 @@ jobs:
         with: { node-version: 22 }
       - run: sudo apt-get install -y -qq poppler-utils antiword tesseract-ocr-bul p7zip-full >/dev/null
       - run: node scripts/import-council-sites.mjs
-        env: { ONLY: "SML27,VAR01", MINUTES: "10", CODE_MINUTES: "5" }
+        env: { ONLY: "VAR01", MINUTES: "3", DEBUG: "1" }
       - run: for c in LOV33; do [ -f data/council/$c.json ] && node -e "const d=require('./data/council/$c.json');const a=d.decisions;const ds=a.map(x=>x.date).sort();console.log('$c',a.length,Object.keys(d.files||{}).length,ds[0],ds.pop(),JSON.stringify(a.slice(-3).map(x=>[x.number,x.date,x.title.slice(0,90)])))"; done; true
