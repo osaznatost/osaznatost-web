@@ -3,12 +3,9 @@ on: workflow_dispatch
 jobs:
   p:
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
-      - run: sudo apt-get install -y -qq poppler-utils antiword tesseract-ocr-bul p7zip-full >/dev/null
-      - run: node scripts/import-council-sites.mjs
-        env: { ONLY: "SFO45,SHU11,HKV17,SML27,VAR01", MINUTES: "20", CODE_MINUTES: "4" }
-      - run: for c in LOV33; do [ -f data/council/$c.json ] && node -e "const d=require('./data/council/$c.json');const a=d.decisions;const ds=a.map(x=>x.date).sort();console.log('$c',a.length,Object.keys(d.files||{}).length,ds[0],ds.pop(),JSON.stringify(a.slice(-3).map(x=>[x.number,x.date,x.title.slice(0,90)])))"; done; true
+      - run: node scripts/hrefs2.mjs 'https://zlatograd.bg/obshtinski-savet/resheniya?page=2' 'https://www.dryanovo.bg/bg/category/32/resheniya' 'https://www.krichim.bg/общински-съвет/нормативна-база/решения' https://rudozem.bg/subsection-100-mandat_2023_2027.html | grep -v -E 'category/(309|265|310|230|236|39|201|29[01])|/uslugi|/aktualno|/dokumenti|obshtinski-savet/(protokoli|dneven|materiali|zasedaniya|sadebni)|subsection-(4[0-9]|8[0-9]|9[0-9]|10[0-6])-|section-1[469]-|images/(obshti|documents)|обявления|новини' | cut -c1-200
