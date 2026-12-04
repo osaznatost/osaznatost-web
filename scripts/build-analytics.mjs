@@ -88,6 +88,28 @@ for (const c of C) {
   nat.n++; nat.value += v; if (c.offers_count != null) { nat.withOffers++; if (c.offers_count === 1) nat.single++; } if (NO_COMP.test(c.procedure_type ?? "")) nat.direct++;
 }
 const out = (r) => ({ n: r.n, value: Math.round(r.value), single: r.withOffers ? Math.round((r.single / r.withOffers) * 1000) / 1000 : null, direct: r.n ? Math.round((r.direct / r.n) * 1000) / 1000 : null, buyers: r.buyers?.size });
+// ---------- 5. Във времето (по години и месеци) и дял на стойността с една оферта ----------
+const yr = new Map(), mo = new Map();
+let natSingleV = 0, natKnownV = 0;
+for (const c of C) {
+  if (flag.has(c.id) || !c.contract_date) continue;
+  const v = clean(c), y = c.contract_date.slice(0, 4), m = c.contract_date.slice(0, 7);
+  if (y < "2020") continue;
+  for (const [map, k] of [[yr, y], [mo, m]]) { const r = map.get(k) ?? { n: 0, value: 0, sv: 0, kv: 0 }; r.n++; r.value += v; if (c.offers_count != null) { r.kv += v; if (c.offers_count === 1) r.sv += v; } map.set(k, r); }
+  if (c.offers_count != null) { natKnownV += v; if (c.offers_count === 1) natSingleV += v; }
+}
+const series = (m) => [...m].sort((a, b) => a[0].localeCompare(b[0])).map(([k, r]) => ({ k, n: r.n, value: Math.round(r.value), singleV: r.kv ? Math.round((r.sv / r.kv) * 1000) / 1000 : null }));
+
+// ---------- 6. Потоци: възложител → сектор → изпълнител ----------
+const fl = new Map();
+for (const c of C) {
+  const v = clean(c); if (!v || !c.buyer_eik) continue;
+  const d = String(c.cpv ?? "").slice(0, 2);
+  const ks = (c.supplier_eiks ?? []).length ? c.supplier_eiks : [""];
+  ks.forEach((e, i) => { const k = `${c.buyer_eik}|${d}|${e}`; const r = fl.get(k) ?? { b: c.buyer_name, s: c.supplier_names?.[i] ?? e, n: 0, v: 0 }; r.n++; r.v += v / ks.length; fl.set(k, r); });
+}
+const flows = [...fl].sort((a, b) => b[1].v - a[1].v).slice(0, 150).map(([k, r]) => { const [b, d, s] = k.split("|"); return { b, bn: r.b, d, s, sn: r.s, n: r.n, v: Math.round(r.v) }; });
+
 const oblasts = [...ob].map(([k, r]) => ({ oblast: k, ...out(r) })).sort((a, b) => b.value - a.value);
 const munis = Object.fromEntries([...mu].map(([k, r]) => [k, { name: r.name, oblast: r.oblast, ...out(r) }]));
 
@@ -97,5 +119,7 @@ writeFileSync("data/proc/analytics.json", JSON.stringify({
   national: out(nat),
   hhiHigh: hhiHigh.slice(0, 300), hhiCounted: hhiRows.length, hhiHighCount: hhiHigh.length,
   cpvPct, oblasts, munis,
+  singleValueShare: natKnownV ? Math.round((natSingleV / natKnownV) * 1000) / 1000 : null,
+  years: series(yr), months: series(mo).slice(-36), flows,
 }));
 console.log(`договори ${C.length}; рамкови ${q.f[0]}, грешни ${q.b[0]}, двойни ${q.d[0]}; HHI≥0.25: ${hhiHigh.length}/${hhiRows.length}; CPV раздели ${Object.keys(cpvPct).length}; области ${oblasts.length}, общини ${Object.keys(munis).length}`);
