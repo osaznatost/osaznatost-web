@@ -102,7 +102,7 @@ async function Content({ searchParams }: { searchParams: Promise<SP> }) {
           </ul>
         </section>
       )}
-      <p className="text-xs text-muted mt-6">Източник: ЦАИС ЕОП, „Индикативен план-график за възлагане“ ({meta.files.map((f) => f.file).join(", ")}; изтеглено на {dt(meta.updated)}). Показана е последната версия на плана на всеки възложител.</p>
+      <p className="text-xs text-muted mt-6">Източник: ЦАИС ЕОП, „Индикативен план-график за възлагане“ ({meta.files.reduce((a, f) => a + f.rows, 0).toLocaleString("bg-BG")} реда в експорта; изтеглено на {dt(meta.updated)}). Показана е последната версия на плана на всеки възложител.</p>
     </>
   );
 }
