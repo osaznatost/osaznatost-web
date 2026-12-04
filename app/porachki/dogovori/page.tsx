@@ -29,7 +29,8 @@ async function Content({ searchParams }: { searchParams: Promise<ListFilter> }) 
         <button className="bg-red text-white px-5 py-2 rounded-sm font-semibold">Покажи</button>
         <a href={`/porachki/dogovori/csv?${qs({ s: "" })}`} className="text-center ring-1 ring-rule rounded-sm px-3 py-2 bg-white no-underline">CSV (до 2 000)</a>
       </form>
-      {!rows.length ? <p className="text-[15px] bg-surface rounded-sm p-4">Няма договори по тези условия.</p> : (
+      {sp.q && sp.red !== "stoinost" && rows.length > 0 && <p className="text-sm text-muted mb-2">При търсене по дума договорите не са подредени по дата. За по-точно търсене (място, тема, фирма) ползвайте <Link href={`/tarsene?q=${encodeURIComponent(sp.q)}`}>умното търсене</Link>.</p>}
+      {!rows.length ? <p className="text-[15px] bg-surface rounded-sm p-4">Няма договори по тези условия (или търсенето отне твърде дълго — опитайте с година или сектор).</p> : (
         <ul className="divide-y divide-rule border-y border-rule text-[15px]">{rows.slice(0, PER).map((c) => (
           <li key={c.id} className="py-2 grid sm:grid-cols-[1fr_auto] gap-x-4">
             <span><Link href={contractUrl(c.id)}>{(c.tender_name ?? "").replace(/^[„"]|[“"]$/g, "").slice(0, 220)}</Link>
