@@ -3,15 +3,15 @@ on: workflow_dispatch
 jobs:
   p:
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
-        with: { ref: main, path: m }
-      - uses: actions/checkout@v4
-        with: { path: p }
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
-      - run: |
-          cp p/scripts/import-open-tenders.mjs m/scripts/ && cd m && node scripts/import-open-tenders.mjs
-          ls -la data/proc/open-tenders.json data/proc/closed-tenders.json
-          node -e 'const o=require("./data/proc/open-tenders.json"),c=require("./data/proc/closed-tenders.json");console.log(o.tenders.length,c.tenders.length);const st={};for(const t of [...o.tenders,...c.tenders])st[t.st]=(st[t.st]||0)+1;console.log(st);console.log(JSON.stringify(c.tenders.slice(0,2)).slice(0,1500))'
+      - env:
+          SITE_PASSWORD: ${{ secrets.SITE_PASSWORD }}
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+          PATHS: "/porachki/otvoreni /porachki/otvoreni?st=closed&cpv=45 /porachki/otvoreni?st=suspended /porachki/analiz /porachki/vazlozhitel/000776089"
+          WORDS: "Отворени (|поръчки за общо|Спряна|Във времето|Най-големите потоци|Сравнение със страната"
+        run: node scripts/live2.mjs
