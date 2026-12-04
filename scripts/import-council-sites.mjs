@@ -101,6 +101,8 @@ const SITES = {
   SHU11: { name: "Хитрино", pages: () => ["https://hitrino.bg/%d0%be%d0%b1%d1%89%d0%b8%d0%bd%d1%81%d0%ba%d0%b8-%d1%81%d1%8a%d0%b2%d0%b5%d1%82/%d1%80%d0%b5%d1%88%d0%b5%d0%bd%d0%b8%d1%8f/"], whole: true, fileRe: /wp-content\/uploads\/20(?:2[3-9])\/[^"]*(Протокол|протокол|%D0%9F%D1%80%D0%BE%D1%82)/, base: "https://hitrino.bg/", from: "2023-11-01" },
   HKV17: { name: "Любимец", pages: () => ["https://lyubimets.bg/index.php/2015-03-01-21-25-41/2015-03-03-11-24-23/2023-2027"], whole: true, fileRe: /\.(pdf|docx?)\b/i, base: "https://lyubimets.bg/", from: "2023-11-01" },
   SML27: { name: "Рудозем", pages: () => ["https://rudozem.bg/subsection-100-mandat_2023_2027.html"], whole: true, fileRe: /(?!)/, rawFileRe: /inc\/service\/service-download-file\.php\?fid=\d+/g, base: "https://rudozem.bg/", from: "2023-11-01" },
+  // Трявна: всяко решение е отделен Word файл („resh-2026-128.docx“); номерата започват отначало всяка година.
+  GAB35: { name: "Трявна", pages: () => ["https://tryavna.bg/obshtinski-savet/resheniya-na-obshtinski-savet/"], whole: true, fileRe: /\/resh-20(?:2[3-9])-\d+(?:-Kopie)?\.docx?\b/i, yearNum: true, base: "https://tryavna.bg/", from: "2023-11-01" },
   VRC27: { name: "Мездра", pages: () => ["https://obs.mezdra.bg/?page_id=18"], sub: /href="(https:\/\/obs\.mezdra\.bg\/\?p=\d+)"[^>]*>\s*Протокол/g, whole: true, fileRe: /\.(pdf|docx?|odt)\b/i, base: "https://obs.mezdra.bg/", from: "2023-11-01" },
   HKV34: { name: "Хасково", list: (p) => `https://www.haskovo.bg/bg/mandat-2023-2027${p ? `/page/${p * 18}` : ""}`, item: /href="\/?(bg\/mandat-2023-2027\/reshenie-\d+-ot-[\d-]+g?)"/g, base: "https://www.haskovo.bg/", from: "2023-11-01" },
   // „Страници с файлове“: страниците (по години/заседания) съдържат връзки към PDF/Word с решенията; всеки файл се чете веднъж.
@@ -1264,6 +1266,8 @@ async function filesGeneric(code, S, prev) {
       if (S.toc) { const toc = new Map([...tx.matchAll(/Решение\s*№\s*(\d+)\s*[–-]\s*(\d+)[\s\S]{0,300}?относно\s+([\s\S]{5,400}?)\s*[–-]\s*стр\./g)].map((m) => [`${m[1]}-${m[2]}`, flat(m[3]).replace(/[;,.]$/, "")])); for (const d of ds) if (toc.has(d.number)) d.title = toc.get(d.number); }
       // Номерата започват от 1 на всяко заседание (Върбица): пазим ги като „протокол-номер“.
       if (S.sessionNum) { const pn = (f.t + " " + decodeURIComponent(f.u)).match(/[Пп]ротокол[\s_-]*№?\s*(\d+)/)?.[1]; if (pn) for (const d of ds) if (!String(d.number).includes("-")) d.number = `${pn}-${d.number}`; }
+      // Номерацията започва отначало всяка година (Трявна): „година-номер“.
+      if (S.yearNum) for (const d of ds) if (d.date && !String(d.number).includes("-")) d.number = `${d.date.slice(0, 4)}-${d.number}`;
       if (S.linkDate) { const ld = dateOf(f.t); if (ld) for (const d of ds) d.date = ld; }
       if (S.fileDate) { const m = f.u.match(S.fileDate); if (m) for (const d of ds) d.date = `20${m[3]}-${m[2]}-${m[1]}`; }
       prev.files[f.u] = ds.length;
