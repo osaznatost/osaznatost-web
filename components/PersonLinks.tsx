@@ -2,6 +2,22 @@ import Link from "next/link";
 import { connection } from "next/server";
 import { data } from "@/lib/data";
 import { firmUrl, fmtEur, placeSuppliersAll, supplierStats } from "@/lib/procurement";
+import { findMunicipality } from "@/lib/places";
+import { type TrFirm, trFor, trMany } from "@/lib/tr";
+
+const normMuni = (s?: string | null) => (s ?? "").toUpperCase().replace(/^ОБЩИНА\s+/, "").replace(/\s+/g, " ").trim();
+/** Колко сигурна е връзката „длъжностно лице ↔ фирма“ при съвпадение по три имена: фирмата в същата община ли е. */
+function placeFit(code: string, f: TrFirm | null | undefined): "same" | "other" | null {
+  if (!f?.muni || code === "MP") return null;
+  const m = findMunicipality(code);
+  if (!m) return null;
+  return normMuni(f.muni) === normMuni(m.name) || (code.startsWith("SOF") && /СТОЛИЧНА/.test(normMuni(f.muni)) && /СТОЛИЧНА|СОФИЯ/.test(normMuni(m.name))) ? "same" : "other";
+}
+const FIT_TEXT = { same: "седалище в същата община: вероятно същият човек", other: "седалище в друга община: възможно е съименник" };
+function FitTag({ fit }: { fit: "same" | "other" | null }) {
+  if (!fit) return null;
+  return <span className={`inline-block rounded-full px-2 text-[12px] ml-1 ${fit === "same" ? "bg-ink text-white" : "ring-1 ring-rule text-muted"}`}>{FIT_TEXT[fit]}</span>;
+}
 
 type Role = { role: string; from?: string; to?: string | null; share?: string };
 type Other = Role & { n: string; eik?: string };
@@ -162,7 +178,9 @@ export async function PersonLinks({ code, slug }: { code: string; slug: string }
   const all = await data<Record<string, PersonLinksData>>(`tr-links/${code}.json`);
   const p = all?.[slug];
   if (!p) return <p className="text-[15px] text-muted max-w-3xl">Търговският регистър (с историята на фирмите) за това лице още се проверява. Обхождаме длъжностните лица поред, щадящо за регистъра.</p>;
-  const sup = await suppliersFor(code, p);
+  const [sup, tr] = await Promise.all([suppliersFor(code, p), trMany(p.firms.map((f) => f.eik))]);
+  const fit = (eik: string) => placeFit(code, tr.get(eik.slice(0, 9)));
+  const nSame = p.firms.filter((f) => fit(f.eik) === "same").length, nOther = p.firms.filter((f) => fit(f.eik) === "other").length;
   const where = code === "MP" ? "в страната" : "в общината";
   const bySup = new Map(sup.map((s) => [s.eik.slice(0, 9), s]));
   const paths = buildPaths(p, bySup);
@@ -209,7 +227,7 @@ export async function PersonLinks({ code, slug }: { code: string; slug: string }
               );
             })}
           </ul>
-          <p className="text-sm text-muted">Връзките са по три имена, защото регистърът не показва ЕГН: възможно е съвпадение на имена. Бивше съдружие не е нарушение. Това е повод за въпрос, например дали лицето е декларирало конфликт на интереси, а не доказателство.</p>
+          <p className="text-sm text-muted">Връзките са по три имена, защото регистърът не показва ЕГН: възможно е съвпадение на имена. Когато фирмата е със седалище в същата община, по-вероятно е да е същият човек. Бивше съдружие не е нарушение. Това е повод за въпрос, например дали лицето е декларирало конфликт на интереси, а не доказателство.</p>
         </div>
       )}
 
@@ -217,6 +235,7 @@ export async function PersonLinks({ code, slug }: { code: string; slug: string }
         <p className="font-semibold mb-3">Фирми, в които е вписан човек с тези три имена, във времето ({p.firms.length})</p>
         {p.firms.length === 0 ? <p className="text-muted">Търговският регистър не намира такова име като управител, съдружник или собственик.</p> : (
           <>
+            {code !== "MP" && (nSame + nOther > 0) && <p className="text-sm mb-3">Седалище в същата община: <b>{nSame}</b> {nSame === 1 ? "фирма" : "фирми"} (вероятно същият човек); в друга община: <b>{nOther}</b> (възможно е съименник). За останалите седалището не е проверено.</p>}
             <Timeline firms={p.firms} />
             <p className="text-xs text-muted mt-2"><span className="inline-block w-3 h-2 bg-ink align-middle mr-1" />управител или член на съвет <span className="inline-block w-3 h-2 bg-[#b08436] align-middle ml-3 mr-1" />съдружник или собственик</p>
             <details className="mt-4">
@@ -226,7 +245,7 @@ export async function PersonLinks({ code, slug }: { code: string; slug: string }
                   const s = bySup.get(f.eik);
                   return (
                     <li key={f.eik} className="py-2.5">
-                      <p>{s ? <Link href={firmUrl(s.eik)}>{firmName(f.name)}</Link> : <a href={`https://portal.registryagency.bg/CR/Reports/ActiveConditionTabResult?uic=${f.eik}`} target="_blank" rel="noreferrer">{firmName(f.name)}</a>}<span className="text-sm text-muted"> · ЕИК {f.eik}</span></p>
+                      <p>{s ? <Link href={firmUrl(s.eik)}>{firmName(f.name)}</Link> : <a href={`https://portal.registryagency.bg/CR/Reports/ActiveConditionTabResult?uic=${f.eik}`} target="_blank" rel="noreferrer">{firmName(f.name)}</a>}<span className="text-sm text-muted"> · ЕИК {f.eik}</span><FitTag fit={fit(f.eik)} /></p>
                       <p className="text-sm">Лицето: {f.mine.length ? f.mine.map((m) => [roleText(m), m.share].filter(Boolean).join(", ")).join("; ") : "в орган на управление"}</p>
                       {f.others.length > 0 && <p className="text-sm text-muted">С него във фирмата, някога: {f.others.slice(0, 14).map((o) => `${o.eik ? firmName(o.n) : titleCase(o.n)} (${roleText(o)})`).join(" · ")}{f.others.length > 14 ? ` и още ${f.others.length - 14}` : ""}</p>}
                     </li>
@@ -290,7 +309,7 @@ export const viaText = (r: Rev) => (r.via ? `през ${titleCase(r.via)}${r.in?
 
 /** За страницата на фирмата: длъжностни лица, свързани с нея пряко или през човек, който е бил с тях в друга фирма. */
 export async function FirmOfficials({ eik }: { eik: string }) {
-  const rev = await firmRev(eik);
+  const [rev, own] = await Promise.all([firmRev(eik), trFor(eik)]);
   if (!rev.length) return null;
   const href = (r: Rev) => (r.c === "MP" ? `/parlament/deputat/${r.s.slice(3)}` : `/lica/${r.s}#svarzani`);
   const seen = new Set<string>();
@@ -308,10 +327,11 @@ export async function FirmOfficials({ eik }: { eik: string }) {
           </> : <span className="text-muted text-xs">{(r.mine ?? []).map(roleText).join(", ")} →</span>}
           <Link href={href(r)} className="px-2 py-1 rounded-sm bg-surface ring-1 ring-rule">{r.n}</Link>
           <span className="text-muted text-xs">{r.r.toLowerCase()}</span>
+          {!r.via && <FitTag fit={placeFit(r.c, own)} />}
         </li>
       ))}</ul>
       {rows.length > 20 && <p className="text-sm text-muted">и още {rows.length - 20}</p>}
-      <p className="text-xs text-muted">Връзките са по три имена, без ЕГН: възможни са съвпадения. Това е повод за въпрос, не доказателство.</p>
+      <p className="text-xs text-muted">Връзките са по три имена, без ЕГН: възможни са съвпадения. По-вероятно е да е същият човек, когато фирмата е в общината, където е длъжността му. Това е повод за въпрос, не доказателство.</p>
     </div>
   );
 }
