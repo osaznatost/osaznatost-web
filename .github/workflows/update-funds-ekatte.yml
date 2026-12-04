@@ -1,0 +1,37 @@
+name: Евросредства по населени места
+on:
+  # schedule (Cloudflare):
+    # cf-cron: "41 4 * * 1"   # всеки понеделник
+  workflow_dispatch:
+permissions:
+  contents: write
+  actions: write
+concurrency:
+  group: update-funds-ekatte
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Четене
+        run: node scripts/import-funds-ekatte.mjs && cp -r data/funds/ekatte /tmp/fe
+      - name: Запис
+        run: |
+          git config user.name "osaznatost-bot"; git config user.email "osaznatost-bot@users.noreply.github.com"
+          for i in 1 2 3 4 5; do
+            git fetch -q origin main && git reset -q --hard origin/main
+            rm -rf data/funds/ekatte && mkdir -p data/funds && cp -r /tmp/fe data/funds/ekatte
+            git add -A data/funds/ekatte
+            node scripts/guard-data.mjs || { git reset -q; exit 1; }
+            git diff --cached --quiet && exit 0
+            git commit -qm "Евросредства по населени места: обновяване"
+            git push -q && break
+            sleep 10
+          done
+      - name: Публикуване
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: gh workflow run deploy-cloudflare.yml --ref main

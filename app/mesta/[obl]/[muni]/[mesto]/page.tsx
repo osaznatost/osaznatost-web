@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { PlaceProcurement } from "@/components/PlaceProcurement";
 import { RiskPanel } from "@/components/RiskPanel";
+import { EuFundsPlace } from "@/components/EuFundsPlace";
 import { ContractList } from "@/components/proc";
 import { Anchor, SectionNav } from "@/components/SectionNav";
 import { Page, Title } from "@/components/ui";
@@ -52,7 +53,7 @@ async function Body({ params }: { params: Promise<{ obl: string; muni: string; m
         lead={<>Всичко, което данните казват за {label}: кой управлява, какво решава общинският съвет за мястото, кои проекти и поръчки го засягат. За хората, бюджета и изборите виж <Link href={placeHref.muni(s.code)}>общината</Link>.</>}>
         {label}
       </Title>
-      <SectionNav items={[["riskove", "Рискове"], ["vlast", "Кой управлява"], ["resheniya", `Решения на съвета (${res.length})`], ["proekti", "Проекти"], ["porachki", "Поръчки"]]} />
+      <SectionNav items={[["riskove", "Рискове"], ["vlast", "Кой управлява"], ["resheniya", `Решения на съвета (${res.length})`], ["proekti", "Проекти"], ["evrosredstva", "Евросредства"], ["porachki", "Поръчки"]]} />
       <div id="riskove" className="scroll-mt-32 lg:scroll-mt-20"><Suspense fallback={<p className="text-muted mb-12">Проверка за сигнали…</p>}><RiskPanel codes={[s.code]} f={{ oblast: s.oblast, obshtina: s.code, mesto: s.ekatte }} scope={`${s.name ?? "населеното място"} и община ${s.municipality}`} /></Suspense></div>
 
       <SettlementPopulation code={s.code} ekatte={s.ekatte} label={label} />
@@ -80,6 +81,10 @@ async function Body({ params }: { params: Promise<{ obl: string; muni: string; m
 
       <Anchor id="proekti" title="Проекти за мястото" lead="Договорите на общината и нейните звена, в чийто предмет е посочено това място.">
         <Suspense fallback={<p className="text-muted">Зареждане…</p>}><Projects code={s.code} name={s.name} /></Suspense>
+      </Anchor>
+
+      <Anchor id="evrosredstva" title="Евросредства" lead={`Проекти по европейски програми и Плана за възстановяване с място на изпълнение ${s.name}.`}>
+        <Suspense fallback={<p className="text-muted">Зареждане…</p>}><EuFundsPlace ekatte={s.ekatte} name={s.name ?? ""} /></Suspense>
       </Anchor>
 
       <Anchor id="porachki" title="Поръчки на възложители оттук" lead="Договорите на училищата, градините, кметството и другите възложители със седалище в това населено място.">
