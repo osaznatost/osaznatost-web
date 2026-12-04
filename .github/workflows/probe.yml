@@ -12,6 +12,6 @@ jobs:
           SITE_PASSWORD: ${{ secrets.SITE_PASSWORD }}
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
-          PATHS: "/porachki/otvoreni /porachki/otvoreni?st=closed&cpv=45 /porachki/otvoreni?st=suspended /porachki/analiz /porachki/vazlozhitel/000776089"
-          WORDS: "Отворени (|поръчки за общо|Спряна|Във времето|Най-големите потоци|Сравнение със страната"
+          PATHS: "/porachki/plan /porachki/plan?q=%D0%B1%D0%BE%D1%82%D0%B5%D0%B2%D0%B3%D1%80%D0%B0%D0%B4 /porachki/plan?cpv=33&min=500000 /porachki/plan?eik=000776089"
+          WORDS: "Планирани поръчки|планирани поръчки за общо|Кой планира|Грешка|Application error"
         run: node scripts/live2.mjs
