@@ -6,6 +6,8 @@ on:
     # cf-cron: "52 7 * * *"   # резервно: GitHub понякога пропуска нощните пускания по график
     # cf-cron: "43 16 * * 3-5" # сряда–петък вечер: гласуванията от същия ден
   workflow_dispatch:
+    inputs:
+      full: { description: "Пълен преглед на договорите (риск и анализи) сега", default: "false" }
   push:
     branches: [main]
     paths: [scripts/import-rollcall.mjs, scripts/import-parliament.mjs, scripts/majority.mjs, scripts/import-mps.mjs, scripts/fix-groups.mjs]
@@ -61,7 +63,7 @@ jobs:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
         # Пълен преглед на договорите: само при сутрешното пускане, за да пазим дисковия бюджет на базата.
-        run: if [ "$(date -u +%H)" -lt 6 ] || [ "${{ github.event_name }}" = push ]; then PROC_DUMP=/tmp/osz-proc.json node scripts/build-risk.mjs && node scripts/build-analytics.mjs; else echo "Рискът се смята веднъж на ден"; fi
+        run: if [ "$(date -u +%H)" -lt 6 ] || [ "${{ github.event_name }}" = push ] || [ "${{ inputs.full }}" = true ]; then PROC_DUMP=/tmp/osz-proc.json node scripts/build-risk.mjs && node scripts/build-analytics.mjs; else echo "Рискът се смята веднъж на ден"; fi
       - name: Големи дарители ↔ фирми с поръчки (възможни съвпадения по име)
         run: node scripts/build-donor-firms.mjs || true
       - name: Запис, ако има промяна

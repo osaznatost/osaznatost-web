@@ -11,6 +11,7 @@ import { adfiByUnp } from "@/lib/adfi";
 import { FindingLine } from "@/components/AdfiList";
 import { KzkList } from "@/components/KzkList";
 import { ZdoiExecution } from "@/components/ZdoiExecution";
+import { ValueNotes } from "@/components/ValueNotes";
 
 async function ContractAdfi({ unp }: { unp: string }) {
   const items = await adfiByUnp(unp).catch(() => []);
@@ -127,6 +128,7 @@ async function Content({ params }: { params: Promise<{ id: string }> }) {
           </div>
         ))}
       </section>
+      <ValueNotes id={c.id} cpv={c.cpv} value={value} />
 
       <section className="mb-10">
         <SectionTitle>Сигнали</SectionTitle>

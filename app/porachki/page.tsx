@@ -61,6 +61,10 @@ async function Content({ searchParams }: { searchParams: Promise<SP> }) {
         <p className="font-semibold text-lg">Отворени поръчки →</p>
         <p className="text-[15px] text-muted">Всички процедури, за които още може да се подаде оферта: по място, вид и стойност, с CSV за изтегляне.</p>
       </Link>
+      <Link href="/porachki/analiz" className="block ring-1 ring-rule rounded-sm p-4 mb-8 bg-white no-underline text-ink hover:ring-2">
+        <p className="font-semibold text-lg">Анализ: почистени суми, концентрация, области →</p>
+        <p className="text-[15px] text-muted">Без рамкови споразумения и грешни стойности. Възложители, при които една фирма взема почти всичко. Карта на поръчките с една оферта.</p>
+      </Link>
       <h2 className="display text-[2.8rem] leading-none mb-5">{mu ? `Община ${mu.name}` : ob ? `Област ${ob.name}` : "Цялата страна"}</h2>
       <PlaceProcurement f={f} />
     </>

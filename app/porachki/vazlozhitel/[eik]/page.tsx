@@ -5,6 +5,7 @@ import Link from "next/link";
 import { kzkOfBuyer } from "@/lib/kzk";
 import { KzkList } from "@/components/KzkList";
 import { TenderCancel } from "@/components/TenderCancel";
+import { buyerHhi } from "@/lib/analytics";
 import { PolDot } from "@/components/proc";
 import { AnnexList, ContractList } from "@/components/proc";
 import { Page, SectionTitle, Title } from "@/components/ui";
@@ -101,6 +102,7 @@ async function Content({ params }: { params: Promise<{ eik: string }> }) {
       <section id="koncentraciya" className="mb-10 scroll-mt-32 lg:scroll-mt-20">
         <SectionTitle>Колко е концентрирано</SectionTitle>
         <p className="text-[15px] max-w-3xl">Трите най-големи изпълнители получават <b>{total ? Math.round((top3 / total) * 100) : 0}%</b> от парите. Индексът на концентрация е <b>{conc.toLocaleString("bg-BG")}</b> от 10 000{conc > 2500 ? ": силно концентрирано, няколко фирми вземат почти всичко" : conc > 1500 ? ": умерено концентрирано" : ": парите са разпределени между много фирми"}. Висока концентрация не е доказателство за нарушение, но е знак, че конкуренцията е слаба.</p>
+        <Hhi3y eik={eik} />
       </section>
 
       <section id="povtoreni" className="mb-10 scroll-mt-32 lg:scroll-mt-20">
@@ -189,6 +191,17 @@ async function BuyerKzk({ name }: { name?: string }) {
       <p className="text-[15px] text-muted -mt-3 mb-4 max-w-3xl">{items.length} жалби срещу решения на възложителя; в {bad.length} от тях Комисията за защита на конкуренцията е отменила решението като незаконосъобразно.</p>
       <KzkList items={[...bad, ...items.filter((c) => c.outcome !== "отменено")]} />
     </section>
+  );
+}
+
+async function Hhi3y({ eik }: { eik: string }) {
+  const h = await buyerHhi(eik);
+  if (!h) return null;
+  return (
+    <p className="text-[15px] max-w-3xl mt-2">
+      За последните 3 години ({h.n} договора, {fmtEur(h.total)}, {h.suppliers} изпълнители) индексът е <b>{Math.round(h.hhi * 10000).toLocaleString("bg-BG")}</b>
+      {h.hhi >= 0.25 ? <b className="text-red"> — висока концентрация</b> : ""}. Най-голям дял има <Link href={firmUrl(h.topEik)}>{h.topName}</Link>: <b>{Math.round(h.topShare * 100)}%</b>. Рамковите споразумения и вероятно грешните стойности не са сметнати.
+    </p>
   );
 }
 
