@@ -3,12 +3,9 @@ on: workflow_dispatch
 jobs:
   p:
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
-      - run: sudo apt-get install -y -qq poppler-utils antiword tesseract-ocr-bul p7zip-full >/dev/null
-      - run: node scripts/import-council-sites.mjs
-        env: { ONLY: "GAB12", MINUTES: "6" }
-      - run: for c in LOV33; do [ -f data/council/$c.json ] && node -e "const d=require('./data/council/$c.json');const a=d.decisions;const ds=a.map(x=>x.date).sort();console.log('$c',a.length,Object.keys(d.files||{}).length,ds[0],ds.pop(),JSON.stringify(a.slice(-3).map(x=>[x.number,x.date,x.title.slice(0,90)])))"; done; true
+      - run: node scripts/probe-sites.mjs  "https://obs-gotsedelchev.bg/" "https://obs-ruen.bg/" "https://obs-rakovski.bg/" "https://obs-parvomay.bg/" "https://obs-karnobat.bg/" "https://obs-pavlikeni.bg/" "https://obs-panagyurishte.bg/" "https://obs-stamboliyski.bg/" "https://obs-kozloduy.bg/" "https://obs-dolnichiflik.bg/" "https://obs-radomir.bg/" "https://obs-kotel.bg/" "https://obs-levski.bg/" "https://obs-ihtiman.bg/" "https://obs-novipazar.bg/" "https://obs-tervel.bg/" "https://obs-elhovo.bg/" "https://obs-knezha.bg/" "https://obs-strazhitsa.bg/" "https://obs-galabovo.bg/" "https://obs-hisarya.bg/" "https://obs-kaloyanovo.bg/" "https://obs-tutrakan.bg/"
