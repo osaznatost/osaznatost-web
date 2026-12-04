@@ -36,3 +36,11 @@ export function data<T>(rel: string): Promise<T | null> {
   if (cache.size > MAX) cache.delete(cache.keys().next().value!);
   return p as Promise<T | null>;
 }
+
+/** Като data(), но без да пази файла в паметта на Workers (за еднократно обхождане на много големи файлове). */
+export function dataOnce<T>(rel: string): Promise<T | null> {
+  if (!isWorkers()) return Promise.resolve(readNode<T>(rel));
+  const p = cache.get(rel);
+  if (p) return p as Promise<T | null>;
+  return fetchAsset(rel).catch(() => null) as Promise<T | null>;
+}
