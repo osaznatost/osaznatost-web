@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { ChoroMap } from "@/components/ChoroMap";
+import { MultiLine } from "@/components/Charts";
 import { Page, SectionTitle, Title } from "@/components/ui";
-import { analytics } from "@/lib/analytics";
+import { CPV_DIV, analytics } from "@/lib/analytics";
 import { placeHref } from "@/lib/regions";
 import { buyerUrl, firmUrl, fmtEur } from "@/lib/procurement";
 
@@ -35,6 +36,20 @@ export default async function Analiz() {
         <p className="text-sm text-muted mt-2 max-w-3xl">Вероятно грешна е стойност над 2 млрд. €, над 20 пъти над прогнозата (и над 1 млн. €) или под 1/500 от прогнозата (вероятно единична цена). Договорът остава видим с бележка; само не влиза в сборовете.</p>
       </section>
 
+      {A.years && A.years.length > 0 && (
+        <section id="trend" className="mb-12 scroll-mt-32 lg:scroll-mt-20">
+          <SectionTitle>Във времето</SectionTitle>
+          <p className="text-[15px] max-w-3xl mb-3">Стойност на сключените договори по месеци (последните 3 години), без рамковите и вероятно грешните. Една оферта има при <b>{pc(A.singleValueShare)}</b> от стойността на договорите с известен брой оферти.</p>
+          {A.months && <MultiLine data={A.months.map((m) => ({ series: "Договори, млн. €", x: m.k, value: Math.round(m.value / 1e5) / 10 }))} height={260} zero />}
+          <div className="overflow-x-auto mt-4"><table className="w-full text-[15px] num max-w-3xl">
+            <thead><tr className="text-left border-b border-rule text-sm text-muted"><th className="py-2 pr-3">Година</th><th className={th}>Договори</th><th className={th}>Стойност</th><th className={th}>Една оферта (по стойност)</th></tr></thead>
+            <tbody>{A.years.map((y) => (
+              <tr key={y.k} className="border-b border-rule"><td className="py-1.5 pr-3">{y.k}{y.k === A.updated.slice(0, 4) && <span className="text-muted text-sm"> (до {A.updated.split("-").reverse().slice(0, 2).join(".")})</span>}</td><td className={th}>{y.n.toLocaleString("bg-BG")}</td><td className={th}>{fmtEur(y.value)}</td><td className={th}>{pc(y.singleV)}</td></tr>
+            ))}</tbody>
+          </table></div>
+        </section>
+      )}
+
       <section id="karta" className="mb-12 scroll-mt-32 lg:scroll-mt-20">
         <SectionTitle right={<a href="/porachki/analiz/csv?t=oblasti" className="text-sm">CSV</a>}>По области</SectionTitle>
         <p className="text-[15px] max-w-3xl mb-3">Картата показва какъв дял от договорите на възложителите в общината са с една оферта (общини с поне 20 договора). Средно за страната: {pc(A.national.single)}.</p>
@@ -67,6 +82,19 @@ export default async function Analiz() {
           ))}</tbody>
         </table></div>
       </section>
+
+      {A.flows && A.flows.length > 0 && (
+        <section id="potoci" className="mb-12 scroll-mt-32 lg:scroll-mt-20">
+          <SectionTitle right={<a href="/porachki/analiz/csv?t=potoci" className="text-sm">CSV</a>}>Най-големите потоци</SectionTitle>
+          <p className="text-[15px] max-w-3xl mb-3">Накъде отиват парите: от кой възложител, за какво (сектор по CPV) и към кой изпълнител. Сбор на всички договори между тях от 2020 г.</p>
+          <ul className="divide-y divide-rule border-y border-rule max-w-4xl">{A.flows.slice(0, 50).map((f) => (
+            <li key={`${f.b}|${f.d}|${f.s}`} className="py-2 flex flex-wrap justify-between gap-x-4 gap-y-1 text-[15px]">
+              <span><Link href={buyerUrl(f.b)}>{f.bn}</Link> → <span className="text-muted">{CPV_DIV[f.d] ?? (f.d ? `CPV ${f.d}` : "–")}</span> → {/^\d{9,13}$/.test(f.s) ? <Link href={firmUrl(f.s)}>{f.sn}</Link> : f.sn}</span>
+              <span className="num"><b>{fmtEur(f.v)}</b> <span className="text-muted text-sm">· {f.n} {f.n === 1 ? "договор" : "договора"}</span></span>
+            </li>
+          ))}</ul>
+        </section>
+      )}
 
       <section className="max-w-3xl text-[15px]">
         <SectionTitle>Сравнение със сектора</SectionTitle>

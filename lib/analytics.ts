@@ -10,6 +10,10 @@ export type Analytics = {
   national: PlaceAgg; hhiHigh: HhiRow[]; hhiCounted: number; hhiHighCount: number;
   cpvPct: Record<string, { n: number; p: number[] }>;
   oblasts: (PlaceAgg & { oblast: string })[]; munis: Record<string, PlaceAgg & { name: string; oblast: string }>;
+  singleValueShare?: number | null;
+  years?: { k: string; n: number; value: number; singleV: number | null }[];
+  months?: { k: string; n: number; value: number; singleV: number | null }[];
+  flows?: { b: string; bn: string; d: string; s: string; sn: string; n: number; v: number }[];
 };
 
 export const analytics = () => data<Analytics>("proc/analytics.json");
