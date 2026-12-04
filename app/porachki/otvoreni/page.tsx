@@ -1,0 +1,112 @@
+import Link from "next/link";
+import { Suspense } from "react";
+import { Page, SectionTitle, Title } from "@/components/ui";
+import { buyerUrl, fmtEur } from "@/lib/procurement";
+import { OBL_CODES, type OpenFilter, eopUrl, openTenders, placeName } from "@/lib/openTenders";
+import { GEO } from "@/lib/stats";
+
+export const metadata = { title: "Отворени поръчки" };
+
+const PER = 50;
+type SP = OpenFilter & { s?: string };
+const sel = "rounded-sm ring-1 ring-rule px-2 py-2 text-[15px] bg-white w-full";
+const dt = (s: string) => { const [d, t] = s.split("T"); return `${d.split("-").reverse().join(".")}${t && t !== "23:59" ? ` ${t}` : ""}`; };
+const daysLeft = (s: string) => Math.ceil((new Date(s.slice(0, 10)).getTime() - new Date(new Date().toISOString().slice(0, 10)).getTime()) / 864e5);
+
+async function Content({ searchParams }: { searchParams: Promise<SP> }) {
+  const sp = await searchParams;
+  const r = await openTenders(sp);
+  const page = Math.max(1, Number(sp.s) || 1);
+  const shown = r.rows.slice((page - 1) * PER, page * PER);
+  const qs = (extra: Record<string, string | number>) => { const p = new URLSearchParams(); for (const [k, v] of Object.entries({ ...sp, ...extra })) if (v !== undefined && v !== "" && v !== null) p.set(k, String(v)); return p.toString(); };
+  const sum = r.rows.reduce((s, t) => s + (t.value ?? 0), 0);
+  if (!r.total) return <p className="text-[15px]">Списъкът се изгражда при следващото обновяване на данните.</p>;
+  return (
+    <>
+      <form action="/porachki/otvoreni" className="bg-surface rounded-sm p-4 mb-6 grid grid-cols-2 lg:grid-cols-6 gap-2">
+        <input name="q" defaultValue={sp.q} placeholder="Предмет, възложител, ЕИК или CPV" className="col-span-2 rounded-sm ring-1 ring-rule px-3 py-2 text-[16px]" />
+        <select name="obl" defaultValue={sp.obl ?? ""} className={sel} aria-label="Място">
+          <option value="">Всички места</option>
+          <option value="BG">Цялата страна (без област)</option>
+          {OBL_CODES.sort((a, b) => GEO[a].localeCompare(GEO[b], "bg")).map((c) => <option key={c} value={c}>{GEO[c]}</option>)}
+        </select>
+        <select name="vid" defaultValue={sp.vid ?? ""} className={sel} aria-label="Вид">
+          <option value="">Всички видове</option>
+          {r.kinds.map(([k, n]) => <option key={k} value={k}>{k} ({n})</option>)}
+        </select>
+        <select name="proc" defaultValue={sp.proc ?? ""} className={sel} aria-label="Процедура">
+          <option value="">Всички процедури</option>
+          {r.procs.map(([k, n]) => <option key={k} value={k}>{k} ({n})</option>)}
+        </select>
+        <select name="min" defaultValue={sp.min ?? ""} className={sel} aria-label="Стойност">
+          <option value="">Всяка стойност</option>
+          <option value="70000">над 70 000 €</option>
+          <option value="500000">над 500 000 €</option>
+          <option value="2500000">над 2,5 млн. €</option>
+        </select>
+        <select name="red" defaultValue={sp.red ?? ""} className={sel} aria-label="Подредба">
+          <option value="">Най-скоро изтичащ срок</option>
+          <option value="stoinost">Най-голяма стойност</option>
+          <option value="novi">Най-нови</option>
+        </select>
+        <label className="flex items-center gap-2 text-[15px]"><input type="checkbox" name="es" value="1" defaultChecked={sp.es === "1"} /> Само с пари от ЕС</label>
+        <button className="bg-red text-white px-5 py-2 rounded-sm font-semibold">Покажи</button>
+        <a href={`/porachki/otvoreni/csv?${qs({ s: "" })}`} className="text-center ring-1 ring-rule rounded-sm px-3 py-2 bg-white no-underline">Изтегли CSV</a>
+      </form>
+      <p className="text-[15px] mb-4"><b>{r.rows.length.toLocaleString("bg-BG")}</b> поръчки за общо <b>{fmtEur(sum)}</b> прогнозна стойност{r.rows.length !== r.total && <> (от {r.total.toLocaleString("bg-BG")} отворени)</>}.</p>
+      <ul className="divide-y divide-rule border-y border-rule">
+        {shown.map((t) => {
+          const left = daysLeft(t.deadline), url = eopUrl(t);
+          return (
+            <li key={t.unp} className="py-3">
+              <div className="flex flex-wrap gap-x-3 gap-y-1 items-baseline justify-between">
+                <p className="font-semibold text-[16px] max-w-3xl">{url ? <a href={url} target="_blank" rel="noopener">{t.title ?? t.unp}</a> : t.title ?? t.unp}</p>
+                <p className="num font-semibold">{fmtEur(t.value)}</p>
+              </div>
+              <p className="text-[14px] text-muted">
+                {t.buyerEik ? <Link href={buyerUrl(t.buyerEik)}>{t.buyer}</Link> : t.buyer} · {placeName(t.nuts)} · {t.kind ?? "–"} · {t.proc ?? "–"}
+                {t.cpvD && <> · {t.cpvD}</>}
+              </p>
+              <p className="text-[14px]">
+                Срок за оферти: <b className={left <= 3 ? "text-red" : ""}>{dt(t.deadline)}</b> ({left <= 0 ? "днес" : `${left} дни`}) · УНП {t.unp}
+                {t.lots && <> · {t.lots.length} обособени позиции</>}{t.eu && <> · средства от ЕС</>}{t.fw && <> · рамково споразумение</>}{t.changes > 0 && <> · {t.changes} промени в условията</>}
+              </p>
+              {t.lots && t.lots.length > 1 && (
+                <details className="text-[14px] mt-1"><summary className="cursor-pointer text-muted">Позиции</summary>
+                  <ul className="pl-4 list-disc">{t.lots.map((l) => <li key={l.id}>{l.title ?? l.id} — {fmtEur(l.value)}</li>)}</ul>
+                </details>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+      {r.rows.length > PER && (
+        <nav className="flex gap-3 justify-between mt-4 text-[15px]">
+          {page > 1 ? <Link href={`/porachki/otvoreni?${qs({ s: page - 1 })}`}>← По-предишни</Link> : <span />}
+          <span className="text-muted">Страница {page} от {Math.ceil(r.rows.length / PER)}</span>
+          {page * PER < r.rows.length ? <Link href={`/porachki/otvoreni?${qs({ s: page + 1 })}`}>Следващи →</Link> : <span />}
+        </nav>
+      )}
+      <p className="text-xs text-muted mt-6">Обновено на {r.updated?.split("-").reverse().join(".")} от отворените данни на ЦАИС ЕОП (обявления за последните {r.back} дни). Прекратените процедури са махнати.</p>
+    </>
+  );
+}
+
+export default function Otvoreni({ searchParams }: { searchParams: Promise<SP> }) {
+  return (
+    <Page>
+      <Title back={{ href: "/porachki", label: "Поръчки" }} lead="Поръчки, за които още може да се подаде оферта. Кой какво ще купува, за колко и до кога. С филтри и CSV за изтегляне.">
+        Отворени поръчки
+      </Title>
+      <Suspense fallback={<p className="text-muted">Зареждане…</p>}><Content searchParams={searchParams} /></Suspense>
+      <section className="max-w-3xl text-[15px] mt-8">
+        <SectionTitle>Как да четем списъка</SectionTitle>
+        <ul className="list-disc pl-5 space-y-1">
+          <li><b>Прогнозна стойност</b> е колкото възложителят очаква да плати, без ДДС. Сумите в лева са превърнати в евро по курс 1,95583.</li>
+          <li>„Цялата страна“ значи, че възложителят не е посочил конкретна област.</li>
+          <li>Документацията и подаването на оферти са в ЦАИС ЕОП: заглавието води към поръчката там.</li>
+        </ul>
+      </section>
+    </Page>
+  );
+}

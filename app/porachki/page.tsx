@@ -57,6 +57,10 @@ async function Content({ searchParams }: { searchParams: Promise<SP> }) {
         <p className="font-semibold text-lg">Риск в поръчките за цялата страна →</p>
         <p className="text-[15px] text-muted">Индекс от червени флагове за всеки договор: най-рисковите възложители, фирми, договори и области. <span className="underline">Методология</span>.</p>
       </Link>
+      <Link href="/porachki/otvoreni" className="block ring-1 ring-rule rounded-sm p-4 mb-8 bg-white no-underline text-ink hover:ring-2">
+        <p className="font-semibold text-lg">Отворени поръчки →</p>
+        <p className="text-[15px] text-muted">Всички процедури, за които още може да се подаде оферта: по място, вид и стойност, с CSV за изтегляне.</p>
+      </Link>
       <h2 className="display text-[2.8rem] leading-none mb-5">{mu ? `Община ${mu.name}` : ob ? `Област ${ob.name}` : "Цялата страна"}</h2>
       <PlaceProcurement f={f} />
     </>
