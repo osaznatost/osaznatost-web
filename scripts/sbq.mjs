@@ -1,5 +1,5 @@
 const sel = "id,tender_name,contract_date,contract_value_eur,estimated_value_eur,buyer_eik,buyer_name,supplier_eiks,supplier_names,offers_count,procedure_type,cpv,is_framework,unp";
-for (const q of [`proc_contracts?select=${sel}&offers_count=eq.1&order=contract_date.desc.nullslast&limit=3&offset=0`, `proc_contracts?select=id&order=contract_date.desc.nullslast&limit=3`, `proc_contracts?select=id&offers_count=eq.1&order=contract_value_eur.desc.nullslast&limit=3`]) {
+for (const q of [`proc_contracts?select=${sel}&offers_count=eq.1&contract_date=not.is.null&order=contract_date.desc&limit=3`, `proc_contracts?select=id&tender_name=ilike.*%D0%B0%D1%81%D1%84%D0%B0%D0%BB%D1%82*&cpv=like.45*&contract_date=not.is.null&order=contract_date.desc&limit=3`, `proc_contracts?select=id&offers_count=eq.1&contract_date=gte.2026-01-01&contract_date=lt.2027-01-01&order=contract_value_eur.desc.nullslast&limit=3`, `proc_contracts?select=id&or=(procedure_type.ilike.*%D0%B1%D0%B5%D0%B7*,procedure_type.ilike.*%D0%BF%D1%80%D1%8F%D0%BA%D0%BE*)&contract_date=not.is.null&order=contract_date.desc&limit=3`]) {
   const t0 = Date.now(); const r = await fetch(`${process.env.SUPABASE_URL}/rest/v1/${q}`, { headers: { apikey: process.env.SUPABASE_SECRET_KEY } });
   console.log(r.status, Date.now() - t0, (await r.text()).slice(0, 300));
 }
