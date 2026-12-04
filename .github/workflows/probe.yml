@@ -3,12 +3,9 @@ on: workflow_dispatch
 jobs:
   p:
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
-      - run: sudo apt-get install -y -qq poppler-utils antiword tesseract-ocr-bul p7zip-full >/dev/null
-      - run: node scripts/import-council-sites.mjs
-        env: { ONLY: "VRC27", MINUTES: "6" }
-      - run: for c in LOV33; do [ -f data/council/$c.json ] && node -e "const d=require('./data/council/$c.json');const a=d.decisions;const ds=a.map(x=>x.date).sort();console.log('$c',a.length,Object.keys(d.files||{}).length,ds[0],ds.pop(),JSON.stringify(a.slice(-3).map(x=>[x.number,x.date,x.title.slice(0,90)])))"; done; true
+      - run: node scripts/probe-sites.mjs "https://zlatograd.bg/" "https://galabovo.org/" "https://hisarya.bg/" "https://devin.bg/" "https://tryavna.bg/" "https://bozhurishte.bg/" "https://oryahovo.bg/" "https://saedinenie.bg/" "https://avren.bg/" "https://sopot-municipality.com/" "https://lyubimets.bg/" "https://simeonovgrad.bg/" "https://slivnitsa.bg/" "https://dryanovo.bg/" "https://rudozem.bg/" "https://pravets.bg/" "https://bratsigovo.bg/" "https://krichim.bg/" "https://bansko.bg/" "https://razlog.bg/" "https://gentoshevo.bg/" "https://hitrino.bg/"
