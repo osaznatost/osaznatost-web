@@ -8,4 +8,4 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
-      - run: node scripts/import-open-tenders.mjs && ls -la data/proc/open-tenders.json && node -e 'const j=require("./data/proc/open-tenders.json");const t=j.tenders;console.log(t.length, t.filter(x=>x.lot).length, JSON.stringify(t.slice(0,2)));const c={};for(const x of t)c[x.proc]=(c[x.proc]||0)+1;console.log(c);const n={};for(const x of t)n[(x.nuts||"").slice(0,5)]=(n[(x.nuts||"").slice(0,5)]||0)+1;console.log(n)'
+      - run: node scripts/import-open-tenders.mjs && ls -la data/proc/open-tenders.json && node -e 'const j=require("./data/proc/open-tenders.json");const t=j.tenders;console.log(t.length, t.filter(x=>x.lots).length, t.filter(x=>!x.proc).length, JSON.stringify(t.slice(0,2)));const c={};for(const x of t)c[x.proc]=(c[x.proc]||0)+1;console.log(c);const n={};for(const x of t)n[(x.nuts||"").slice(0,5)]=(n[(x.nuts||"").slice(0,5)]||0)+1;console.log(n)'
