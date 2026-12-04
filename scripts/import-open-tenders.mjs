@@ -60,34 +60,42 @@ for (let i = 0; i < days.length; i += 6) {
 }
 if (failed > BACK / 3) { console.error(`Твърде много неуспешни дни: ${failed}`); process.exit(1); }
 
-const out = [];
+// Обособените позиции идат като отделни записи; събираме ги под общата поръчка.
+const groups = new Map();
 for (const x of by.values()) {
-  const dl = x.submissionDeadline ? String(x.submissionDeadline).slice(0, 10) : null;
-  if (!dl || dl < todayIso) continue;
-  if (yes(x.isCancelled)) continue;
-  const value = num(x.estimatedValue);
-  const cur = clean(x.currency) || "EUR";
+  const g = groups.get(x.uniqueProcurementNumber) ?? { parent: null, lots: [] };
+  if (x.lotIdentifier == null) { if (!g.parent || g.parent.publicationDate < x.publicationDate) g.parent = x; } else g.lots.push(x);
+  groups.set(x.uniqueProcurementNumber, g);
+}
+const eur = (x) => { const v = num(x.estimatedValue); return v == null ? null : (clean(x.currency) || "EUR") === "BGN" ? Math.round((v / 1.95583) * 100) / 100 : v; };
+const open = (x) => { const dl = x.submissionDeadline ? String(x.submissionDeadline).slice(0, 10) : null; return dl && dl >= todayIso && !yes(x.isCancelled); };
+const out = [];
+for (const [unp, g] of groups) {
+  const base = g.parent ?? g.lots[0];
+  const lots = g.lots.filter(open);
+  if (g.lots.length ? !lots.length && !(g.parent && open(g.parent) && !g.lots.length) : !open(base)) continue;
+  if (g.parent && yes(g.parent.isCancelled)) continue;
+  const dls = (lots.length ? lots : [base]).map((x) => String(x.submissionDeadline).slice(0, 16)).sort();
+  const lotSum = lots.reduce((s, x) => s + (eur(x) ?? 0), 0);
   out.push({
-    unp: x.uniqueProcurementNumber,
-    tid: x.tenderId ?? null,
-    lot: x.lotIdentifier ?? null,
-    title: clean(x.subject),
-    lotTitle: clean(x.lotTenderName),
-    proc: clean(x.procedureType),
-    kind: clean(x.typeOfContract),
-    cpv: clean(x.mainCpvCode),
-    cpvD: clean(x.mainCpvDescription),
-    value: value == null ? null : cur === "BGN" ? Math.round((value / 1.95583) * 100) / 100 : value,
-    deadline: String(x.submissionDeadline).slice(0, 16),
-    published: String(x.publicationDate ?? "").slice(0, 10),
-    buyer: clean(x.buyerName),
-    buyerEik: clean(x.buyerRegistryNumber),
-    buyerType: clean(x.buyerType),
-    nuts: clean(x.executionPlaceNuts),
-    eu: yes(x.isEuFunded),
-    fw: yes(x.isFrameworkAgreement),
-    changes: Number(x.changeNoticeCount) || 0,
-    noFunds: yes(x.hasUnsecuredFunding),
+    unp,
+    tid: base.tenderId ?? null,
+    title: clean(base.subject),
+    proc: clean(g.parent?.procedureType) || clean(base.procedureType),
+    kind: clean(base.typeOfContract) || clean(g.lots.find((l) => l.typeOfContract)?.typeOfContract),
+    cpv: clean(base.mainCpvCode),
+    cpvD: clean(base.mainCpvDescription),
+    value: (g.parent && eur(g.parent)) || (lotSum || null),
+    deadline: dls[0],
+    published: String(base.publicationDate ?? "").slice(0, 10),
+    buyer: clean(base.buyerName),
+    buyerEik: clean(base.buyerRegistryNumber),
+    buyerType: clean(base.buyerType),
+    nuts: clean(base.executionPlaceNuts),
+    eu: yes(base.isEuFunded),
+    fw: yes(base.isFrameworkAgreement),
+    changes: Number(base.changeNoticeCount) || 0,
+    lots: lots.length ? lots.map((l) => ({ id: l.lotIdentifier, title: clean(l.lotTenderName), value: eur(l), deadline: String(l.submissionDeadline).slice(0, 16) })) : undefined,
   });
 }
 out.sort((a, b) => a.deadline.localeCompare(b.deadline) || (b.value ?? 0) - (a.value ?? 0));
