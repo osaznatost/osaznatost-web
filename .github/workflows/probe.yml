@@ -3,9 +3,15 @@ on: workflow_dispatch
 jobs:
   p:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
-      - run: node scripts/nay7.mjs
+      - env:
+          SITE_PASSWORD: ${{ secrets.SITE_PASSWORD }}
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+          PATHS: "/mesta/sfo/sfo07/05815 /mesta/sfo/sfo07/73198"
+          WORDS: "Евросредства Проекти по|Бенефициенти|В ИСУН няма|Application error"
+        run: node scripts/live2.mjs
