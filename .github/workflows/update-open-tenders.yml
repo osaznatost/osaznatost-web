@@ -4,7 +4,7 @@ on:
     # cf-cron: "23 6 * * *"   # всеки ден след публикуването на отворените данни (около 08:00 ч.)
   workflow_dispatch:
     inputs:
-      back: { description: "Дни назад", default: "200" }
+      back: { description: "Дни назад", default: "730" }
 permissions:
   contents: write
   actions: write
@@ -14,24 +14,24 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 50
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
       - name: Четене на поръчките
         env:
-          BACK: ${{ inputs.back || '200' }}
+          BACK: ${{ inputs.back || '730' }}
         run: |
           node scripts/import-open-tenders.mjs
-          cp data/proc/open-tenders.json /tmp/ot.json
+          cp data/proc/open-tenders.json /tmp/ot.json && cp data/proc/closed-tenders.json /tmp/ct.json
       - name: Запис
         run: |
           git config user.name "osaznatost-bot"; git config user.email "osaznatost-bot@users.noreply.github.com"
           for i in 1 2 3 4 5; do
             git fetch -q origin main && git reset -q --hard origin/main
-            cp /tmp/ot.json data/proc/open-tenders.json
-            git add data/proc/open-tenders.json
+            cp /tmp/ot.json data/proc/open-tenders.json && cp /tmp/ct.json data/proc/closed-tenders.json
+            git add data/proc/open-tenders.json data/proc/closed-tenders.json
             node scripts/guard-data.mjs || { git reset -q; exit 1; }
             git diff --cached --quiet && exit 0
             git commit -qm "Отворени поръчки: обновяване"
