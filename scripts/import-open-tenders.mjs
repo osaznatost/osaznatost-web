@@ -4,7 +4,8 @@
 //   open      — отворена: срокът за оферти не е изтекъл;
 //   suspended — спряна: има висяща жалба в КЗК;
 //   closed    — затворена: срокът е изтекъл до CLOSED_DAYS дни назад, още няма договор и не е прекратена (оценка);
-//   mixed     — сложна: обособени позиции в различно състояние (част с договор/прекратени, част не).
+//   open включва и процедурите, в които поне една позиция още приема оферти.
+//   mixed     — сложна: позиции в различно състояние (част с договор/прекратени), без отворена позиция.
 // Изход: data/proc/open-tenders.json (отворени и спрени) и data/proc/closed-tenders.json (затворени и сложни).
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 
@@ -117,8 +118,8 @@ for (const [unp, g] of groups) {
   const live = st.filter((s) => s === "open" || s === "closed");
   if (!live.length) continue;                                  // приключено, прекратено или старо
   const finished = st.some((s) => s === "done" || s === "gone") || (c && c.gone > 0);
-  let status = live.every((s) => s === "open") ? "open" : live.every((s) => s === "closed") ? "closed" : "mixed";
-  if (finished) status = "mixed";
+  // Отворена е, щом поне една позиция приема оферти (както в регистъра на ЦАИС ЕОП); сложна — позиции в различно състояние без отворена.
+  let status = live.includes("open") ? "open" : finished ? "mixed" : "closed";
   if (kzkPending.has(unp)) status = "suspended";
   count[status]++;
   const liveUnits = units.filter((_, i) => st[i] === "open" || st[i] === "closed");
