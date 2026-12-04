@@ -74,7 +74,7 @@ async function Content({ searchParams }: { searchParams: Promise<SP> }) {
         <button className="bg-red text-white px-5 py-2 rounded-sm font-semibold">Покажи</button>
         <a href={`/porachki/otvoreni/csv?${qs({ s: "" })}`} className="text-center ring-1 ring-rule rounded-sm px-3 py-2 bg-white no-underline">Изтегли CSV</a>
       </form>
-      <p className="text-[15px] mb-4"><b>{r.rows.length.toLocaleString("bg-BG")}</b> поръчки за общо <b>{fmtEur(sum)}</b> прогнозна стойност{r.rows.length !== r.total && <> (от {r.total.toLocaleString("bg-BG")} отворени)</>}.</p>
+      <p className="text-[15px] mb-4"><b>{r.rows.length.toLocaleString("bg-BG")}</b> поръчки за общо <b>{fmtEur(sum)}</b> прогнозна стойност{r.rows.length !== r.total && <> (от {r.total.toLocaleString("bg-BG")} в тази група)</>}.</p>
       <ul className="divide-y divide-rule border-y border-rule">
         {shown.map((t) => {
           const left = daysLeft(t.deadline), url = eopUrl(t);
