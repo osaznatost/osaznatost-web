@@ -10,6 +10,8 @@ jobs:
         with: { node-version: 22 }
       - env:
           SITE_PASSWORD: ${{ secrets.SITE_PASSWORD }}
-          PATHS: "/porachki/otvoreni?obl=BG413&min=70000 /porachki/otvoreni/csv?obl=BG413 /porachki/analiz /porachki/dogovor/563764%7CLOT-0001%7C155731 /porachki/vazlozhitel/000776089"
-          N: "2500"
-        run: node scripts/live.mjs
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+          PATHS: "/porachki/dogovor/563764%7CLOT-0001%7C155731 /porachki/vazlozhitel/000776089 /porachki/otvoreni?obl=BG413&min=70000"
+          WORDS: "По стойност|Бележка|За последните 3 години|поръчки за общо"
+        run: node scripts/live2.mjs
