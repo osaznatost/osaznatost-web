@@ -3,9 +3,19 @@ on: workflow_dispatch
 jobs:
   p:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
+        with: { ref: main }
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
-      - run: node scripts/import-open-tenders.mjs && ls -la data/proc/open-tenders.json && node -e 'const j=require("./data/proc/open-tenders.json");const t=j.tenders;console.log(t.length, t.filter(x=>x.lots).length, t.filter(x=>!x.proc).length, JSON.stringify(t.slice(0,2)));const c={};for(const x of t)c[x.proc]=(c[x.proc]||0)+1;console.log(c);const n={};for(const x of t)n[(x.nuts||"").slice(0,5)]=(n[(x.nuts||"").slice(0,5)]||0)+1;console.log(n)'
+      - env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+        run: |
+          PROC_DUMP=/tmp/osz-proc.json node scripts/build-risk.mjs
+          node scripts/build-analytics.mjs
+          ls -la data/proc/analytics.json data/proc/buyer-hhi.json; du -sh data/proc/value-flags
+          node -e 'const a=require("./data/proc/analytics.json");console.log(JSON.stringify(a.quality),JSON.stringify(a.national));console.log(JSON.stringify(a.hhiHigh.slice(0,8)));console.log(JSON.stringify(a.oblasts.slice(0,5)));console.log(Object.keys(a.cpvPct).length, JSON.stringify(a.cpvPct["45"]?.p.filter((_,i)=>i%10==9)))'
+          node -e 'const fs=require("fs");let n=0;const ex={};for(const f of fs.readdirSync("data/proc/value-flags")){const j=JSON.parse(fs.readFileSync("data/proc/value-flags/"+f));for(const [k,v] of Object.entries(j)){n++;if(v[0]=="b"&&Object.keys(ex).length<12)ex[k]=v}}console.log(n,JSON.stringify(ex))'
+          node -e 'const {C}=require("/tmp/osz-proc.json");const ids=["563764|LOT-0001|155731"];const fl={};for(const f of require("fs").readdirSync("data/proc/value-flags"))Object.assign(fl,require("./data/proc/value-flags/"+f));const bad=C.filter(c=>fl[c.id]&&fl[c.id][0]=="b").sort((a,b)=>b.contract_value_eur-a.contract_value_eur).slice(0,15);for(const c of bad)console.log(fl[c.id],Math.round(c.contract_value_eur),Math.round(c.estimated_value_eur||0),c.buyer_name,"|",(c.tender_name||"").slice(0,60))'
