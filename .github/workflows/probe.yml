@@ -3,9 +3,12 @@ on: workflow_dispatch
 jobs:
   p:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
-      - run: node scripts/hrefs2.mjs https://zlatograd.bg/obshtinski-savet/resheniya https://tryavna.bg/obshtinski-savet/resheniya-na-obshtinski-savet/ 'https://www.bozhurishte.bg/%d0%be%d0%b1%d1%89%d0%b8%d0%bd%d1%81%d0%ba%d0%b8-%d1%81%d1%8a%d0%b2%d0%b5%d1%82/%d1%80%d0%b5%d1%88%d0%b5%d0%bd%d0%b8%d1%8f-%d0%bd%d0%b0-%d0%be%d0%b1%d1%89%d0%b8%d0%bd%d1%81%d0%ba%d0%b8-%d1%81%d1%8a%d0%b2%d0%b5%d1%82/' https://avren.bg/section-800-content.html https://avren.bg/section-799-content.html https://lyubimets.bg/index.php/2015-03-01-21-25-41/2015-03-03-11-24-23 'https://www.slivnitsa.bg/bg/общинска-администрация/общински/решения' https://www.dryanovo.bg/bg/category/32/resheniya https://rudozem.bg/subsection-42-resheniya.html 'https://www.krichim.bg/общински-съвет/нормативна-база/решения' 'https://hitrino.bg/%d0%be%d0%b1%d1%89%d0%b8%d0%bd%d1%81%d0%ba%d0%b8-%d1%81%d1%8a%d0%b2%d0%b5%d1%82/%d1%80%d0%b5%d1%88%d0%b5%d0%bd%d0%b8%d1%8f/' | cut -c1-200
+      - run: sudo apt-get install -y -qq poppler-utils antiword tesseract-ocr-bul p7zip-full >/dev/null
+      - run: node scripts/import-council-sites.mjs
+        env: { ONLY: "SFO45,SHU11,HKV17,SML27,VAR01", MINUTES: "20", CODE_MINUTES: "4" }
+      - run: for c in LOV33; do [ -f data/council/$c.json ] && node -e "const d=require('./data/council/$c.json');const a=d.decisions;const ds=a.map(x=>x.date).sort();console.log('$c',a.length,Object.keys(d.files||{}).length,ds[0],ds.pop(),JSON.stringify(a.slice(-3).map(x=>[x.number,x.date,x.title.slice(0,90)])))"; done; true
