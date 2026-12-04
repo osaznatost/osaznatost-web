@@ -1,0 +1,11 @@
+const UA = "osaznatost-bot/1.0 (+https://osaznatost.pavlin140.workers.dev)";
+const get = async (u) => { for (let i = 0; i < 4; i++) { try { const r = await fetch(u, { headers: { "user-agent": UA, accept: "application/json, text/plain, */*" }, signal: AbortSignal.timeout(40000) }); return [r.status, await r.text()]; } catch (e) { if (i === 3) return [0, e.message]; await new Promise((r) => setTimeout(r, 3000)); } } };
+const [s0, et] = await get("https://app.eop.bg/assets/environments/environment-transform.js");
+console.log("ENV", s0, et.slice(0, 2500));
+const [, js] = await get("https://app.eop.bg/main.40a2d5552ea2256c.js");
+const paths = new Set();
+for (const m of js.matchAll(/apiBaseUrl\}?[`"'+ ]*[`"']?\/?([A-Za-z0-9_\-\/{}$.]+)/g)) paths.add(m[1]);
+for (const m of js.matchAll(/["'`]\/?((?:[A-Za-z]+\/){0,3}(?:[Pp]ublic|[Aa]nnual|[Pp]lan|[Tt]ender|[Cc]atalog|[Pp]ublish)[A-Za-z0-9_\-\/]*)["'`]/g)) paths.add(m[1]);
+console.log([...paths].filter((p) => p.length > 3).slice(0, 400).join("\n"));
+const idx = [...js.matchAll(/AnnualProcurementPlan|annual-procurement|annualProcurement/g)].slice(0, 30);
+for (const m of idx) console.log("AP:", js.slice(m.index - 150, m.index + 200).replace(/\s+/g, " "));
