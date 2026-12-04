@@ -5,7 +5,7 @@ import Link from "next/link";
 import { kzkOfBuyer } from "@/lib/kzk";
 import { KzkList } from "@/components/KzkList";
 import { TenderCancel } from "@/components/TenderCancel";
-import { buyerHhi } from "@/lib/analytics";
+import { analytics, buyerHhi } from "@/lib/analytics";
 import { PolDot } from "@/components/proc";
 import { AnnexList, ContractList } from "@/components/proc";
 import { Page, SectionTitle, Title } from "@/components/ui";
@@ -22,7 +22,7 @@ export const metadata = { title: "Възложител" };
 async function Content({ params }: { params: Promise<{ eik: string }> }) {
   const { eik } = await params;
   if (!/^\d{9,13}$/.test(eik)) notFound();
-  const [contracts, annexes, place] = await Promise.all([buyerContracts(eik, 500), buyerAnnexes(eik), buyerPlace(eik)]);
+  const [contracts, annexes, place, AN] = await Promise.all([buyerContracts(eik, 500), buyerAnnexes(eik), buyerPlace(eik), analytics()]);
   if (!contracts.length && !annexes.length) notFound();
   const name = contracts[0]?.buyer_name ?? annexes[0]?.buyer_name;
   const total = contracts.reduce((s, c) => s + (c.contract_value_eur ?? 0), 0);
@@ -63,6 +63,14 @@ async function Content({ params }: { params: Promise<{ eik: string }> }) {
           <div key={l} className="bg-surface rounded-sm p-4"><p className="text-sm text-muted">{l}</p><p className="display num text-[1.75rem] sm:text-[2.4rem] leading-none mt-1 break-words">{v}</p></div>
         ))}
       </section>
+      {AN && contracts.length >= 10 && (() => {
+        const withOffers = contracts.filter((c) => c.offers_count != null).length;
+        const sr = withOffers ? single / withOffers : 0;
+        const dr = contracts.filter((c) => /договаряне без|пряко договаряне|без предварително обявление|без публикуване/i.test(c.procedure_type ?? "")).length / contracts.length;
+        const ns = AN.national.single ?? 0, nd = AN.national.direct ?? 0;
+        const cmp = (x: number, n: number) => (x > n * 1.25 ? <b className="text-red">над средното</b> : x < n * 0.8 ? "под средното" : "около средното");
+        return <p className="text-[15px] -mt-6 mb-10 max-w-3xl">Сравнение със страната: с една оферта са <b>{Math.round(sr * 100)}%</b> от договорите ({cmp(sr, ns)}, средно {Math.round(ns * 100)}%); без открит конкурс са <b>{Math.round(dr * 100)}%</b> ({cmp(dr, nd)}, средно {Math.round(nd * 100)}%).</p>;
+      })()}
       <section id="komu" className="mb-10 scroll-mt-32 lg:scroll-mt-20">
         <SectionTitle>На кого плаща най-много</SectionTitle>
         <ul className="divide-y divide-rule border-y border-rule text-[15px]">

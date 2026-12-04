@@ -58,8 +58,8 @@ async function Content({ searchParams }: { searchParams: Promise<SP> }) {
         <p className="text-[15px] text-muted">Индекс от червени флагове за всеки договор: най-рисковите възложители, фирми, договори и области. <span className="underline">Методология</span>.</p>
       </Link>
       <Link href="/porachki/otvoreni" className="block ring-1 ring-rule rounded-sm p-4 mb-8 bg-white no-underline text-ink hover:ring-2">
-        <p className="font-semibold text-lg">Отворени поръчки →</p>
-        <p className="text-[15px] text-muted">Всички процедури, за които още може да се подаде оферта: по място, вид и стойност, с CSV за изтегляне.</p>
+        <p className="font-semibold text-lg">Текущи поръчки →</p>
+        <p className="text-[15px] text-muted">Отворени, спрени с жалба, в оценка и сложни процедури: по място, сектор, вид и стойност, с CSV за изтегляне.</p>
       </Link>
       <Link href="/porachki/analiz" className="block ring-1 ring-rule rounded-sm p-4 mb-8 bg-white no-underline text-ink hover:ring-2">
         <p className="font-semibold text-lg">Анализ: почистени суми, концентрация, области →</p>
