@@ -3,15 +3,9 @@ on: workflow_dispatch
 jobs:
   p:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
-      - env:
-          SITE_PASSWORD: ${{ secrets.SITE_PASSWORD }}
-          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
-          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
-          PATHS: "/porachki/dogovori?edna=1 /porachki/dogovori?q=%D0%B0%D1%81%D1%84%D0%B0%D0%BB%D1%82&cpv=45"
-          WORDS: "CSV (до 2 000)"
-        run: node scripts/live2.mjs
+      - run: node scripts/nay.mjs
