@@ -103,6 +103,8 @@ const SITES = {
   SML27: { name: "Рудозем", pages: () => ["https://rudozem.bg/subsection-100-mandat_2023_2027.html"], whole: true, fileRe: /(?!)/, rawFileRe: /inc\/service\/service-download-file\.php\?fid=\d+/g, base: "https://rudozem.bg/", from: "2023-11-01" },
   // Трявна: всяко решение е отделен Word файл („resh-2026-128.docx“); номерата започват отначало всяка година.
   GAB35: { name: "Трявна", pages: () => ["https://tryavna.bg/obshtinski-savet/resheniya-na-obshtinski-savet/"], whole: true, fileRe: /\/resh-20(?:2[3-9])-\d+(?:-Kopie)?\.docx?\b/i, yearNum: true, base: "https://tryavna.bg/", from: "2023-11-01" },
+  // Дряново: сайтът на съвета, „Решения №№720-734 от Протокол №51/30.11.2026г“ — по един PDF на заседание.
+  GAB12: { name: "Дряново", pages: () => ["http://www.obs-dryanovo.com/decision.php", ...[2, 3, 4, 5, 6, 7, 8].map((p) => `http://www.obs-dryanovo.com/decision.php?page=${p}`)], whole: true, fileRe: /Resh\.?_?ObS-Dryanovo_Prot/i, base: "http://www.obs-dryanovo.com/", from: "2023-11-01" },
   VRC27: { name: "Мездра", pages: () => ["https://obs.mezdra.bg/?page_id=18"], sub: /href="(https:\/\/obs\.mezdra\.bg\/\?p=\d+)"[^>]*>\s*Протокол/g, whole: true, fileRe: /\.(pdf|docx?|odt)\b/i, base: "https://obs.mezdra.bg/", from: "2023-11-01" },
   HKV34: { name: "Хасково", list: (p) => `https://www.haskovo.bg/bg/mandat-2023-2027${p ? `/page/${p * 18}` : ""}`, item: /href="\/?(bg\/mandat-2023-2027\/reshenie-\d+-ot-[\d-]+g?)"/g, base: "https://www.haskovo.bg/", from: "2023-11-01" },
   // „Страници с файлове“: страниците (по години/заседания) съдържат връзки към PDF/Word с решенията; всеки файл се чете веднъж.
