@@ -113,6 +113,17 @@ const flows = [...fl].sort((a, b) => b[1].v - a[1].v).slice(0, 150).map(([k, r])
 const oblasts = [...ob].map(([k, r]) => ({ oblast: k, ...out(r) })).sort((a, b) => b.value - a.value);
 const munis = Object.fromEntries([...mu].map(([k, r]) => [k, { name: r.name, oblast: r.oblast, ...out(r) }]));
 
+// ---------- 7. Класации на възложители и изпълнители (чисти стойности) ----------
+const rb = new Map(), rs = new Map();
+for (const c of C) {
+  const v = clean(c);
+  if (c.buyer_eik) { const r = rb.get(c.buyer_eik) ?? { name: c.buyer_name, n: 0, v: 0, s: 0, k: 0, sup: new Set(), last: "" }; r.n++; r.v += v; if (c.offers_count != null) { r.k++; if (c.offers_count === 1) r.s++; } (c.supplier_eiks ?? []).forEach((e) => r.sup.add(e)); if ((c.contract_date ?? "") > r.last) r.last = c.contract_date; rb.set(c.buyer_eik, r); }
+  const ks = c.supplier_eiks ?? [];
+  ks.forEach((e, i) => { if (!e) return; const r = rs.get(e) ?? { name: c.supplier_names?.[i] ?? e, n: 0, v: 0, s: 0, k: 0, sup: new Set(), last: "" }; r.n++; r.v += v / ks.length; if (c.offers_count != null) { r.k++; if (c.offers_count === 1) r.s++; } if (c.buyer_eik) r.sup.add(c.buyer_eik); if ((c.contract_date ?? "") > r.last) r.last = c.contract_date; rs.set(e, r); });
+}
+const rank = (m, geo) => [...m].sort((a, b) => b[1].v - a[1].v).slice(0, 3000).map(([eik, r]) => { const g = geo ? buyers.get(eik) : null; return [eik, r.name, r.n, Math.round(r.v), r.k ? Math.round((r.s / r.k) * 1000) / 1000 : null, r.sup.size, r.last, g?.municipality ?? null, g?.oblast ?? null]; });
+writeFileSync("data/proc/rankings.json", JSON.stringify({ updated: today, buyersTotal: rb.size, suppliersTotal: rs.size, buyers: rank(rb, true), suppliers: rank(rs, false) }));
+
 writeFileSync("data/proc/analytics.json", JSON.stringify({
   updated: today, from3, contracts: C.length,
   quality: { framework: { n: q.f[0], value: Math.round(q.f[1]) }, bad: { n: q.b[0], value: Math.round(q.b[1]) }, dup: { n: q.d[0], value: Math.round(q.d[1]) } },

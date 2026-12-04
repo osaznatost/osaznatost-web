@@ -57,6 +57,10 @@ async function Content({ searchParams }: { searchParams: Promise<SP> }) {
         <p className="font-semibold text-lg">Риск в поръчките за цялата страна →</p>
         <p className="text-[15px] text-muted">Индекс от червени флагове за всеки договор: най-рисковите възложители, фирми, договори и области. <span className="underline">Методология</span>.</p>
       </Link>
+      <div className="grid sm:grid-cols-2 gap-3 mb-8">
+        <Link href="/porachki/dogovori?edna=1" className="block ring-1 ring-rule rounded-sm p-4 bg-white no-underline text-ink hover:ring-2"><p className="font-semibold text-lg">Всички договори →</p><p className="text-[15px] text-muted">С филтри: една оферта, без конкурс, година, сектор, стойност. CSV.</p></Link>
+        <Link href="/porachki/klasacii" className="block ring-1 ring-rule rounded-sm p-4 bg-white no-underline text-ink hover:ring-2"><p className="font-semibold text-lg">Класации →</p><p className="text-[15px] text-muted">Кой възлага най-много и кой печели най-много. CSV.</p></Link>
+      </div>
       <Link href="/porachki/plan" className="block ring-1 ring-rule rounded-sm p-4 mb-8 bg-white no-underline text-ink hover:ring-2">
         <p className="font-semibold text-lg">План за поръчките 2027 →</p>
         <p className="text-[15px] text-muted">Какво институциите смятат да поръчат догодина: кой, какво, за колко и кога. С филтри и CSV.</p>
