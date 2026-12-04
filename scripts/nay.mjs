@@ -1,0 +1,3 @@
+const ls = async (p) => { const r = await fetch(`https://api.github.com/repos/atanasster/electionsbg/contents/${p}`, { headers: { "user-agent": "osaznatost-bot" } }); const j = await r.json(); return Array.isArray(j) ? j.map((x) => `${x.type[0]} ${x.name} ${x.size}`) : j.message; };
+for (const p of ["data/funds", "data/funds/projects", "data/funds/derived"]) console.log("##", p, "\n", (await ls(p)).slice?.(0, 80).join("\n") ?? "");
+const r = await fetch("https://raw.githubusercontent.com/atanasster/electionsbg/main/data/funds/projects/muni-map.json"); const j = await r.json(); console.log(Object.keys(j), JSON.stringify(j.munis?.[0]).slice(0, 600));
