@@ -65,7 +65,6 @@ const SITES = {
   PDV26: { name: "Родопи", pages: () => ["https://rodopi.bg/obshtinski-savet/resheniya/"], sub: /href="(https:\/\/rodopi\.bg\/obshtinski-savet\/resheniya\/resheniya-na-obshtinski-savet-rodopi-202[3-9]g\/)"/g, whole: true, fileRe: /\.(pdf|docx?)\b/i, base: "https://rodopi.bg/", from: "2023-11-01" },
   TGV22: { name: "Омуртаг", pages: () => ["https://omurtag.bg/?page_id=756"], sub: /href="(https:\/\/omurtag\.bg\/\?page_id=\d+)"[^>]*>\s*Протокол №/g, whole: true, fileRe: /\.(pdf|docx?)\b/i, base: "https://omurtag.bg/", from: "2023-11-01" },
   KRZ14: { name: "Кирково", pages: () => ["https://www.kirkovo.bg/?pid=5,2004"], whole: true, fileRe: /re6eniq_obs/i, base: "https://www.kirkovo.bg/", from: "2023-11-01" },
-  PAZ08: { name: "Велинград", wp: "https://m.velingrad.bg", wpCat: /^Протоколи$/, from: "2023-11-01" },
   SML16: { name: "Мадан", pages: () => ["https://obs.madan.bg/documenti/resh/resheniya-2023-2027.html"], whole: true, fileRe: /\.(odt|docx?|pdf)\b/i, base: "https://obs.madan.bg/", from: "2023-11-01" },
   BGS06: { name: "Средец", pages: () => ["https://obs.sredets.bg/resheniia/resheniia-2023-2027/"], whole: true, fileRe: /\.(pdf|docx?|odt)\b/i, base: "https://obs.sredets.bg/", from: "2023-11-01" },
   // Севлиево: по една страница на заседание с отделен PDF за всяко решение („R-195“).
@@ -1179,11 +1178,12 @@ async function wpGeneric(code, S, prev) {
 function splitDecisions(text, url, fallbackDate) {
   const t = text.replace(/\f/g, "\n");
   const head = dateOf(t.slice(0, 800).match(/проведено\s+на\s+([^\n/]{6,40})/i)?.[1] ?? "") ?? dateOf((t.match(/П\s*Р\s*О\s*Т\s*О\s*К\s*О\s*Л[\s\S]{0,200}/i) ?? [""])[0]) ?? fallbackDate;
-  const parts = t.split(/(?=Р\s*Е\s*Ш\s*Е\s*Н\s*И\s*Е\s*:?\s*(?:№|N)?\s*\d)|(?=Решение\s+по\s+т\.\s*\d)/);
+  // „Решение № 425“ сам на ред (Мездра) също е начало на решение.
+  const parts = t.split(/(?=Р\s*Е\s*Ш\s*Е\s*Н\s*И\s*Е\s*:?\s*(?:№|N)?\s*\d)|(?=Решение\s+по\s+т\.\s*\d)|(?<=\n)(?=[ \t]*Решение\s*№\s*\d+[ \t]*\n)/);
   const out = [], seen = new Set();
   for (let i = 0; i < parts.length; i++) {
     const ch = parts[i];
-    if (!/^(Р\s*Е\s*Ш\s*Е\s*Н\s*И\s*Е|Решение\s+по\s+т\.)/.test(ch)) continue;
+    if (!/^(Р\s*Е\s*Ш\s*Е\s*Н\s*И\s*Е|Решение\s+по\s+т\.|[ \t]*Решение\s*№\s*\d+[ \t]*\n)/.test(ch)) continue;
     // Заглавието често е точката от дневния ред точно преди решението („ПО ПЪРВА ТОЧКА ОТ ДНЕВНИЯ РЕД / …“).
     const ag = i > 0 ? [...parts[i - 1].matchAll(/ТОЧКА\s+ОТ\s+ДНЕВНИЯ\s+РЕД\s*:?\s*\n([\s\S]{5,700}?)\n\s*\n/g)].pop()?.[1] : null;
     const d = parseGeneric(ch, { number: null, date: head, url, title: ag, pre: i > 0 ? parts[i - 1].slice(-700) : "" });
