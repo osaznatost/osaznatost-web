@@ -46,17 +46,26 @@
  "update-declarations.yml": [
   "37 2 * * *"
  ],
+ "update-dfz.yml": [
+  "23 1,7,13,19 * * *"
+ ],
  "update-dm.yml": [
   "37 3 * * 1"
  ],
  "update-firm-signals.yml": [
   "23 * * * *"
  ],
+ "update-grao.yml": [
+  "17 5 20 1,2,3 *"
+ ],
  "update-macro.yml": [
   "37 9 * * *"
  ],
  "update-ministries.yml": [
   "23 4 * * 1"
+ ],
+ "update-open-tenders.yml": [
+  "23 6 * * *"
  ],
  "update-prices.yml": [
   "23 3 * * *"
@@ -79,6 +88,9 @@
  "update-steno.yml": [
   "47 3 * * *"
  ],
+ "update-tender-cancel.yml": [
+  "47 * * * *"
+ ],
  "update-tender-signals.yml": [
   "37 1 * * *"
  ],
@@ -95,7 +107,7 @@
   "17 7 * * 6"
  ],
  "watchdog.yml": [
-  "53 */3 * * *"
+  "53 * * * *"
  ],
  "weekly-claims.yml": [
   "17 6 * * 1"
