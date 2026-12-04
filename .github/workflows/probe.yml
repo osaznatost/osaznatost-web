@@ -8,4 +8,4 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
-      - run: Q=протокол node scripts/wpcat.mjs https://www.pavelbanya.bg https://www.hisarya.bg https://www.levski.bg https://www.kotel.bg https://www.radomir.bg https://www.ruen.bg | cut -c1-300; Q=съвет node scripts/wpcat.mjs https://www.pavelbanya.bg https://www.hisarya.bg https://www.levski.bg https://www.kotel.bg https://www.radomir.bg https://www.ruen.bg | cut -c1-300; Q=Решения node scripts/wpcat.mjs https://www.pavelbanya.bg https://www.hisarya.bg https://www.levski.bg https://www.kotel.bg https://www.radomir.bg https://www.ruen.bg | cut -c1-300
+      - run: node scripts/eopls.mjs
