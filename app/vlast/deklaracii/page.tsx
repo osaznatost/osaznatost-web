@@ -85,6 +85,7 @@ export default async function Deklaracii() {
           </Anchor>
 
           <Anchor id="vsichki" title={`Всички връзки (${L.length})`} lead="Подредени по общата стойност на договорите на фирмата.">
+            <p className="text-[15px] mb-3"><a href="/vlast/deklaracii/csv">Изтегли всички връзки като CSV</a></p>
             <ul className="max-w-4xl">{L.slice(0, 100).map((l) => <Row key={`${l.name}|${l.eik}`} l={l} />)}</ul>
             {L.length > 100 && (
               <details className="mt-3 max-w-4xl"><summary className="cursor-pointer font-semibold text-green py-2">Още {L.length - 100}</summary>

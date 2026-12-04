@@ -99,7 +99,7 @@ export default function Risk() {
           ))}</ul>
         </section>
       )}
-      <section className="mb-12"><SectionTitle>Най-рисковите договори над 50 000 €</SectionTitle>
+      <section className="mb-12"><SectionTitle right={<a href="/porachki/risk/csv" className="text-sm">CSV</a>}>Най-рисковите договори над 50 000 €</SectionTitle>
         <ul className="divide-y divide-rule border-y border-rule text-[15px]">{R.top.slice(0, 100).map((t) => (
           <li key={t.id} className="py-2 grid sm:grid-cols-[3.5rem_1fr_auto] gap-x-3">
             <span className="text-xs font-semibold px-2 py-1 rounded-full bg-red text-white text-center h-fit">{t.score}</span>
