@@ -4,6 +4,7 @@ import { Page, SectionTitle, Title } from "@/components/ui";
 import { CPV_DIV } from "@/lib/analytics";
 import { KIND_NAME, PLAN_YEAR, type PlanFilter, SRC_NAME, planMeta, planSearch } from "@/lib/plan";
 import { buyerUrl, fmtEur } from "@/lib/procurement";
+import { PlanReality } from "@/components/PlanReality";
 
 export const metadata = { title: `План за поръчките ${PLAN_YEAR}` };
 
@@ -102,6 +103,7 @@ async function Content({ searchParams }: { searchParams: Promise<SP> }) {
           </ul>
         </section>
       )}
+      {!filtered && <PlanReality />}
       <p className="text-xs text-muted mt-6">Източник: ЦАИС ЕОП, „Индикативен план-график за възлагане“ ({meta.files.reduce((a, f) => a + f.rows, 0).toLocaleString("bg-BG")} реда в експорта; изтеглено на {dt(meta.updated)}). Показана е последната версия на плана на всеки възложител.</p>
     </>
   );

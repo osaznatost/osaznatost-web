@@ -24,14 +24,15 @@ jobs:
           BACK: ${{ inputs.back || '730' }}
         run: |
           node scripts/import-open-tenders.mjs
-          cp data/proc/open-tenders.json /tmp/ot.json && cp data/proc/closed-tenders.json /tmp/ct.json
+          node scripts/build-plan-match.mjs
+          cp data/proc/open-tenders.json /tmp/ot.json && cp data/proc/closed-tenders.json /tmp/ct.json && cp data/proc/recent-procs.json /tmp/rp.json && cp data/proc/plan-match.json /tmp/pm.json
       - name: Запис
         run: |
           git config user.name "osaznatost-bot"; git config user.email "osaznatost-bot@users.noreply.github.com"
           for i in 1 2 3 4 5; do
             git fetch -q origin main && git reset -q --hard origin/main
-            cp /tmp/ot.json data/proc/open-tenders.json && cp /tmp/ct.json data/proc/closed-tenders.json
-            git add data/proc/open-tenders.json data/proc/closed-tenders.json
+            cp /tmp/ot.json data/proc/open-tenders.json && cp /tmp/ct.json data/proc/closed-tenders.json && cp /tmp/rp.json data/proc/recent-procs.json && cp /tmp/pm.json data/proc/plan-match.json
+            git add data/proc/open-tenders.json data/proc/closed-tenders.json data/proc/recent-procs.json data/proc/plan-match.json
             node scripts/guard-data.mjs || { git reset -q; exit 1; }
             git diff --cached --quiet && exit 0
             git commit -qm "Отворени поръчки: обновяване"

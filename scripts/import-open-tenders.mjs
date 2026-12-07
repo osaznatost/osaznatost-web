@@ -147,6 +147,17 @@ for (const [unp, g] of groups) {
 const byDeadline = (a, b) => (a.deadline ?? "").localeCompare(b.deadline ?? "") || (b.value ?? 0) - (a.value ?? 0);
 open.sort(byDeadline); closed.sort((a, b) => (b.deadline ?? "").localeCompare(a.deadline ?? ""));
 mkdirSync("data/proc", { recursive: true });
+// Всички процедури, обявени от 01.11.2026 (за сравнението „план ↔ реалност“, scripts/build-plan-match.mjs).
+const RECENT = process.env.RECENT_FROM || "2026-11-01";
+const recent = [];
+for (const [unp, g] of groups) {
+  const base = g.parent ?? g.lots[0];
+  const pub = String(base.publicationDate ?? "").slice(0, 10);
+  if (pub < RECENT) continue;
+  const v = g.lots.length ? g.lots.reduce((a, x) => a + (eur(x) ?? 0), 0) || eur(base) : eur(base);
+  recent.push([unp, base.tenderId ?? null, clean(base.buyerRegistryNumber), clean(base.buyerName), clean(base.subject), clean(base.mainCpvCode), v == null ? null : Math.round(v), pub, clean(g.parent?.procedureType) || clean(base.procedureType), clean(base.typeOfContract)]);
+}
+writeFileSync("data/proc/recent-procs.json", JSON.stringify({ from: RECENT, updated: todayIso, rows: recent }));
 const meta = { updated: todayIso, back: BACK, closedDays: CLOSED_DAYS, files, count };
 writeFileSync("data/proc/open-tenders.json", JSON.stringify({ ...meta, tenders: open }));
 writeFileSync("data/proc/closed-tenders.json", JSON.stringify({ ...meta, tenders: closed }));
