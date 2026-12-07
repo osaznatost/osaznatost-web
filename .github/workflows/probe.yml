@@ -12,6 +12,6 @@ jobs:
           SITE_PASSWORD: ${{ secrets.SITE_PASSWORD }}
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
-          PATHS: "/lica/nikolai-nikolaev-velkov-1a9403 /lica/elitsa-petrova-nikolova-1f22ad"
-          WORDS: "Седалище в същата община:|седалище в същата община: вероятно|седалище в друга община|Application error"
-        run: node scripts/live2.mjs
+          PATHS: "/porachki/klasacii /porachki/klasacii?t=firmi&red=edna /porachki/dogovori?edna=1 /porachki/dogovori?edna=1&red=stoinost&god=2026 /porachki/dogovori?q=%D0%B0%D1%81%D1%84%D0%B0%D0%BB%D1%82&cpv=45"
+          WORDS: "Последен|една оферта ·|Няма договори|Application error"
+        run: node scripts/toplo.mjs
