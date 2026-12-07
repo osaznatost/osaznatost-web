@@ -3,14 +3,12 @@ on: workflow_dispatch
 jobs:
   p:
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
-        with: { ref: main }
-      - uses: actions/checkout@v4
-        with: { path: p }
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
-      - env:
-          CODES: "BLG01,BLG02,BLG11,BLG13,BLG28,BLG37,BLG44,BLG49,BLG52,BGS09,BGS12,BGS27,BGS18,BGS23,VAR01,VAR02,VAR05,VAR08,VAR13,VTR06,VTR13,VTR14,VTR20,VTR22,VTR26,VTR31,VTR32,VID01,VID03,VID15,VID22,VID25,VID30,VID33,VID37,VRC05,VRC08,VRC20,VRC21,VRC28,VRC31,VRC32,VRC35,GAB05,DOB12,DOB15,DOB20,DOB27,DOB29,KRZ35,KNL04,KNL05,KNL27,KNL31,KNL38,KNL41,KNL50,LOV02,LOV17,LOV36,LOV38,MON04,MON07,MON11,MON12,MON14,MON24,MON26,MON36,MON38,PAZ03,PAZ04,PAZ06,PAZ08,PAZ14,PAZ20,PAZ21,PAZ24,PAZ32,PER08,PER19,PER22,PER36,PER51,PVN08,PVN10,PVN11,PVN23,PVN39,PVN16,PVN21,PVN27,PVN37,PDV07,PDV12,PDV13,PDV39,PDV42,PDV15,PDV17,PDV40,PDV23,PDV25,PDV43,PDV41,PDV33,PDV37,RAZ11,RAZ14,RAZ16,RAZ17,RAZ29,RAZ36,RSE03,RSE04,RSE05,RSE08,RSE13,RSE33,RSE37,SLS01,SLS07,SLS15,SLS32,SLS34,SLV11,SML02,SML05,SML09,SML10,SML11,SML18,SML38,SFO54,SFO06,SFO09,SFO10,SFO59,SFO16,SFO47,SFO20,SFO24,SFO56,SFO55,SFO34,SFO57,SFO58,SZR04,SZR37,SZR07,SZR38,SZR23,SZR24,SZR36,TGV02,TGV23,TGV35,HKV18,HKV19,HKV29,HKV30,SHU07,SHU18,SHU19,SHU21,SHU22,SHU25,JAM03,JAM07,JAM22"
-        run: node p/scripts/disc.mjs
+      - run: sudo apt-get install -y -qq poppler-utils antiword tesseract-ocr-bul p7zip-full >/dev/null
+      - run: node scripts/import-council-sites.mjs
+        env: { ONLY: "SHU18,PAZ04,SFO20,SHU07,SFO16,DOB12,RAZ29,SFO10,MON24,SFO56,BLG49,JAM22,BLG13,SML11", MINUTES: "55", CODE_MINUTES: "3" }
+      - run: for c in SHU18 PAZ04 SFO20 SHU07 SFO16 DOB12 RAZ29 SFO10 MON24 SFO56 BLG49 JAM22 BLG13 SML11; do [ -f data/council/$c.json ] && node -e "const d=require('./data/council/$c.json');const a=d.decisions;const ds=a.map(x=>x.date).sort();console.log('$c',a.length,Object.keys(d.files||{}).length,ds[0],ds.pop(),JSON.stringify(a.slice(-3).map(x=>[x.number,x.date,x.title.slice(0,90)])))"; done; true
