@@ -11,6 +11,12 @@ export async function PlanReality() {
   const pm = await data<PM>("proc/plan-match.json");
   if (!pm) return null;
   const c = pm.counts;
+  if (!c.total) return (
+    <section id="realnost" className="mt-10 max-w-4xl scroll-mt-32 lg:scroll-mt-20">
+      <h2 className="display text-[1.6rem] mb-2">План ↔ реалност</h2>
+      <p className="text-[15px]">От {dt(pm.from)} тук ще се вижда всеки ден кои обявени процедури са в плана, кои са над планираната стойност и кои не намираме в плана.</p>
+    </section>
+  );
   const List = ({ rows }: { rows: Row[] }) => (
     <ul className="divide-y divide-rule border-y border-rule text-[15px]">{rows.map((r) => (
       <li key={r.unp} className="py-2 grid sm:grid-cols-[1fr_auto] gap-x-4">
@@ -31,7 +37,7 @@ export async function PlanReality() {
           <div key={l as string} className="bg-surface rounded-sm p-4"><p className="text-sm text-muted">{l}</p><p className="display num text-[1.6rem] leading-none mt-1">{(v as number).toLocaleString("bg-BG")}</p></div>
         ))}
       </div>
-      <p className="text-sm text-muted mb-4">Още {c.noPlanBuyer.toLocaleString("bg-BG")} процедури са на възложители без публикуван план за {pm.year} г. Съвпадението е приблизително: „не е намерена в плана“ може да значи и различно описан предмет. Повод за въпрос, не доказателство.</p>
+      <p className="text-sm text-muted mb-4">Още {c.noPlanBuyer.toLocaleString("bg-BG")} процедури са на възложители без публикуван план за {pm.year} г. Съвпадението е приблизително: „не е намерена в плана“ може да значи и различно описан предмет, а договор за няколко години може да е по-голям от годишния план. Повод за въпрос, не доказателство.</p>
       {over.length > 0 && <><p className="font-semibold mb-2">Най-големите обявени с над 20% над плана</p><List rows={over} /></>}
       {missing.length > 0 && <><p className="font-semibold mt-6 mb-2">Най-големите обявени, които не намираме в плана</p><List rows={missing} /></>}
     </section>
