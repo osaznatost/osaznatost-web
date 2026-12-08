@@ -89,7 +89,7 @@ for f in sorted(glob.glob(os.path.join(folder, "p*_*.txt"))):
             title = title[:1].upper() + title[1:]
         decisions.append({
             "number": f"{int(pn)}-{n}", "date": date, "url": source,
-            "title": title, "session": str(int(pn)), "rapporteur": rap, "proposedBy": None,
+            "title": title, "session": str(int(pn)), "rapporteur": ({"name": re.sub(r"^(?:д-р|инж\.|арх\.|проф\.|доц\.)\s*", "", rap).strip(" ."), "role": None} if rap else None), "proposedBy": None,
             "tally": ({**t, "method": "named" if v else "open"} if t else None),
             "result": "adopted", "tags": [], **({"votes": v} if v else {}),
             "text": body[:1200] + ("…" if len(body) > 1200 else ""),
