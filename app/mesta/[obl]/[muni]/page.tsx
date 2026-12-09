@@ -31,6 +31,7 @@ import { MuniLinks } from "@/components/PersonLinks";
 import { Changes } from "@/components/Changes";
 import { MuniProjects } from "@/components/MuniProjects";
 import { PlaceProcurement } from "@/components/PlaceProcurement";
+import { MuniSchools } from "@/components/MuniSchools";
 
 export function generateStaticParams() {
   return oblastList().flatMap((o) => o.municipalities.map((m) => ({ obl: o.slug, muni: muniSlug(m.code) })));
@@ -147,6 +148,8 @@ export default async function MuniPage({ params }: { params: Promise<{ obl: stri
       })()}
 
       <MuniFunctions code={m.code} population={C?.population ?? f?.pop ?? null} />
+
+      <MuniSchools code={m.code} />
 
       {P?.ipop && P.ipop.projects.length > 0 && (
         <section className="mb-12">
