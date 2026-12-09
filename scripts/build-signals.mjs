@@ -14,11 +14,14 @@ const v = (c) => c.contract_value_eur || 0;
 
 if (existsSync(DUMP)) {
   const { C } = JSON.parse(readFileSync(DUMP, "utf8"));
-  const rows = C.filter((c) => c.contract_date && c.contract_date >= "2020-01-01" && Array.isArray(c.supplier_eiks) && c.supplier_eiks.length);
+  // Без грешни стойности и дубликати (data/proc/value-flags от build-analytics.mjs); рамковите са таван, не покупка.
+  const VF = new Map();
+  if (existsSync("data/proc/value-flags")) for (const f of readdirSync("data/proc/value-flags")) for (const [k, x] of Object.entries(JSON.parse(readFileSync(`data/proc/value-flags/${f}`, "utf8")))) VF.set(k, x);
+  const rows = C.filter((c) => !/^(b:|d)/.test(VF.get(c.id) ?? "") && VF.get(c.id) !== "f").filter((c) => c.contract_date && c.contract_date >= "2020-01-01" && Array.isArray(c.supplier_eiks) && c.supplier_eiks.length);
   const nameOf = new Map();
   for (const c of rows) c.supplier_eiks.forEach((e, i) => { if (!nameOf.has(e)) nameOf.set(e, c.supplier_names?.[i] ?? e); });
-  const CONS = /обединение|ДЗЗД|консорциум|дружество по закона/i;
-  const isEntity = (e) => CONS.test(nameOf.get(e) ?? "") || (/^1[78]\d{7}$/.test(e) && !tr(e));
+  const CONS = /обединение|ДЗЗД|консорциум|дружество по закона/i, MEMBER = /участник|член на|клон\b/i;
+  const isEntity = (e) => (CONS.test(nameOf.get(e) ?? "") && !MEMBER.test(nameOf.get(e) ?? "")) || (/^1[78]\d{7}$/.test(e) && !tr(e));
 
   // 1) Затворен кръг
   const byBuyer = new Map();
