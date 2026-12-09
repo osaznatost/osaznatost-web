@@ -134,7 +134,6 @@ const SITES = {
   // Посочени в отговори по ЗДОИ (09.12.2026)
   MON26: { name: "Медковец", pages: () => ["https://medkovec.bg/index.php/obshtinski-savet/aktove/resheniya", "https://medkovec.bg/index.php/obshtinski-savet/2019-03-22-09-55-01"], whole: true, fileRe: /решен|протокол|реш|\.pdf|\.docx?/i, base: "https://medkovec.bg/", from: "2023-11-01" },
   MON04: { name: "Бойчиновци", pages: () => ["https://boychinovtsi.bg/section-137-content.html", "https://boychinovtsi.bg/section-431-content.html"], whole: true, fileRe: /решен|протокол|реш|прот/i, rawFileRe: /inc\/service\/service-download-file\.php\?(?:identifier=[\w-]+|fid=\d+)/g, base: "https://boychinovtsi.bg/", from: "2023-11-01" },
-  JAM03: { name: "Болярово", pages: () => ["https://www.bolyarovo.bg/obshtinski-savet/registar-na-resheniyata-na-obs/", "https://www.bolyarovo.bg/obshtinski-savet/mandat-2023-2027/"], whole: true, fileRe: /решен|протокол|реш|прот|\.pdf|\.docx?/i, base: "https://www.bolyarovo.bg/", from: "2023-11-01" },
   // Трявна: всяко решение е отделен Word файл („resh-2026-128.docx“); номерата започват отначало всяка година.
   GAB35: { name: "Трявна", pages: () => ["https://tryavna.bg/obshtinski-savet/resheniya-na-obshtinski-savet/"], whole: true, fileRe: /\/resh-20(?:2[3-9])-\d+(?:-Kopie)?\.docx?\b/i, yearNum: true, base: "https://tryavna.bg/", from: "2023-11-01" },
   // Дряново: сайтът на съвета, „Решения №№720-734 от Протокол №51/30.11.2026г“ — по един PDF на заседание.
