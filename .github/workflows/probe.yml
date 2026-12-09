@@ -3,12 +3,12 @@ on: workflow_dispatch
 jobs:
   p:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
-      - run: sudo apt-get install -y -qq poppler-utils antiword tesseract-ocr-bul p7zip-full >/dev/null
-      - run: node scripts/import-council-sites.mjs
-        env: { ONLY: "SHU18,PAZ04,SFO20,SHU07,SFO16,DOB12,RAZ29,SFO10,MON24,SFO56,BLG49,JAM22,BLG13,SML11", MINUTES: "55", CODE_MINUTES: "3" }
-      - run: for c in SHU18 PAZ04 SFO20 SHU07 SFO16 DOB12 RAZ29 SFO10 MON24 SFO56 BLG49 JAM22 BLG13 SML11; do [ -f data/council/$c.json ] && node -e "const d=require('./data/council/$c.json');const a=d.decisions;const ds=a.map(x=>x.date).sort();console.log('$c',a.length,Object.keys(d.files||{}).length,ds[0],ds.pop(),JSON.stringify(a.slice(-3).map(x=>[x.number,x.date,x.title.slice(0,90)])))"; done; true
+      - run: node probe/toplo.mjs
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
