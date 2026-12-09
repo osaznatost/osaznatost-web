@@ -69,6 +69,10 @@ async function Content({ searchParams }: { searchParams: Promise<SP> }) {
         <p className="font-semibold text-lg">Текущи поръчки →</p>
         <p className="text-[15px] text-muted">Отворени, спрени с жалба, в оценка и сложни процедури: по място, сектор, вид и стойност, с CSV за изтегляне.</p>
       </Link>
+      <Link href="/porachki/signali" className="block ring-1 ring-rule rounded-sm p-4 mb-8 bg-white no-underline text-ink hover:ring-2">
+        <p className="font-semibold text-lg">Сигнали за проверка →</p>
+        <p className="text-[15px] text-muted">Затворени кръгове от фирми при един възложител, обединения за една поръчка и общински имоти към свързани лица.</p>
+      </Link>
       <Link href="/porachki/analiz" className="block ring-1 ring-rule rounded-sm p-4 mb-8 bg-white no-underline text-ink hover:ring-2">
         <p className="font-semibold text-lg">Анализ: почистени суми, концентрация, области →</p>
         <p className="text-[15px] text-muted">Без рамкови споразумения и грешни стойности. Възложители, при които една фирма взема почти всичко. Карта на поръчките с една оферта.</p>

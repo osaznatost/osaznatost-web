@@ -63,7 +63,7 @@ jobs:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
         # Пълен преглед на договорите: само при сутрешното пускане, за да пазим дисковия бюджет на базата.
-        run: if [ "$(date -u +%H)" -lt 6 ] || [ "${{ github.event_name }}" = push ] || [ "${{ inputs.full }}" = true ]; then PROC_DUMP=/tmp/osz-proc.json node scripts/build-risk.mjs && node scripts/build-analytics.mjs; else echo "Рискът се смята веднъж на ден"; fi
+        run: if [ "$(date -u +%H)" -lt 6 ] || [ "${{ github.event_name }}" = push ] || [ "${{ inputs.full }}" = true ]; then PROC_DUMP=/tmp/osz-proc.json node scripts/build-risk.mjs && node scripts/build-analytics.mjs && node scripts/build-signals.mjs; else echo "Рискът се смята веднъж на ден"; fi
       - name: Големи дарители ↔ фирми с поръчки (възможни съвпадения по име)
         run: node scripts/build-donor-firms.mjs || true
       - name: Запис, ако има промяна

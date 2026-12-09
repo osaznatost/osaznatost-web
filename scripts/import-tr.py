@@ -103,6 +103,8 @@ else:
     elif not tot: tot = cached.get("tot", {})
 # Първо фирмите, които трябват за декларациите (data/tr/priority.json от build-declaration-links.mjs), после по стойност.
 prio = set(json.load(open("data/tr/priority.json"))) if os.path.exists("data/tr/priority.json") else set()
+# Фирмите от решенията на общинските съвети за общински имоти (data/tr/priority-council.json от build-signals.mjs).
+if os.path.exists("data/tr/priority-council.json"): prio |= set(json.load(open("data/tr/priority-council.json")))
 # Проверени от редакцията връзки лице ↔ фирма (content/person-firms.json): четат се първи, дори без поръчки.
 if os.path.exists("content/person-firms.json"):
     for v in json.load(open("content/person-firms.json"))["people"].values(): prio |= {e[:9] for e in v.get("eiks", [])}
