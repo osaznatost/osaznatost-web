@@ -3,9 +3,21 @@ on: workflow_dispatch
 jobs:
   p:
     runs-on: ubuntu-latest
-    timeout-minutes: 50
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - only: "BLG28,BLG01,LOV38,LOV36,PVN08,PDV39,PDV13,SLV11,SFO34,HKV19"
+          - only: "BGS12,VAR02,DOB20,MON36,PAZ32,PDV42,RAZ14,PDV37,SFO16,TGV02"
+          - only: "VAR05,VTR20,DOB29,PAZ14,PER36,PDV17,RSE33,SML11,SFO55,JAM07"
+          - only: "BGS27,GAB05,MON04,MON24,PAZ21,PDV33,RAZ17,SML18,SZR36,SHU21"
+          - only: "VAR08,KNL31,MON12,KNL27,PVN37,RSE04,RSE13,SFO06,TGV23,SZR37"
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
-      - run: node probe/disc2.mjs
+      - run: sudo apt-get install -y -qq poppler-utils antiword tesseract-ocr-bul p7zip-full >/dev/null
+      - run: node scripts/import-council-sites.mjs
+        env: { ONLY: "${{ matrix.only }}", MINUTES: "50", CODE_MINUTES: "4" }
+      - run: for f in data/council/*.json; do c=$(basename $f .json); echo ",${{ matrix.only }}," | grep -q ",$c," && node -e "const d=require('./$f');const a=d.decisions;const ds=a.map(x=>x.date).sort();console.log('RES',process.argv[1],a.length,ds[0],ds.pop(),JSON.stringify(a.slice(0,2).map(x=>[x.number,x.date,x.title.slice(0,80)])))" $c; done; true
