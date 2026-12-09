@@ -3,9 +3,19 @@ on: workflow_dispatch
 jobs:
   p:
     runs-on: ubuntu-latest
-    timeout-minutes: 50
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - only: "BLG02,VRC28,KNL50,PAZ08,PDV15,PVN21"
+          - only: "VID25,KNL38,VRC08,PER08,PVN23,SFO54"
+          - only: "VID33,KRZ35,MON14,PVN10,PDV43,JAM03"
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
-      - run: node probe/disc2.mjs
+      - run: sudo apt-get install -y -qq poppler-utils antiword tesseract-ocr-bul p7zip-full >/dev/null
+      - run: node scripts/import-council-sites.mjs
+        env: { ONLY: "${{ matrix.only }}", MINUTES: "50", CODE_MINUTES: "4" }
+      - run: for f in data/council/*.json; do c=$(basename $f .json); echo ",${{ matrix.only }}," | grep -q ",$c," && node -e "const d=require('./$f');const a=d.decisions;const ds=a.map(x=>x.date).sort();console.log('RES',process.argv[1],a.length,ds[0],ds.pop(),JSON.stringify(a.slice(0,2).map(x=>[x.number,x.date,x.title.slice(0,80)])))" $c; done; true
