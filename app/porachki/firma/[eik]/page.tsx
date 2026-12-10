@@ -78,7 +78,7 @@ async function BseBox({ eik }: { eik: string }) {
   const L = await bseByEik(eik);
   if (!L.length) return null;
   return (
-    <p className="mb-6 text-[15px] bg-surface rounded-sm p-3">Акциите на дружеството се търгуват на <Link href="/ikonomika/borsa">Българската фондова борса</Link>: {L.map((c, i) => <span key={c.isin}>{i > 0 && ", "}<b>{c.ticker}</b> ({c.isin}, {c.segment}{c.shares ? `, ${c.shares.toLocaleString("bg-BG")} акции` : ""})</span>)}.</p>
+    <p className="mb-6 text-[15px] bg-surface rounded-sm p-3">Акциите на дружеството се търгуват на <Link href="/borsa">Българската фондова борса</Link>: {L.map((c, i) => <span key={c.isin}>{i > 0 && ", "}<Link href={`/borsa/${c.ticker}`}><b>{c.ticker}</b></Link> ({c.isin}, {c.segment}{c.shares ? `, ${c.shares.toLocaleString("bg-BG")} акции` : ""})</span>)}.</p>
   );
 }
 

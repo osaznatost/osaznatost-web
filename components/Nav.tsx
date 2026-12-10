@@ -22,6 +22,7 @@ const groups: { title: string; items: { href: string; label: string; about: stri
       { href: "/byudzhet", label: "Бюджет", about: "Приходи, разходи, дълг" },
       { href: "/porachki", label: "Поръчки", about: "Договори, фирми, риск, връзки с политици" },
       { href: "/ikonomika", label: "Икономика", about: "Растеж, инфлация, заплати, жилища" },
+      { href: "/borsa", label: "Борса", about: "Дружествата на БФБ: отчети, съотношения, поръчки" },
       { href: "/ceni", label: "Цени", about: "Цените в магазините, надценки и сравнение с Европа" },
     ],
   },
