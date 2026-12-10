@@ -8,4 +8,4 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
-      - run: node probe/peek.mjs "https://www.obs-vetovo.eu/index.php/решения" "https://www.obs-vetovo.eu/index.php/протоколи" https://isos.panagyurishte.org/ https://panagyurishte.bg/obshtinski-savet
+      - run: node probe/peek.mjs "https://www.obs-vetovo.eu/index.php/протоколи/4384-протокол-№-60-27-11-2026-г" "https://www.obs-vetovo.eu/index.php/решения" "https://panagyurishte.bg/obsthinski-savet/"
