@@ -3,9 +3,12 @@ on: workflow_dispatch
 jobs:
   p:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
-      - run: node probe/raw.mjs "https://www.obs-vetovo.eu/index.php/решения/302-решения-по-протокол-№59-29-10-2026г"
+      - run: sudo apt-get install -y -qq poppler-utils antiword tesseract-ocr-bul p7zip-full >/dev/null
+      - run: node scripts/import-council-sites.mjs
+        env: { ONLY: "RSE05", MINUTES: "20", CODE_MINUTES: "18" }
+      - run: node -e "const d=require('./data/council/RSE05.json');const a=d.decisions;const ds=a.map(x=>x.date).sort();console.log('RES',a.length,ds[0],ds.pop(),Object.keys(d.files).length,JSON.stringify(a.slice(0,3).map(x=>[x.number,x.date,x.title.slice(0,80),x.tally])))"
