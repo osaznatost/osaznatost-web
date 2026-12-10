@@ -3,9 +3,9 @@ on: workflow_dispatch
 jobs:
   p:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
-      - run: node probe/eopmail.mjs
+      - run: node probe/peek.mjs https://www.obs-vetovo.eu/ https://isos.panagyurishte.org/eos/inMaterial.php https://isos.panagyurishte.org/eos/
