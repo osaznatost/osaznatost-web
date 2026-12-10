@@ -73,6 +73,15 @@ async function firmNameFromLinks(eik: string) {
 }
 
 /** Червено каре, ако фирмата е в публичния списък на НАП за неплатени данъци и осигуровки. */
+async function BseBox({ eik }: { eik: string }) {
+  const { bseByEik } = await import("@/lib/bse");
+  const L = await bseByEik(eik);
+  if (!L.length) return null;
+  return (
+    <p className="mb-6 text-[15px] bg-surface rounded-sm p-3">Акциите на дружеството се търгуват на <Link href="/ikonomika/borsa">Българската фондова борса</Link>: {L.map((c, i) => <span key={c.isin}>{i > 0 && ", "}<b>{c.ticker}</b> ({c.isin}, {c.segment}{c.shares ? `, ${c.shares.toLocaleString("bg-BG")} акции` : ""})</span>)}.</p>
+  );
+}
+
 async function SanctionBox({ eik }: { eik: string }) {
   const s = await sanction(eik).catch(() => null);
   if (!s) return null;
@@ -128,7 +137,7 @@ async function Content({ params }: { params: Promise<{ eik: string }> }) {
           {t.name || eik}
         </Title>
         <Suspense fallback={null}><FirmSignals eik={eik} pl={0} political={0} offs={offs} scored={[]} single={0} total={0} /></Suspense>
-        <SanctionBox eik={eik} /><NapDebtBox eik={eik} /><ConcessionBox eik={eik} />
+        <BseBox eik={eik} /><SanctionBox eik={eik} /><NapDebtBox eik={eik} /><ConcessionBox eik={eik} />
         <Suspense fallback={null}><FirmDeals eik={eik} /></Suspense>
         <Anchor id="registar" title="Собственици и управители"><TrBox eik={eik} /></Anchor>
         <div id="svarzani-lica" className="space-y-8 scroll-mt-32"><FirmOfficials eik={eik} /><FirmHistory eik={eik} /></div>
@@ -193,7 +202,7 @@ async function Content({ params }: { params: Promise<{ eik: string }> }) {
           <div key={l} className="bg-surface rounded-sm p-4"><p className="text-sm text-muted">{l}</p><p className="display num text-[1.75rem] sm:text-[2.4rem] leading-none mt-1 break-words">{v}</p></div>
         ))}
       </section>
-      <SanctionBox eik={eik} /><NapDebtBox eik={eik} /><ConcessionBox eik={eik} />
+      <BseBox eik={eik} /><SanctionBox eik={eik} /><NapDebtBox eik={eik} /><ConcessionBox eik={eik} />
       <Suspense fallback={null}><FirmDeals eik={eik} /></Suspense>
       <Anchor id="registar" title="Собственици и управители"><TrBox eik={eik} /></Anchor>
       <div id="svarzani-lica" className="mb-10 space-y-8 scroll-mt-32"><FirmOfficials eik={eik} /><FirmHistory eik={eik} /></div>
