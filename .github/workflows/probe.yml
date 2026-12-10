@@ -8,4 +8,4 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
-      - run: node probe/raw.mjs https://old.borovo.org/bg/decisions.html
+      - run: node probe/raw.mjs https://www.bse-sofia.bg/robots.txt https://www.bse-sofia.bg/bg/contacts https://www.bse-sofia.bg/bg/data-dissemination-and-certificates http://rss.bse-sofia.bg/ https://download.bse-sofia.bg/

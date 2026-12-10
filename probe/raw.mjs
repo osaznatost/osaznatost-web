@@ -1,4 +1,4 @@
 const UA = { "User-Agent": "osaznatost-bot/1.0 (+https://osaznatost.pavlin140.workers.dev)" };
-const u = process.argv[2]; const h = await (await fetch(u, { headers: UA })).text();
-const i = h.search(/Решение\s*№\s*\d/); console.log("RAW", h.slice(i - 1500, i + 2500).replace(/\s+/g, " "));
-const j = h.lastIndexOf("Решение"); console.log("END", h.slice(j - 1200, j + 300).replace(/\s+/g, " "));
+for (const u of process.argv.slice(2)) { try { const r = await fetch(u, { headers: UA, signal: AbortSignal.timeout(20000) }); const h = await r.text();
+  console.log("RAW", u, r.status, h.length); if (u.endsWith("robots.txt")) console.log(h.slice(0, 1500));
+  else { console.log("MAILS", [...new Set(h.match(/[\w.+-]+@[\w-]+\.[\w.]+/g) || [])].join(" ")); console.log("LINKS", [...new Set([...h.matchAll(/href="([^"]*(?:delay|data|csv|xls|daily|rss|download)[^"]*)"/gi)].map(m=>m[1]))].slice(0,40).join(" ")); } } catch (e) { console.log("RAW", u, "ERR", e.message); } }
