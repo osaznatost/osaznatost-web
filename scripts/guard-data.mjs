@@ -7,11 +7,12 @@ import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 
 const MAX_DROP = Number(process.env.GUARD_MAX_DROP ?? 0.3); // спираме при спад над 30%
-const MIN = 50; // малките файлове не ги пазим (естествено се менят много)
+const MIN = 50;
+const QUEUE = /^data\/tr\/priority-[^/]*\.json$/; // опашки за четене: естествено намаляват, когато фирмите вече са прочетени // малките файлове не ги пазим (естествено се менят много)
 if (process.env.GUARD_OK === "1") { console.log("Пазач: изключен ръчно (GUARD_OK=1)"); process.exit(0); }
 
 const sh = (args) => { try { return execFileSync("git", args, { maxBuffer: 1 << 30 }).toString(); } catch { return null; } };
-const files = (sh(["diff", "--cached", "--name-only", "--diff-filter=M", "--", "data"]) ?? "").split("\n").filter((f) => f.endsWith(".json"));
+const files = (sh(["diff", "--cached", "--name-only", "--diff-filter=M", "--", "data"]) ?? "").split("\n").filter((f) => f.endsWith(".json") && !QUEUE.test(f));
 // Мярка за обем: най-големият масив или обект до дълбочина 2 (напр. rows, items, decisions, munis).
 function size(x, d = 0) {
   if (Array.isArray(x)) return Math.max(x.length, ...(d < 1 ? x.slice(0, 50).map((y) => size(y, d + 1)) : [0]));
