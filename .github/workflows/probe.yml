@@ -8,4 +8,4 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
-      - run: node probe/peek.mjs https://www.mineralnibani.bg/obshtinski-savet/resheniya "https://saparevabanya.bg/bg/pages/mid/28/Общински-съвет/Решения-на-ОбС.html" https://koprivshtitsa.bg/ https://www.koprivshtitsa.bg/
+      - run: node probe/raw.mjs https://www.mineralnibani.bg/obshtinski-savet/resheniya "https://saparevabanya.bg/pages/pid/3961/x.html" https://www.koprivshtica.bg/ https://koprivshtitsa.egov.bg/
