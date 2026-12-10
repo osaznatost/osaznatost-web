@@ -3,12 +3,9 @@ on: workflow_dispatch
 jobs:
   p:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
-      - run: sudo apt-get install -y -qq poppler-utils antiword tesseract-ocr-bul p7zip-full >/dev/null
-      - run: node scripts/import-council-sites.mjs
-        env: { ONLY: "RSE05", MINUTES: "20", CODE_MINUTES: "18" }
-      - run: node -e "const d=require('./data/council/RSE05.json');const a=d.decisions;const ds=a.map(x=>x.date).sort();console.log('RES',a.length,ds[0],ds.pop(),Object.keys(d.files).length,JSON.stringify(a.slice(0,3).map(x=>[x.number,x.date,x.title.slice(0,80),x.tally])))"
+      - run: node probe/peek.mjs https://www.mineralnibani.bg/obshtinski-savet/resheniya "https://saparevabanya.bg/bg/pages/mid/28/Общински-съвет/Решения-на-ОбС.html" https://koprivshtitsa.bg/ https://www.koprivshtitsa.bg/
