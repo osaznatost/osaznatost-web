@@ -8,4 +8,4 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
-      - run: node probe/raw.mjs "http://rss.bse-sofia.bg/?page=Vwap&action=info" "http://rss.bse-sofia.bg/?page=ReferenceData&action=info" "http://rss.bse-sofia.bg/?page=Trades15minDelay&action=info" "http://rss.bse-sofia.bg/?page=FinancialCoefficnts&action=info"
+      - run: node probe/raw.mjs "http://rss.bse-sofia.bg/?page=ReferenceData" "https://filings.xbrl.org/robots.txt" "https://filings.xbrl.org/api/filings?filter%5Bcountry%5D=BG&page%5Bsize%5D=3&include=entity"
