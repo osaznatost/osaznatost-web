@@ -8,4 +8,4 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
-      - run: node probe/peek.mjs "https://www.obs-vetovo.eu/index.php/решения/302-решения-по-протокол-№59-29-10-2026г"
+      - run: node probe/raw.mjs "https://www.obs-vetovo.eu/index.php/решения/302-решения-по-протокол-№59-29-10-2026г"
