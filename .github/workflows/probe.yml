@@ -8,4 +8,4 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
-      - run: node probe/raw.mjs https://www.x3news.com/robots.txt https://oxygen.x3news.com/robots.txt https://www.infostock.bg/robots.txt https://www.sopharma.bg/robots.txt https://www.speedy.bg/robots.txt
+      - run: node probe/raw.mjs https://www.infostock.bg/ "https://www.infostock.bg/infostock/control/issuer?code=SPDY"
