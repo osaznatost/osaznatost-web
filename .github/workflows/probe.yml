@@ -8,4 +8,4 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
-      - run: node probe/raw.mjs https://download.bse-sofia.bg/Weekly_statistics/ https://download.bse-sofia.bg/finance/ https://download.bse-sofia.bg/x3news_companies/ https://download.bse-sofia.bg/Monthly_statistics/ https://download.bse-sofia.bg/QuarterlyBulletin/
+      - run: node probe/raw.mjs https://download.bse-sofia.bg/finance/2026/ https://download.bse-sofia.bg/finance/2025/ "https://download.bse-sofia.bg/Weekly_statistics/?C=M;O=D"
