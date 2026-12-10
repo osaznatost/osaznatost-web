@@ -8,4 +8,4 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
-      - run: node probe/peek.mjs https://www.borovo.org/council/decisions https://old.borovo.org/bg/decisions.html
+      - run: node probe/raw.mjs https://www.borovo.org/council/decisions https://old.borovo.org/bg/decisions.html
