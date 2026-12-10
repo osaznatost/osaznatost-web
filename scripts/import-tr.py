@@ -105,6 +105,8 @@ else:
 prio = set(json.load(open("data/tr/priority.json"))) if os.path.exists("data/tr/priority.json") else set()
 # Фирмите от решенията на общинските съвети за общински имоти (data/tr/priority-council.json от build-signals.mjs).
 if os.path.exists("data/tr/priority-council.json"): prio |= set(json.load(open("data/tr/priority-council.json")))
+# Дружествата, търгувани на БФБ (data/tr/priority-bse.json от build-bse.mjs).
+if os.path.exists("data/tr/priority-bse.json"): prio |= set(json.load(open("data/tr/priority-bse.json")))
 # Проверени от редакцията връзки лице ↔ фирма (content/person-firms.json): четат се първи, дори без поръчки.
 if os.path.exists("content/person-firms.json"):
     for v in json.load(open("content/person-firms.json"))["people"].values(): prio |= {e[:9] for e in v.get("eiks", [])}
