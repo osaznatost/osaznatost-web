@@ -20,7 +20,9 @@ export async function bseByEik(eik: string) {
 }
 
 // Цени (дневни или седмични затваряния) — data/bse/prices/<ТИКЕР>.json. Пълнят се, когато имаме законен източник.
-export type BsePrices = { source: string; updated: string; delayMin: number | null; points: { d: string; close: number; vol?: number; turnover?: number }[] };
+export type BsePrices = { source: string; updated: string; delayMin: number | null; points: { d: string; open?: number; high?: number; low?: number; close: number; vol?: number; turnover?: number; trades?: number }[] };
+export type BseToday = { source: string; updated: string; day: string | null; from: string | null; delayMin: number; rows: { ticker: string; name: string; close: number; turnover: number; trades: number; vol: number; prev: number | null; prevDay: string | null; chg: number | null }[] };
+export const bseToday = () => data<BseToday>("bse/today.json");
 export const bsePrices = (ticker: string) => data<BsePrices>(`bse/prices/${ticker}.json`);
 
 // Годишни отчети — data/bse/fin/<ЕИК>.json (от ESEF отчетите към КФН). Суми в евро.
