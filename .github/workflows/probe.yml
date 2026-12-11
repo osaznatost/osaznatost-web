@@ -8,4 +8,4 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
-      - run: node probe/raw.mjs https://www.x3news.com/ "https://www.x3news.com/?page=Company&CompanyID=SPDY" https://www.x3news.com/sitemap.xml
+      - run: node probe/bsed.mjs
