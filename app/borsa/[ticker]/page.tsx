@@ -12,6 +12,10 @@ export async function generateMetadata({ params }: { params: Promise<{ ticker: s
 }
 
 const eur = (v: number | null | undefined) => (v == null ? "–" : Math.abs(v) >= 1e9 ? `${fmt(v / 1e9, 2)} млрд. €` : Math.abs(v) >= 1e6 ? `${fmt(v / 1e6, 1)} млн. €` : Math.abs(v) >= 1e4 ? `${fmt(v / 1e3, 0)} хил. €` : `${fmt(v, 0)} €`);
+// В част от записите в Търговския регистър дейността е с латински букви, които приличат на кирилица (Tьpгobия). Връщаме ги на кирилица.
+const LAT: Record<string, string> = { a: "а", b: "в", c: "с", e: "е", h: "н", k: "к", m: "м", o: "о", p: "р", t: "т", x: "х", y: "у", A: "А", B: "В", C: "С", E: "Е", H: "Н", K: "К", M: "М", O: "О", P: "Р", T: "Т", X: "Х", Y: "У" };
+const cyr = (s: string) => (/[а-яА-Я]/.test(s) ? s.replace(/[abcehkmoptxyABCEHKMOPTXY]/g, (ch) => LAT[ch]) : s);
+const bgd = (d: string) => d.split("-").reverse().join(".");
 const x = (v: number | null, d = 1) => (v == null ? "–" : `${fmt(v, d)}`);
 const pct = (v: number | null) => (v == null ? "–" : `${fmt(v * 100, 1)}%`);
 
@@ -44,7 +48,7 @@ export default async function Stock({ params }: { params: Promise<{ ticker: stri
   return (
     <Page>
       <Title small back={{ href: "/borsa", label: "Борса" }} kicker={`${c.ticker} · ${c.isin} · ${c.segment}`}
-        lead={l?.tr?.activity ? l.tr.activity.charAt(0) + l.tr.activity.slice(1).toLowerCase().slice(0, 220) : undefined}>
+        lead={l?.tr?.activity ? cyr(l.tr.activity.charAt(0) + l.tr.activity.slice(1).toLowerCase().slice(0, 220)) : undefined}>
         {c.name}
       </Title>
 
@@ -55,7 +59,7 @@ export default async function Stock({ params }: { params: Promise<{ ticker: stri
             <div className="flex flex-wrap items-baseline gap-x-4 mb-3">
               <span className="display num text-[2.6rem] leading-none">{fmt(last.close, 3)} {c.currency === "EUR" ? "€" : c.currency}</span>
               {first && <span className={`num font-semibold ${last.close >= first.close ? "text-[#2f7d57]" : "text-red"}`}>{last.close >= first.close ? "+" : "−"}{fmt(Math.abs((last.close / first.close - 1) * 100), 1)}% за периода</span>}
-              <span className="text-sm text-muted">към {last.d}{P!.delayMin ? `, ${P!.delayMin} мин. закъснение` : ""}</span>
+              <span className="text-sm text-muted">към {bgd(last.d)}{P!.delayMin ? `, ${P!.delayMin} мин. закъснение` : ""}</span>
             </div>
             <div className="ring-1 ring-rule rounded-sm p-3 bg-white"><MultiLine data={P!.points.map((p) => ({ series: c.ticker, x: p.d, value: p.close }))} unit=" €" /></div>
             <div className="grid gap-3 grid-cols-2 lg:grid-cols-4 mt-3">
