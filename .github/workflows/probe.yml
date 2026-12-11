@@ -8,4 +8,4 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
-      - run: node probe/sites.mjs https://www.borovan.bg/protokoli https://www.borovan.bg/resheniya
+      - run: node probe/sites.mjs https://www.borovan.bg/protokoli-ot-zasedaniya-na-obshtinski-savet-borovan-mandat-2023-2027g
