@@ -64,3 +64,14 @@ export function ratios(price: number | null, shares: number | null, fin: BseFin 
     fscore: f,
   };
 }
+
+// Пазарът като цяло: индекси, капитализация, оборот (scripts/import-bse-weekly.py, седмична статистика на БФБ).
+export type BseMarket = {
+  source: string; updated: string;
+  indices: Record<string, [string, number][]>;
+  last: Record<string, { v: number | null; ytd: number | null }>;
+  world: { name: string; country: string; v: number; ytd: number | null }[];
+  cap: [string, number][]; capBySegment: Record<string, number>;
+  turnover: [string, number, number][]; turnoverBySegment: Record<string, { eur: number; trades: number | null }>;
+};
+export const bseMarket = () => data<BseMarket>("bse/market.json");

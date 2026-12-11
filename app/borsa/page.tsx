@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Page, SectionTitle, Title } from "@/components/ui";
 import { bseLinks, bseList } from "@/lib/bse";
+import { BseMarket } from "@/components/BseMarket";
 import { fmt } from "@/lib/stats";
 
 export const metadata = { title: "Дружествата на фондовата борса" };
@@ -32,7 +33,7 @@ export default async function Borsa() {
   };
   return (
     <Page>
-      <Title lead="Всички български дружества с акции на Българската фондова борса: кои са, колко акции имат, дали печелят обществени поръчки и дали държавата или общините имат дял в тях.">
+      <Title lead="Индексите и пазарът като цяло, и всички български дружества с акции на Българската фондова борса: колко акции имат, дали печелят обществени поръчки и дали държавата или общините имат дял в тях.">
         Дружествата на фондовата борса
       </Title>
 
@@ -41,11 +42,13 @@ export default async function Borsa() {
           { l: "Емисии акции", v: fmt(C.length, 0), s: `${L.issuers} дружества с ЕИК` },
           { l: "Печелят поръчки", v: fmt(new Set(withProc.map((c) => c.eik)).size, 0), s: `общо ${mn(procTotal)}` },
           { l: "С държавно или общинско участие", v: fmt(new Set(state.map((c) => c.eik)).size, 0), s: "по регистъра на АППК" },
-          { l: "Цени", v: "скоро", s: "чакаме условията на БФБ" },
+          { l: "Цени по акции", v: "скоро", s: "чакаме адреса на файла от БФБ" },
         ].map((k) => (
           <div key={k.l} className="bg-surface rounded-sm p-4"><p className="text-sm text-muted">{k.l}</p><p className="display text-[2.2rem] leading-none mt-1">{k.v}</p><p className="text-xs text-muted mt-1">{k.s}</p></div>
         ))}
       </div>
+
+      <BseMarket />
 
       <section id="porachki" className="mb-12 scroll-mt-32 lg:scroll-mt-20">
         <SectionTitle>Борсови дружества, които печелят обществени поръчки</SectionTitle>
