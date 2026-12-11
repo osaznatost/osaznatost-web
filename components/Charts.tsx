@@ -120,7 +120,8 @@ export function MultiLine({
     const names = [...new Set(data.map((d) => d.series))];
     const colors = names.map((n, i) => SERIES_COLORS[n] ?? PALETTE[i % PALETTE.length]);
     const monthly = typeof data[0]?.x === "string";
-    const rows = data.map((d) => ({ ...d, x: monthly ? new Date(`${d.x}-01`) : d.x }));
+    const daily = monthly && String(data[0].x).length > 7;
+    const rows = data.map((d) => ({ ...d, x: monthly ? new Date(daily ? String(d.x) : `${d.x}-01`) : d.x }));
     const lastOf = names.map((n) => rows.filter((d) => d.series === n).at(-1)!).filter(Boolean);
     const f = (v: number) => `${String(Math.round(v * 10) / 10).replace(".", ",")}${unit}`;
     const longest = Math.max(...names.map((n) => n.length)) + 7;
@@ -143,7 +144,7 @@ export function MultiLine({
         ...(zero ? [Plot.ruleY([0], { stroke: MUTED })] : []),
         Plot.lineY(rows, { x: "x", y: "value", stroke: "series", strokeWidth: (d: { series: string }) => (d.series === "България" ? 2.75 : 1.75) }),
         ...(!endLabels ? [] : [Plot.text(spread(lastOf, height), { x: "x", y: "ly", text: (d: { series: string; value: number }) => `${d.series} ${f(d.value)}`, dx: 6, textAnchor: "start", fill: "series", fontWeight: 600 })]),
-        Plot.tip(rows, Plot.pointer({ x: "x", y: "value", title: (d: { series: string; x: number | Date; value: number }) => `${d.series}, ${d.x instanceof Date ? d.x.toISOString().slice(0, 7) : d.x}: ${f(d.value)}` })),
+        Plot.tip(rows, Plot.pointer({ x: "x", y: "value", title: (d: { series: string; x: number | Date; value: number }) => `${d.series}, ${d.x instanceof Date ? d.x.toISOString().slice(0, daily ? 10 : 7) : d.x}: ${f(d.value)}` })),
       ],
     }) as SVGSVGElement;
   });
