@@ -11,7 +11,7 @@ export async function generateMetadata({ params }: { params: Promise<{ ticker: s
   return { title: c ? `${c.name} (${c.ticker})` : "Борса" };
 }
 
-const eur = (v: number | null | undefined) => (v == null ? "–" : Math.abs(v) >= 1e9 ? `${fmt(v / 1e9, 2)} млрд. €` : Math.abs(v) >= 1e6 ? `${fmt(v / 1e6, 1)} млн. €` : `${fmt(v / 1e3, 0)} хил. €`);
+const eur = (v: number | null | undefined) => (v == null ? "–" : Math.abs(v) >= 1e9 ? `${fmt(v / 1e9, 2)} млрд. €` : Math.abs(v) >= 1e6 ? `${fmt(v / 1e6, 1)} млн. €` : Math.abs(v) >= 1e4 ? `${fmt(v / 1e3, 0)} хил. €` : `${fmt(v, 0)} €`);
 const x = (v: number | null, d = 1) => (v == null ? "–" : `${fmt(v, d)}`);
 const pct = (v: number | null) => (v == null ? "–" : `${fmt(v * 100, 1)}%`);
 
@@ -57,10 +57,17 @@ export default async function Stock({ params }: { params: Promise<{ ticker: stri
               {first && <span className={`num font-semibold ${last.close >= first.close ? "text-[#2f7d57]" : "text-red"}`}>{last.close >= first.close ? "+" : "−"}{fmt(Math.abs((last.close / first.close - 1) * 100), 1)}% за периода</span>}
               <span className="text-sm text-muted">към {last.d}{P!.delayMin ? `, ${P!.delayMin} мин. закъснение` : ""}</span>
             </div>
-            <div className="ring-1 ring-rule rounded-sm p-3 bg-white"><MultiLine data={P!.points.map((p) => ({ series: c.ticker, x: p.d.slice(0, 7), value: p.close }))} unit=" €" /></div>
+            <div className="ring-1 ring-rule rounded-sm p-3 bg-white"><MultiLine data={P!.points.map((p) => ({ series: c.ticker, x: p.d, value: p.close }))} unit=" €" /></div>
+            <div className="grid gap-3 grid-cols-2 lg:grid-cols-4 mt-3">
+              <Stat l={`Отваряне / мин. / макс. на ${last.d.split("-").reverse().join(".")}`} v={`${fmt(last.open ?? last.close, 3)}`} s={`${fmt(last.low ?? last.close, 3)} – ${fmt(last.high ?? last.close, 3)} €`} />
+              <Stat l="Оборот за деня" v={eur(last.turnover)} s={`${fmt(last.vol ?? 0, 0)} акции в ${last.trades ?? "–"} сделки`} />
+              <Stat l="Мин. – макс. за периода" v={`${fmt(Math.min(...P!.points.map((p) => p.low ?? p.close)), 3)} – ${fmt(Math.max(...P!.points.map((p) => p.high ?? p.close)), 3)}`} s={`от ${first!.d.split("-").reverse().join(".")}`} />
+              <Stat l="Дни със сделки" v={fmt(P!.points.length, 0)} s={`оборот ${eur(P!.points.reduce((a, p) => a + (p.turnover ?? 0), 0))}`} />
+            </div>
+            <p className="text-xs text-muted mt-1">Източник: {P!.source}. Цена от последната сделка за деня. Дни без сделки липсват.</p>
           </>
         ) : (
-          <Pending><b>Цената и графиката</b> ще се появят тук. Данните за сделките на БФБ са само за абонати. Писахме на борсата на 10.12.2026 г. и ще ги пуснем със закъснение според условията ѝ.</Pending>
+          <Pending>От 30.10.2026 г. насам няма сделки с тази акция на борсата, затова няма цена. Ще се появи след първата сделка.</Pending>
         )}
       </section>
 

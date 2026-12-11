@@ -1,4 +1,4 @@
-name: Дружества на БФБ (референтни данни + връзки)
+name: Дружества на БФБ (референтни данни, връзки, сделки)
 on:
   # schedule (Cloudflare):
     # cf-cron: "17 19 * * 1-5"
@@ -9,6 +9,7 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -17,6 +18,7 @@ jobs:
       - run: python3 scripts/import-bse-weekly.py
       - run: node scripts/import-bse.mjs
       - run: node scripts/build-bse.mjs
+      - run: node scripts/import-bse-trades.mjs
       - name: Запис
         env: { GH_TOKEN: "${{ github.token }}" }
         run: |
