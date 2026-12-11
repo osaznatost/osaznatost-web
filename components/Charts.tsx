@@ -132,7 +132,7 @@ export function MultiLine({
       height,
       marginRight: endLabels ? Math.min(260, longest * 7.4) : 16,
       marginLeft: Math.max(...data.map((d) => Math.abs(d.value))) >= 10000 ? 62 : 44,
-      x: monthly ? { label: null, type: "utc" } : (() => {
+      x: monthly ? { label: null, type: "utc", tickFormat: (d: Date) => (d.getUTCMonth() === 0 ? String(d.getUTCFullYear()) : d.toLocaleDateString("bg-BG", { month: "short", timeZone: "UTC" })) } : (() => {
         // Само цели години: при широк екран Plot иначе слага междинни деления (2016, 2016,5 → „2016, 2017, 2017“).
         const ys = [...new Set(rows.map((d) => d.x as number))].sort((a, b) => a - b);
         const step = Math.max(1, Math.ceil(ys.length / Math.max(4, Math.floor(width / 70))));
