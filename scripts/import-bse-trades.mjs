@@ -15,7 +15,7 @@ const SOURCE = "Българска фондова борса — сделки с
 
 const list = JSON.parse(fs.readFileSync(`${OUT}/companies.json`, "utf8"));
 const byIsin = new Map(list.companies.map((c) => [c.isin, c]));
-const D = fs.existsSync(DAILY) ? JSON.parse(fs.readFileSync(DAILY, "utf8")) : { lastFile: "", days: {} };
+const D = fs.existsSync(DAILY) && !process.env.BSE_REBUILD ? JSON.parse(fs.readFileSync(DAILY, "utf8")) : { lastFile: "", days: {} };
 
 const get = async (u, tries = 3) => {
   for (let i = 1; ; i++) {
@@ -47,12 +47,18 @@ const add = (t) => {
   stats.notion[t.pricenotion] = (stats.notion[t.pricenotion] ?? 0) + 1;
   stats.cur[t.currency] = (stats.cur[t.currency] ?? 0) + 1;
   if (!byIsin.has(t.isin) || t.pricenotion !== "MONE" || typeof t.price !== "number" || t.price <= 0) return;
-  if (seen.has(t.transactionIdCode)) return;
-  seen.add(t.transactionIdCode);
   const q = Number(t.quantity) || 0;
   const day = t.tradedate.slice(0, 10), time = t.tradedate.slice(11, 19);
   const d = (D.days[day] ??= {});
   const r = d[t.isin];
+  // Анулирана сделка (flags CANC): вадим обема и оборота. Цените оставяме — анулирането е рядко.
+  if (String(t.flags ?? "").includes("CANC")) {
+    if (r) { r[4] = Math.max(0, r[4] - q); r[5] = Math.max(0, r[5] - q * t.price); r[6] = Math.max(0, r[6] - 1); }
+    stats.canc = (stats.canc ?? 0) + 1;
+    return;
+  }
+  if (seen.has(t.transactionIdCode)) return;
+  seen.add(t.transactionIdCode);
   // [open, high, low, close, volume, turnover, trades, firstTime, lastTime]
   if (!r) d[t.isin] = [t.price, t.price, t.price, t.price, q, q * t.price, 1, time, time];
   else {

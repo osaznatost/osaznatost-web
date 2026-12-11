@@ -3,6 +3,8 @@ on:
   # schedule (Cloudflare):
     # cf-cron: "17 19 * * 1-5"
   workflow_dispatch:
+    inputs:
+      rebuild: { description: "Изтегли наново целия архив със сделки (1)", required: false, default: "" }
 permissions:
   contents: write
   actions: write
@@ -19,6 +21,7 @@ jobs:
       - run: node scripts/import-bse.mjs
       - run: node scripts/build-bse.mjs
       - run: node scripts/import-bse-trades.mjs
+        env: { BSE_REBUILD: "${{ inputs.rebuild }}" }
       - name: Запис
         env: { GH_TOKEN: "${{ github.token }}" }
         run: |
