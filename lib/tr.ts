@@ -64,8 +64,11 @@ export async function relatedFirms(eik: string) {
     if (p.key.startsWith("EIK:")) continue;
     for (const { eik: e } of await firmsOfPerson(p.name)) if (e !== eik.slice(0, 9)) out.set(e, [...new Set([...(out.get(e) ?? []), p.name])]);
   }
-  const tr = await trMany([...out.keys()]);
-  return [...out.entries()].map(([e, via]) => ({ eik: e, firm: tr.get(e) ?? null, via }));
+  // Всяка свързана фирма зарежда своя дял от Търговския регистър (до ~9 MB). При групи като Софарма с десетки
+  // свързани фирми това надхвърля паметта на Worker (128 MB), затова подробности само за първите 30.
+  const keys = [...out.keys()].sort((a, b) => (out.get(b)!.length - out.get(a)!.length)).slice(0, 30);
+  const tr = await trMany(keys);
+  return keys.map((e) => ({ eik: e, firm: tr.get(e) ?? null, via: out.get(e)! }));
 }
 
 const addrKey = (a: string) => a.replace(/^Държава:\s*БЪЛГАРИЯ\s*/i, "").replace(/,?\s*(ет\.|етаж|ап\.|апартамент|офис|оф\.|вх\.)\s*[^,]*/gi, "").replace(/\s+/g, " ").trim().toUpperCase();

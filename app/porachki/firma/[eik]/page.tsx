@@ -123,10 +123,7 @@ async function Content({ params }: { params: Promise<{ eik: string }> }) {
   const { localPage } = await peopleLinks();
   const { eik } = await params;
   if (!/^\d{9,13}$/.test(eik)) notFound();
-  const T = Date.now(), dbg = (m: string) => { if (eik === "103267194") console.log(`firma ${m} ${Date.now() - T}ms`); };
-  dbg("start");
   const [s, contracts, annexes, offs] = await Promise.all([supplierStats(eik), supplierContracts(eik), supplierAnnexes(eik), officialLinks(eik)]);
-  dbg(`data c=${contracts.length} a=${annexes.length} o=${offs.length}`);
   if (!s && !contracts.length) {
     const t0 = await trFor(eik);
     // Фирмата не е в нашия извлечък от регистъра, но е свързана с длъжностно лице: името е от неговия файл с връзки
@@ -167,9 +164,7 @@ async function Content({ params }: { params: Promise<{ eik: string }> }) {
   for (const [i, r] of offs.slice(0, 8).entries()) net.push({ id: `o${i}`, label: r.n, sub: `${r.r.toLowerCase()} · ${r.via ? `през ${r.via.toLowerCase().replace(/(^|\s)(\p{L})/gu, (_, a, b) => a + b.toUpperCase())}` : "пряко"}`, href: officialHref(r), group: "politician" });
   // Същата сметка като на страницата на договора: връзки по Търговския регистър и контекст (зависимост, дял, общи хора).
   // Контекстът е по-тежък, затова се смята за първите 10 договора по предварителна оценка.
-  dbg("pre-political");
   const political = await linkStrength([eik]);
-  dbg("political");
   // При фирми с хиляди договори (Софарма трейдинг) смятането на флаговете за всичките 200 изтичаше:
   // всеки договор чете свои файлове (КЗК, сигнали по поръчка, ТР). Смятаме ги за последните FLAG_N.
   const FLAG_N = 60;
@@ -182,7 +177,6 @@ async function Content({ params }: { params: Promise<{ eik: string }> }) {
   // за десетки фирми; при фирми със стотици договори това надхвърля паметта на Worker (128 MB). Там го пропускаме.
   const big = (s?.contracts ?? contracts.length) > 300;
   const top = new Set(big ? [] : [...pre].sort((a, b) => b.score - a.score).slice(0, 10));
-  dbg("pre");
   const scored = await Promise.all(pre.map(async (x) => {
     if (!top.has(x)) return { c: x.c, f: x.f, score: x.score };
     const f = await contractFlags(x.c, x.ax, political, await contractContext(x.c));
@@ -195,7 +189,6 @@ async function Content({ params }: { params: Promise<{ eik: string }> }) {
   for (const c of contracts) if (c.contract_date) years.set(c.contract_date.slice(0, 4), (years.get(c.contract_date.slice(0, 4)) ?? 0) + (c.contract_value_eur ?? 0));
   const annexSum = annexes.reduce((x, a) => x + Math.max(0, a.value_difference_eur ?? 0), 0);
 
-  dbg("render");
   return (
     <>
       <Title small back={{ href: "/porachki", label: "Поръчки" }} kicker={`Изпълнител · ЕИК ${eik}`}
