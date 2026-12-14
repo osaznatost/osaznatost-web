@@ -8,4 +8,4 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
-      - run: node probe/raw.mjs "https://zemen-bg.com/news" "https://zemen-bg.com/news?page=2" "https://zemen-bg.com/council/dneven-red-zasedaniq"
+      - run: node probe/raw.mjs "https://staging.egov.bg/wps/portal/mun-batak/municipal-council/decisions" "https://batak.egov.bg/wps/portal/mun-batak/municipal-council/decisions" "https://pordim.egov.bg/" "https://staging.egov.bg/wps/portal/pordim"
