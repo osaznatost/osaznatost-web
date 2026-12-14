@@ -1,11 +1,11 @@
 name: probe
-on: push
+on: workflow_dispatch
 jobs:
-  t:
+  p:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
-      - run: npm i --no-save playwright@1 >/dev/null 2>&1 && npx playwright install --with-deps chromium >/dev/null 2>&1 && node probe/render.mjs "https://staging.egov.bg/wps/portal/pordim/municipality-pordim/municipal-council/protocols-and-decisions/protokoli-mandat-2023-2027/protokoli-mandat-2023-2027"
+      - run: node probe/raw.mjs "https://old.tsenovo.eu/" "https://old.tsenovo.eu/obs/zasedaniya/resheniya"
