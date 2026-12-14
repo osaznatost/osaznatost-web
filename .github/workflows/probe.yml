@@ -8,4 +8,4 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
-      - run: node probe/sites.mjs "https://varshets.bg/общински-съвет-вършец/заседания/протоколи-от-заседания" "https://staging.egov.bg/wps/portal/elena/municipality-elena/municipal-council/protocols-and-decisions/decisions/mandat2023-2027?query=&cP=12&from=01.11.2023&to=14.12.2026" https://pordim.bg/ https://www.chavdar.eu/ https://www.kuklen.org/
+      - run: node probe/sites.mjs "https://varshets.bg/общински-съвет-вършец/заседания/протоколи-от-заседания/14290-протокол-№-49-от-заседание-на-общински-съвет-вършец,-проведено-на-30-11-2026-г"
