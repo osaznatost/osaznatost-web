@@ -12,6 +12,7 @@ if (!URL_ || !KEY) throw new Error("Липсват SUPABASE_URL или SUPABASE_
 const H = { apikey: KEY, Authorization: `Bearer ${KEY}` };
 const DIR = process.env.PROC_DUMP_DIR || "/tmp/proc-dump";
 const PAGE = 1000;
+const WINDOW = Number(process.env.WINDOW_DAYS ?? 14);
 const ALL = [["proc_contracts", "id", true], ["proc_annexes", "id", true], ["proc_buyers", "eik", false], ["proc_import_state", "feed", false]];
 const ONLY = process.env.TABLES ? new Set(process.env.TABLES.split(/[ ,]+/)) : null;
 const FULL = process.env.FULL === "1" || new Date().getUTCDate() === 1;
@@ -44,10 +45,14 @@ for (const [t, key, incr] of ALL) {
   // нови/променени редове (при пълно сваляне — всички), по ключ
   const fresh = new Map();
   if (since) {
-    // Няма индекс по imported_at: един последователен преглед с подреждане по imported_at е бърз,
-    // докато обхождането по id с филтър изтича. Новите редове за ден са малко — страници с отместване.
+    // Няма индекс по imported_at, а прегледът на цялата таблица изтича. Затова новите редове се взимат по
+    // индекса на датата: договорите с дата на договора (анексите — с дата на публикуване) от последните
+    // WINDOW дни, плюс тези след последния внос. Изпуснатото (стари дати, внесени късно) се хваща при
+    // пълното сваляне на 1-во число.
+    const from = new Date(Date.parse(since) - WINDOW * 864e5).toISOString().slice(0, 10);
+    const dcol = t === "proc_contracts" ? "contract_date" : "published_at";
     for (let off = 0; ; off += PAGE) {
-      const rows = await get(`${t}?select=*&imported_at=gt.${encodeURIComponent(since)}&order=imported_at.asc,${key}.asc&limit=${PAGE}&offset=${off}`);
+      const rows = await get(`${t}?select=*&${dcol}=gte.${from}&order=${dcol}.desc,${key}.asc&limit=${PAGE}&offset=${off}`);
       for (const r of rows) fresh.set(r[key], r);
       if (rows.length < PAGE) break;
     }
