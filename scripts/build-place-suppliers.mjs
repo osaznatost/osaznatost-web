@@ -106,6 +106,8 @@ if (!process.env.ONLY && !process.env.RISK_ONLY) {
     mkdirSync(SD, { recursive: true });
     for (const [e, x] of st) ((sh[String(e).slice(0, 2).padEnd(2, "_")] ??= {})[e] = [x.n, Math.round(x.t), x.b.size, x.s, x.f, x.l, x.name]);
     for (const [k, v] of Object.entries(sh)) writeFileSync(`${SD}/${k}.json`, JSON.stringify(v));
+    // За търсенето по име на фирма (вместо ilike върху бавния изглед): име и сума, подредени по сума.
+    writeFileSync("data/proc/supplier-names.json", JSON.stringify([...st].filter(([, x]) => x.name).sort((a, b) => b[1].t - a[1].t).map(([e, x]) => [e, x.name, Math.round(x.t)])));
     console.log(`Справки по фирма: ${st.size}`);
   }
   const D = "data/proc/supplier-totals";
