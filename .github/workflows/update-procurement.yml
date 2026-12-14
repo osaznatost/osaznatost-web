@@ -33,12 +33,35 @@ jobs:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
         run: if [ -n "${{ github.event.inputs.from }}" ]; then CHANGES_ONLY=1 node scripts/import-procurement.mjs "${{ github.event.inputs.from }}"; else node scripts/import-procurement.mjs; fi
-      - name: Къде се намира всеки възложител
+      - name: Нощно ли е пускането
+        id: night
+        # Пълните прегледи — веднъж на ден (първото пускане след полунощ UTC).
+        run: if [ "$(date -u +%H)" -lt 3 ] || [ "${{ github.event_name }}" = push ]; then echo "on=1" >> $GITHUB_OUTPUT; else echo "Възложителите се преглеждат веднъж на ден"; fi
+      - if: steps.night.outputs.on
+        name: Общото копие на договорите (от кеша, без четене на базата)
+        uses: actions/cache/restore@v4
+        with:
+          path: /tmp/proc-dump
+          key: proc-dump-none-${{ github.run_id }}
+          restore-keys: proc-dump-
+      - name: Общо копие на договорите (само новите редове; пълно на 1-во число)
+        if: steps.night.outputs.on
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
-        # Пълен преглед на таблицата: веднъж на ден (първото пускане след полунощ UTC), за да пазим дисковия бюджет на базата.
-        run: if [ "$(date -u +%H)" -lt 3 ] || [ "${{ github.event_name }}" = push ]; then node scripts/build-buyers.mjs && node scripts/build-place-suppliers.mjs; else echo "Възложителите се преглеждат веднъж на ден"; fi
+        run: node scripts/proc-dump.mjs
+      - name: Къде се намира всеки възложител
+        if: steps.night.outputs.on
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+        run: node scripts/build-buyers.mjs && TABLES=proc_buyers node scripts/proc-dump.mjs && node scripts/build-place-suppliers.mjs
+      - name: Запазване на общото копие за другите задачи
+        if: always() && steps.night.outputs.on
+        uses: actions/cache/save@v4
+        with:
+          path: /tmp/proc-dump
+          key: proc-dump-${{ github.run_id }}-${{ github.run_attempt }}
       - name: Запис на промените
         if: always()
         run: |

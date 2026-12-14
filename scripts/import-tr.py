@@ -85,7 +85,22 @@ SUP = "scripts/tr-suppliers.json"
 tot = {}
 cached = json.load(open(SUP)) if os.path.exists(SUP) else {}
 fresh = cached.get("at", "") >= (date.today() - timedelta(days=7)).isoformat()
-if os.environ.get("ONLY_EIKS") or fresh:
+DUMP = os.environ.get("PROC_DUMP_DIR", "/tmp/proc-dump") + "/proc_contracts.jsonl.gz"
+if not os.environ.get("ONLY_EIKS") and not fresh and os.path.exists(DUMP):
+    # общото копие на договорите (scripts/proc-dump.mjs): без пълно четене на базата
+    import gzip
+    with gzip.open(DUMP, "rt", encoding="utf-8") as fh:
+        for line in fh:
+            r = json.loads(line)
+            for e in r.get("supplier_eiks") or []:
+                if re.fullmatch(r"\d{9}|\d{13}", e or ""): tot[e[:9]] = tot.get(e[:9], 0) + (r.get("contract_value_eur") or 0) / max(1, len(r["supplier_eiks"]))
+    if tot:
+        json.dump({"at": date.today().isoformat(), "tot": {k: round(v) for k, v in tot.items()}}, open(SUP, "w"))
+        fresh = True
+        print("Изпълнители от общото копие:", len(tot))
+if tot:
+    pass
+elif os.environ.get("ONLY_EIKS") or fresh:
     tot = cached.get("tot", {})
     print("Изпълнители от кеша от", cached.get("at"))
 else:

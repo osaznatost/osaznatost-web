@@ -24,6 +24,12 @@ jobs:
     timeout-minutes: 350
     steps:
       - uses: actions/checkout@v4
+      - name: Общото копие на договорите (от кеша, без четене на базата)
+        uses: actions/cache/restore@v4
+        with:
+          path: /tmp/proc-dump
+          key: proc-dump-none-${{ github.run_id }}
+          restore-keys: proc-dump-
       - name: Четене от Агенция по вписванията
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}

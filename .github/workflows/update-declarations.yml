@@ -66,6 +66,12 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - name: Общото копие на договорите (от кеша, без четене на базата)
+        uses: actions/cache/restore@v4
+        with:
+          path: /tmp/proc-dump
+          key: proc-dump-none-${{ github.run_id }}
+          restore-keys: proc-dump-
       - name: Свързване с обществените поръчки
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}

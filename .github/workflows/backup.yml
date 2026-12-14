@@ -1,4 +1,6 @@
 name: Архивно копие на базата
+# Седмично архивно копие от общото копие на договорите (scripts/proc-dump.mjs): от базата се теглят само
+# редовете, добавени след последното копие; пълно сваляне — на 1-во число. Пазене като artifact 35 дни.
 on:
   # schedule (Cloudflare):
     # cf-cron: "13 1 * * 1"   # всеки понеделник
@@ -13,14 +15,25 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
-      - run: node scripts/backup-db.mjs
+      - name: Общото копие на договорите (от кеша)
+        uses: actions/cache/restore@v4
+        with:
+          path: /tmp/proc-dump
+          key: proc-dump-none-${{ github.run_id }}
+          restore-keys: proc-dump-
+      - name: Новите редове от базата
+        run: node scripts/proc-dump.mjs
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
       - name: Размер на архива
-        run: du -h backup/* && du -sh backup
+        run: du -h /tmp/proc-dump/* && du -sh /tmp/proc-dump
       - uses: actions/upload-artifact@v4
         with:
           name: baza-${{ github.run_number }}
-          path: backup/
+          path: /tmp/proc-dump/
           retention-days: 35
+      - uses: actions/cache/save@v4
+        with:
+          path: /tmp/proc-dump
+          key: proc-dump-${{ github.run_id }}-${{ github.run_attempt }}
