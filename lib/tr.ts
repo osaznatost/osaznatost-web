@@ -1,5 +1,6 @@
 // Търговският регистър за фирмите с обществени поръчки (data/tr, събрано от scripts/import-tr.py).
-import { data } from "@/lib/data";
+import { data, dataFine } from "@/lib/data";
+import { createHash } from "node:crypto";
 
 export type TrPerson = { name: string; eik?: string; country?: string; share?: string };
 export type TrFirm = {
@@ -8,7 +9,7 @@ export type TrFirm = {
   managers: TrPerson[]; board: TrPerson[]; partners: TrPerson[]; owner: TrPerson[]; ubo: TrPerson[]; procurator: TrPerson[];
 };
 export async function trFor(eik: string): Promise<TrFirm | null> {
-  return (await data<Record<string, TrFirm>>(`tr/${eik.slice(0, 2)}.json`))?.[eik.slice(0, 9)] ?? null;
+  return (await dataFine<Record<string, TrFirm>>(`tr3/${eik.slice(0, 3)}.json`, `tr/${eik.slice(0, 2)}.json`))?.[eik.slice(0, 9)] ?? null;
 }
 /** Фирмите по ЕИК наведнъж: ЕИК → запис или null. */
 export async function trMany(eiks: string[]): Promise<Map<string, TrFirm | null>> {
@@ -18,8 +19,9 @@ export async function trMany(eiks: string[]): Promise<Map<string, TrFirm | null>
 }
 /** Фирмите, в които човек с тези три имена е управител, съдружник или собственик. Съвпадение по имена, не по ЕГН. */
 export async function firmsOfPerson(name: string) {
-  const people = (await data<Record<string, [string, string][]>>("tr/people.json")) ?? {};
-  const rows = people[name.toUpperCase().replace(/\s+/g, " ").trim()] ?? [];
+  const key = name.toUpperCase().replace(/\s+/g, " ").trim();
+  const people = (await dataFine<Record<string, [string, string][]>>(`tr-people/${createHash("md5").update(key).digest("hex").slice(0, 2)}.json`, "tr/people.json")) ?? {};
+  const rows = people[key] ?? [];
   const by = new Map<string, string[]>();
   for (const [eik, role] of rows) by.set(eik, [...new Set([...(by.get(eik) ?? []), role])]);
   const tr = await trMany([...by.keys()]);
