@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { connection } from "next/server";
-import { data } from "@/lib/data";
+import { data, dataFine } from "@/lib/data";
 import { firmUrl, fmtEur, placeSuppliersAll, supplierStats } from "@/lib/procurement";
 import { findMunicipality } from "@/lib/places";
 import { type TrFirm, trFor, trMany } from "@/lib/tr";
@@ -295,7 +295,7 @@ export async function MuniLinks({ code }: { code: string }) {
 /** Обратният индекс: всички фирми от профилите на лицата (пряко или през общ съдружник), не само изпълнителите. */
 async function firmRev(eik: string): Promise<Rev[]> {
   const e = eik.slice(0, 9);
-  return (await data<Record<string, Rev[]>>(`tr-links/by-firm/${e.slice(0, 3)}.json`))?.[e] ?? (await data<Record<string, Rev[]>>("tr-links/by-firm.json"))?.[e] ?? [];
+  return (await dataFine<Record<string, Rev[]>>(`tr-links/by-firm4/${e.slice(0, 4)}.json`, `tr-links/by-firm/${e.slice(0, 3)}.json`))?.[e] ?? (await data<Record<string, Rev[]>>("tr-links/by-firm.json"))?.[e] ?? [];
 }
 
 /** Длъжностните лица, свързани с фирмата по Търговския регистър (пряко или през човек от друга обща фирма). */
@@ -338,7 +338,7 @@ export async function FirmOfficials({ eik }: { eik: string }) {
 
 /** За страницата на фирмата: кой е бил управител, съдружник или собственик и кога (историята от Търговския регистър). */
 export async function FirmHistory({ eik }: { eik: string }) {
-  const rec = (await data<Record<string, { name: string; people: Other[] }>>(`tr-hist/${eik.slice(0, 2)}.json`))?.[eik.slice(0, 9)];
+  const rec = (await dataFine<Record<string, { name: string; people: Other[] }>>(`tr-hist3/${eik.slice(0, 3)}.json`, `tr-hist/${eik.slice(0, 2)}.json`))?.[eik.slice(0, 9)];
   if (!rec?.people.length) return null;
   const byName = new Map<string, { n: string; eik?: string; roles: Other[] }>();
   for (const p of rec.people) { const k = p.n.toUpperCase(); const v = byName.get(k) ?? { n: p.n, eik: p.eik, roles: [] }; v.roles.push(p); byName.set(k, v); }

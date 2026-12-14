@@ -44,3 +44,9 @@ next-env.d.ts
 .wrangler
 .dev.vars
 data/changes/council.json
+
+# фини дялове за Worker-а (scripts/reshard.mjs при качване)
+/data/tr3/
+/data/tr-people/
+/data/tr-hist3/
+/data/tr-links/by-firm4/
