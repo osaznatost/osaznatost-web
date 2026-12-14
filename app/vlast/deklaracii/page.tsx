@@ -1,5 +1,6 @@
 import { data } from "@/lib/data";
 import Link from "next/link";
+import { getMp } from "@/lib/parliament";
 import { Anchor, SectionNav } from "@/components/SectionNav";
 import { Page, Title } from "@/components/ui";
 
@@ -122,7 +123,7 @@ export default async function Deklaracii() {
 }
 
 function TRow({ t }: { t: TL }) {
-  const who = t.kind === "mp" && t.mpId ? <Link href={`/parlament/deputat/${t.mpId}`}><b>{t.who}</b></Link> : <b>{t.who}</b>;
+  const who = t.kind === "mp" && t.mpId && getMp(Number(t.mpId)) ? <Link href={`/parlament/deputat/${t.mpId}`}><b>{t.who}</b></Link> : <b>{t.who}</b>;
   return (
     <li className="py-2 border-b border-rule">
       {who} <span className="text-muted text-sm">{t.kind === "mp" ? `народен представител${t.party ? `, ${t.party}` : ""}` : t.position ?? "длъжностно лице"}</span>
