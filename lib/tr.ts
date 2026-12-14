@@ -91,7 +91,7 @@ export const trPeople = async () => (await data<Record<string, [string, string, 
 /** Връзките за една фирма (чете само нужния дял от индекса). */
 export async function trHits(eik: string): Promise<TrHit[]> {
   const e = eik.slice(0, 9);
-  return (await data<Record<string, TrHit[]>>(`tr-links/eik/${e.slice(0, 2)}.json`))?.[e] ?? [];
+  return (await data<Record<string, TrHit[]>>(`tr-links/eik/${e.slice(0, 3)}.json`))?.[e] ?? [];
 }
 /** Връзките за много фирми наведнъж: ЕИК → връзки. */
 export async function trHitsMany(eiks: string[]) {
