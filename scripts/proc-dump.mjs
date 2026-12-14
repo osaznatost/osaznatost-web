@@ -45,14 +45,19 @@ for (const [t, key, incr] of ALL) {
   // нови/променени редове (при пълно сваляне — всички), по ключ
   const fresh = new Map();
   if (since) {
-    // Няма индекс по imported_at, а прегледът на цялата таблица изтича. Затова новите редове се взимат по
-    // индекса на датата: договорите с дата на договора (анексите — с дата на публикуване) от последните
+    // Обновени редове (imported_at не се сменя при повторен внос) — по индекса на датата: договорите с дата на договора (анексите — с дата на публикуване) от последните
     // WINDOW дни, плюс тези след последния внос. Изпуснатото (стари дати, внесени късно) се хваща при
     // пълното сваляне на 1-во число.
     const from = new Date(Date.parse(since) - WINDOW * 864e5).toISOString().slice(0, 10);
     const dcol = t === "proc_contracts" ? "contract_date" : "published_at";
     for (let off = 0; ; off += PAGE) {
       const rows = await get(`${t}?select=*&${dcol}=gte.${from}&order=${dcol}.desc,${key}.asc&limit=${PAGE}&offset=${off}`);
+      for (const r of rows) fresh.set(r[key], r);
+      if (rows.length < PAGE) break;
+    }
+    // Новите редове по imported_at (индекс от 14.12.2026) — хваща и внесените късно със стари дати.
+    for (let off = 0; ; off += PAGE) {
+      const rows = await get(`${t}?select=*&imported_at=gt.${encodeURIComponent(since)}&order=imported_at.asc,${key}.asc&limit=${PAGE}&offset=${off}`);
       for (const r of rows) fresh.set(r[key], r);
       if (rows.length < PAGE) break;
     }
