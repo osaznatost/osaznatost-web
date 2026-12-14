@@ -36,7 +36,9 @@ for (const f of readdirSync(DIR).filter((f) => /^([A-Z]{3}\d{2}|MP|GOV)\.json$/.
 // Разделено по първите две цифри на ЕИК, за да не се зарежда целият индекс (паметта в Workers е 128 MB).
 mkdirSync(`${DIR}/eik`, { recursive: true });
 const sh = {};
-for (const [e, v] of Object.entries(idx)) (sh[e.slice(0, 2)] ??= {})[e] = v;
+// По първите три цифри: делът „20…“ (новите фирми) стигна 27 MB, над тавана от 25 MB на Cloudflare.
+for (const f of readdirSync(`${DIR}/eik`)) if (/^\d{2,3}\.json$/.test(f)) rmSync(`${DIR}/eik/${f}`);
+for (const [e, v] of Object.entries(idx)) (sh[e.slice(0, 3)] ??= {})[e] = v;
 for (const [k, v] of Object.entries(sh)) writeFileSync(`${DIR}/eik/${k}.json`, JSON.stringify(v));
 writeFileSync(`${DIR}/eik/people.json`, JSON.stringify(P));
 if (existsSync(`${DIR}/eik-index.json`)) rmSync(`${DIR}/eik-index.json`);
