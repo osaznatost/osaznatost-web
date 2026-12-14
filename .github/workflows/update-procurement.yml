@@ -11,6 +11,9 @@ on:
       night:
         description: "Пусни и нощните прегледи (1)"
         required: false
+      redo:
+        description: "Внеси наново дни от дата (ГГГГ-ММ-ДД) до вчера, със запис в базата"
+        required: false
   push:
     branches: [main]
     paths: [scripts/import-procurement.mjs, scripts/build-buyers.mjs]
@@ -35,7 +38,7 @@ jobs:
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
-        run: if [ -n "${{ github.event.inputs.from }}" ]; then CHANGES_ONLY=1 node scripts/import-procurement.mjs "${{ github.event.inputs.from }}"; else node scripts/import-procurement.mjs; fi
+        run: if [ -n "${{ github.event.inputs.redo }}" ]; then node scripts/import-procurement.mjs "${{ github.event.inputs.redo }}"; elif [ -n "${{ github.event.inputs.from }}" ]; then CHANGES_ONLY=1 node scripts/import-procurement.mjs "${{ github.event.inputs.from }}"; else node scripts/import-procurement.mjs; fi
       - name: Нощно ли е пускането
         id: night
         # Пълните прегледи — веднъж на ден (първото пускане след полунощ UTC).
