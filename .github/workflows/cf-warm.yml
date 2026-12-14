@@ -1,17 +1,16 @@
 # Загряване на кеша след всяко успешно качване (отделно, за да не забавя следващото качване).
 name: cf-warm
+# Преди се пускаше след всяко качване (~11 пъти на ден) и при всяко минаване обновяваше кеша от Supabase:
+# това беше основният изходящ трафик на базата. KV пази отговорите между качванията, затова стига веднъж на ден.
 on:
-  workflow_run:
-    workflows: [deploy-cloudflare]
-    types: [completed]
+  # cf-cron: "41 5 * * *"
   workflow_dispatch:
 concurrency:
   group: cf-warm
   cancel-in-progress: true
 jobs:
   warm:
-    if: ${{ github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success' }}
-    runs-on: ubuntu-latest
+        runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4

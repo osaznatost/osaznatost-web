@@ -28,10 +28,10 @@ export type Annex = {
 };
 export type SupplierStats = { eik: string; name: string; contracts: number; total_eur: number | null; buyers: number; single_offer: number; first_date: string; last_date: string };
 
-/** Заявка към Supabase (само четене). Кешира се за час. */
+/** Заявка към Supabase (само четене). В паметта за час, в KV 12 часа (после се обновява във фона). */
 function q<T>(path: string): Promise<T[]> {
   if (!URL_ || !KEY) return Promise.resolve([]);
-  return memo(`sb:${path}`, HOUR, () => kvCached<T[] | null>(`sb:${path}`, 3 * 3600, async () => {
+  return memo(`sb:${path}`, HOUR, () => kvCached<T[] | null>(`sb:${path}`, 12 * 3600, async () => {
     const res = await fetch(`${URL_}/rest/v1/${path}`, { headers: { apikey: KEY } });
     return res.ok ? res.json() : null;
   }, (v) => v !== null).then((v) => v ?? []));
@@ -157,12 +157,14 @@ export const placeSuppliersAll = async (code: string): Promise<PlaceSupplier[]> 
   (await data<PlaceSupplier[]>(`proc/place-suppliers/${code}.json`))?.slice(0, 2000) ??
   q<PlaceSupplier>(`proc_place_suppliers?municipality_code=eq.${code}&order=total_eur.desc.nullslast&limit=2000`);
 /** Всички договори и анекси на възложителите в една община от дадена дата (за „Проекти“). */
+// Само колоните, които страниците за община/населено място/инвестиция ползват (select * теглеше ~45 колони × до 2000 реда).
+const MUNI_COLS = "id,tender_id,tender_name,buyer_eik,buyer_name,contract_number,contract_date,contract_period_days,contract_value_eur,contract_currency,offers_count,supplier_eiks,supplier_names";
 export const muniContracts = (code: string, since: string) =>
-  q<Contract>(`proc_contracts_geo?municipality_code=eq.${code}&contract_date=gte.${since}&order=contract_date.desc&limit=2000`);
+  q<Contract>(`proc_contracts_geo?select=${MUNI_COLS}&municipality_code=eq.${code}&contract_date=gte.${since}&order=contract_date.desc&limit=2000`);
 /** Само полетата за проверката „нова фирма“ (договори от 30 000 €): много по-малко данни за големите общини. */
 export const muniContractsLite = async (code: string, since: string) =>
   (await placeRisk({ obshtina: code }, since))?.lite.filter((c) => (c.contract_date ?? "") >= since) ?? q<Pick<Contract, "contract_date" | "contract_value_eur" | "supplier_eiks" | "supplier_names">>(`proc_contracts_geo?select=contract_date,contract_value_eur,supplier_eiks,supplier_names&municipality_code=eq.${code}&contract_date=gte.${since}&contract_value_eur=gte.30000&order=contract_date.desc&limit=2000`);
 export const muniAnnexes = (code: string, since: string) =>
-  q<Annex>(`proc_annexes_geo?municipality_code=eq.${code}&published_at=gte.${since}&order=published_at.desc&limit=2000`);
+  q<Annex>(`proc_annexes_geo?select=buyer_eik,contract_number,value_difference_eur&municipality_code=eq.${code}&published_at=gte.${since}&order=published_at.desc&limit=2000`);
 /** Произволна заявка за четене (за търсенето). */
 export const rawQuery = <T,>(path: string) => q<T>(path);
