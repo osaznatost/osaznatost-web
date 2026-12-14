@@ -1,3 +1,4 @@
+import { readDump } from "./lib/proc-dump.mjs";
 // Изпълнителите на възложителите във всяка община (сбор по фирма), записани като файлове data/proc/place-suppliers/<код>.json.
 // Изгледът proc_place_suppliers е твърде бавен за големите общини (Бургас, София) и заявката от сайта изтича;
 // затова сборът се прави тук, веднъж на ден, на страници по 1000 договора.
@@ -22,7 +23,13 @@ async function get(path, tries = 4) {
 
 // възложители по община
 const buyers = new Map();
-for (let off = 0; ; off += 1000) {
+// Общото копие на договорите (scripts/proc-dump.mjs), ако го има: без хиляди заявки към базата.
+const DB = await readDump("proc_buyers", ["eik", "municipality_code"]);
+const DC = DB ? await readDump("proc_contracts", ["id", "buyer_eik", "supplier_eiks", "supplier_names", "contract_value_eur"]) : null;
+const byBuyer = new Map();
+if (DC) for (const c of DC) (byBuyer.get(c.buyer_eik) ?? byBuyer.set(c.buyer_eik, []).get(c.buyer_eik)).push(c);
+if (DB) for (const b of DB) if (b.municipality_code) (buyers.get(b.municipality_code) ?? buyers.set(b.municipality_code, []).get(b.municipality_code)).push(b.eik);
+for (let off = 0; !DB; off += 1000) {
   const rows = await get(`proc_buyers?select=eik,municipality_code&municipality_code=not.is.null&order=eik&limit=1000&offset=${off}`);
   for (const b of rows) (buyers.get(b.municipality_code) ?? buyers.set(b.municipality_code, []).get(b.municipality_code)).push(b.eik);
   if (rows.length < 1000) break;
@@ -33,7 +40,15 @@ let done = 0;
 async function one(code, eiks) {
   const by = new Map();
   // по възложители на групи (индекс по buyer_eik), на страници по id
-  for (let i = 0; i < eiks.length; i += 40) {
+  const add = (c) => (c.supplier_eiks ?? []).forEach((e, k) => {
+    if (!e) return;
+    const x = by.get(e) ?? { eik: e, name: c.supplier_names?.[k] ?? e, contracts: 0, total_eur: 0 };
+    x.contracts++; x.total_eur += c.contract_value_eur ?? 0;
+    if ((c.supplier_names?.[k] ?? "") > x.name) x.name = c.supplier_names[k];
+    by.set(e, x);
+  });
+  if (DC) for (const e of eiks) for (const c of byBuyer.get(e) ?? []) add(c);
+  for (let i = 0; !DC && i < eiks.length; i += 40) {
     const inq = `buyer_eik=in.(${eiks.slice(i, i + 40).map((e) => encodeURIComponent(`"${String(e).replace(/"/g, '\\"')}"`)).join(",")})`;
     let last = "";
     for (;;) {
@@ -63,8 +78,8 @@ console.log(`Готово: ${done} общини`);
 if (!process.env.ONLY && !process.env.RISK_ONLY) {
   const tot = new Map();
   let last = "", n = 0;
-  for (;;) {
-    const rows = await get(`proc_contracts?select=id,supplier_eiks,contract_value_eur${last ? `&id=gt.${encodeURIComponent(last)}` : ""}&order=id&limit=1000`);
+  for (let pass = 0; ; pass++) {
+    const rows = DC ? (pass ? [] : DC) : await get(`proc_contracts?select=id,supplier_eiks,contract_value_eur${last ? `&id=gt.${encodeURIComponent(last)}` : ""}&order=id&limit=1000`);
     for (const c of rows) for (const e of new Set(c.supplier_eiks ?? [])) {
       if (!e) continue;
       const x = tot.get(e) ?? [0, 0];

@@ -1,3 +1,4 @@
+import { readDump } from "./lib/proc-dump.mjs";
 // Свързва декларираните дружества (data/declarations/<година>.json) с изпълнителите на обществени поръчки.
 // Правило (еднакво за всички): името на дружеството в декларацията и името на изпълнителя съвпадат след
 // нормализиране (без кавички, правна форма и препинателни знаци). Ако едно име отговаря на повече от една фирма (ЕИК),
@@ -40,13 +41,19 @@ const sup = new Map(); // eik → {names:Set, n, eur, buyers: Map(eik→{name,n,
 const subs = new Map(); // eik → {names:Set, n, mains: Map(eik→{name,n}), buyers: Map(eik→{name,n})} — като подизпълнител
 const PAGE = 1000;
 let lastId = null, done = 0;
-for (;;) {
+// Общото копие на договорите (scripts/proc-dump.mjs), ако го има: без пълно четене на базата.
+const DUMP = await readDump("proc_contracts", ["id", "supplier_eiks", "supplier_names", "buyer_eik", "buyer_name", "contract_value_eur", "contract_date", "subcontractor_eiks", "subcontractor_names"]);
+for (let pass = 0; ; pass++) {
+  let rows;
+  if (DUMP) rows = pass ? [] : DUMP;
+  else {
   // Страниране по ключ (id > последния), не по отместване: отместването над ~150 хил. реда изтича.
   const flt = lastId ? `&id=gt.${encodeURIComponent(lastId)}` : "";
   let r = null;
   for (let a = 0; a < 4 && !r?.ok; a++) { r = await fetch(`${URL_}/rest/v1/proc_contracts?select=id,supplier_eiks,supplier_names,buyer_eik,buyer_name,contract_value_eur,contract_date,subcontractor_eiks,subcontractor_names&order=id&limit=${PAGE}${flt}`, { headers: H }); if (!r.ok) await new Promise((s) => setTimeout(s, 3000 * (a + 1))); }
   if (!r.ok) throw new Error(`Supabase ${r.status}`);
-  const rows = await r.json();
+  rows = await r.json();
+  }
   if (rows.length) lastId = rows.at(-1).id;
   done += rows.length;
   for (const c of rows) {
@@ -72,7 +79,7 @@ for (;;) {
       subs.set(eik, s);
     });
   }
-  if (rows.length < PAGE) break;
+  if (rows.length < PAGE || DUMP) break;
   if (done % 50000 < PAGE) console.log("договори:", done);
 }
 const byName = new Map(); // нормализирано име → Set(ЕИК)

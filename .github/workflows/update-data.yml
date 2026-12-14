@@ -56,6 +56,12 @@ jobs:
         run: node scripts/import-local.mjs
       - name: Профил на местата (преброяване, карти, държавни инвестиции)
         run: node scripts/import-places.mjs
+      - name: Общото копие на договорите (от кеша, без четене на базата)
+        uses: actions/cache/restore@v4
+        with:
+          path: /tmp/proc-dump
+          key: proc-dump-none-${{ github.run_id }}
+          restore-keys: proc-dump-
       - name: Национална класация на риска в поръчките
         timeout-minutes: 30
         continue-on-error: true

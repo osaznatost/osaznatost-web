@@ -1,3 +1,4 @@
+import { readDump } from "./lib/proc-dump.mjs";
 // Определя къде се намира всеки възложител: област, община, населено място (ЕКАТТЕ) и ниво на властта.
 // Ред на източниците: 1) ръчно проверени съответствия на „Наясно“ (MIT); 2) адресите в обявленията OCDS
 // на ЦАИС ЕОП (от 2026 г.); 3) името на възложителя („Община Шумен“, „Район …“, „Областна администрация …“).
@@ -100,7 +101,9 @@ function level(name, type) {
 // Всички възложители от базата. Четем направо договорите на страници по id (бързо по индекса),
 // вместо агрегиращия изглед proc_buyer_stats, който при много години удря лимита за време.
 const seen = new Map();
-for (let last = ""; ;) {
+const dump = await readDump("proc_contracts", ["id", "buyer_eik", "buyer_name", "buyer_type"]);
+if (dump) for (const r of dump) { if (r.buyer_eik && !seen.has(r.buyer_eik)) seen.set(r.buyer_eik, { eik: r.buyer_eik, name: r.buyer_name, buyer_type: r.buyer_type }); }
+for (let last = ""; !dump;) {
   const res = await fetch(`${URL_}/rest/v1/proc_contracts?select=id,buyer_eik,buyer_name,buyer_type&order=id&limit=1000${last ? `&id=gt.${encodeURIComponent(last)}` : ""}`, { headers: HEAD });
   if (!res.ok) throw new Error(`buyers: HTTP ${res.status} ${await res.text()}`);
   const rows = await res.json();

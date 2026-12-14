@@ -1,3 +1,4 @@
+import { readDump } from "./lib/proc-dump.mjs";
 // Национална класация на риска в обществените поръчки: червени флагове за всеки договор
 // (същите правила като lib/redFlags.ts), обобщени по възложител, изпълнител, година и област.
 // Пуска се от GitHub Actions. Нужни тайни: SUPABASE_URL, SUPABASE_SECRET_KEY. Записва data/risk.json.
@@ -28,6 +29,8 @@ const BGN = 1.95583, TH = { works: 270000 / BGN, other: 70000 / BGN };
 const NO_COMP = /договаряне без|пряко договаряне|без предварително обявление|без публикуване/i;
 
 async function all(table, select, key = "id") {
+  const d = await readDump(table, select.split(","));
+  if (d) return d;
   const out = [];
   for (let last = ""; ;) {
     // повторни опити: при натоварена база отделна страница може да изтече
