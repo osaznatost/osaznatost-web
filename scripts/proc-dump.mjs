@@ -43,9 +43,16 @@ for (const [t, key, incr] of ALL) {
   }
   // нови/променени редове (при пълно сваляне — всички), по ключ
   const fresh = new Map();
-  for (let last = null; ;) {
-    const flt = (since ? `&imported_at=gt.${encodeURIComponent(since)}` : "") + (last != null ? `&${key}=gt.${encodeURIComponent(last)}` : "");
-    const rows = await get(`${t}?select=*&order=${key}.asc&limit=${PAGE}${flt}`);
+  if (since) {
+    // Няма индекс по imported_at: един последователен преглед с подреждане по imported_at е бърз,
+    // докато обхождането по id с филтър изтича. Новите редове за ден са малко — страници с отместване.
+    for (let off = 0; ; off += PAGE) {
+      const rows = await get(`${t}?select=*&imported_at=gt.${encodeURIComponent(since)}&order=imported_at.asc,${key}.asc&limit=${PAGE}&offset=${off}`);
+      for (const r of rows) fresh.set(r[key], r);
+      if (rows.length < PAGE) break;
+    }
+  } else for (let last = null; ;) {
+    const rows = await get(`${t}?select=*&order=${key}.asc&limit=${PAGE}${last != null ? `&${key}=gt.${encodeURIComponent(last)}` : ""}`);
     for (const r of rows) fresh.set(r[key], r);
     if (rows.length < PAGE) break;
     last = rows.at(-1)[key];
