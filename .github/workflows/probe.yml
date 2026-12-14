@@ -8,4 +8,4 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
-      - run: node probe/links.mjs "https://staging.egov.bg/wps/portal/elena/municipality-elena/municipal-council/protocols-and-decisions/decisions/mandat2023-2027" "wcm|pdf|doc|решение|cP=|page"
+      - run: node probe/txt.mjs "https://chernoochene.com/?p=24753"
