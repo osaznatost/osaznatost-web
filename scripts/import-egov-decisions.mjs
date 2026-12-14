@@ -23,11 +23,13 @@ for (let p = 1; p <= 80; p++) {
     .map((m) => [m[1], m[2].replace(/<[^>]+>/g, "").replace(/&nbsp;/g, " ").replace(/\s+/g, " ").trim()]);
   let fresh = 0;
   for (const [href, t] of items) {
-    const m = t.match(/Решение\s*№\s*(\d+)\s*(?:\/\s*([\d.]+)\s*(?:г\.?)?)?\s*[-–]\s*(?:Относно:\s*)?(.+)/i);
+    // „Решение № 156 / 26.11.2026 г. относно …“ или „Решение № 42 / 28.12.2023 г. - …“
+    const m = t.match(/Решение\s*№\s*(\d+)\s*(?:\/\s*([\d.]+)\s*(?:г\.?)?)?\s*(?:[-–]\s*)?(?:относно:?\s*)?(.+)/i);
     if (!m) continue;
     const url = new URL(href, listUrl).href;
     if (seen.has(url)) continue;
-    seen.set(url, { number: m[1], date: iso(m[2]), year: (href.match(/-(\d{4})(?:[/?#]|$)/) ?? [])[1] ?? null, title: m[3].trim(), url });
+    const sd = href.match(/-(\d{1,2})-(\d{1,2})-(\d{4})(?:[/?#]|$)/);
+    seen.set(url, { number: m[1], date: iso(m[2]) ?? (sd ? `${sd[3]}-${sd[2].padStart(2, "0")}-${sd[1].padStart(2, "0")}` : null), year: (href.match(/-(\d{4})(?:[/?#]|$)/) ?? [])[1] ?? null, title: m[3].trim().replace(/^./, (c) => c.toUpperCase()), url });
     fresh++;
   }
   console.log(`страница ${p}: ${items.length} връзки, ${fresh} нови`);
