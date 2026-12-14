@@ -25,7 +25,7 @@ async function get(path, tries = 4) {
 const buyers = new Map();
 // Общото копие на договорите (scripts/proc-dump.mjs), ако го има: без хиляди заявки към базата.
 const DB = await readDump("proc_buyers", ["eik", "municipality_code"]);
-const DC = DB ? await readDump("proc_contracts", ["id", "buyer_eik", "supplier_eiks", "supplier_names", "contract_value_eur"]) : null;
+const DC = DB ? await readDump("proc_contracts", ["id", "buyer_eik", "supplier_eiks", "supplier_names", "contract_value_eur", "contract_date", "offers_count"]) : null;
 const byBuyer = new Map();
 if (DC) for (const c of DC) (byBuyer.get(c.buyer_eik) ?? byBuyer.set(c.buyer_eik, []).get(c.buyer_eik)).push(c);
 if (DB) for (const b of DB) if (b.municipality_code) (buyers.get(b.municipality_code) ?? buyers.set(b.municipality_code, []).get(b.municipality_code)).push(b.eik);
@@ -89,6 +89,24 @@ if (!process.env.ONLY && !process.env.RISK_ONLY) {
     n += rows.length;
     if (rows.length < 1000) break;
     last = rows.at(-1).id;
+  }
+  // Пълна справка по фирма (вместо изгледа proc_supplier_stats, който изтича при всяка заявка): брой, сума,
+  // брой възложители, с една оферта, първа и последна дата, име. Само от общото копие.
+  if (DC) {
+    const st = new Map();
+    for (const c of DC) (c.supplier_eiks ?? []).forEach((e, k) => {
+      if (!e) return;
+      const x = st.get(e) ?? { n: 0, t: 0, b: new Set(), s: 0, f: null, l: null, name: "" };
+      x.n++; x.t += c.contract_value_eur ?? 0; if (c.buyer_eik) x.b.add(c.buyer_eik); if (c.offers_count === 1) x.s++;
+      if (c.contract_date) { if (!x.f || c.contract_date < x.f) x.f = c.contract_date; if (!x.l || c.contract_date > x.l) { x.l = c.contract_date; x.name = c.supplier_names?.[k] || x.name; } }
+      if (!x.name) x.name = c.supplier_names?.[k] ?? "";
+      st.set(e, x);
+    });
+    const SD = "data/proc/supplier-stats", sh = {};
+    mkdirSync(SD, { recursive: true });
+    for (const [e, x] of st) ((sh[String(e).slice(0, 2).padEnd(2, "_")] ??= {})[e] = [x.n, Math.round(x.t), x.b.size, x.s, x.f, x.l, x.name]);
+    for (const [k, v] of Object.entries(sh)) writeFileSync(`${SD}/${k}.json`, JSON.stringify(v));
+    console.log(`Справки по фирма: ${st.size}`);
   }
   const D = "data/proc/supplier-totals";
   mkdirSync(D, { recursive: true });

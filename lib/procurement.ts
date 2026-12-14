@@ -65,7 +65,14 @@ export async function supplierTotal(eik: string): Promise<{ contracts: number; t
   const s = await supplierStats(eik).catch(() => null);
   return s ? { contracts: s.contracts, total_eur: s.total_eur ?? 0 } : null;
 }
-export const supplierStats = async (eik: string) => (await q<SupplierStats>(`proc_supplier_stats?eik=eq.${eik}`))[0];
+/** Справка по фирма: от готовите файлове (нощна задача от общото копие), иначе от изгледа в базата, който е бавен. */
+export const supplierStats = async (eik: string): Promise<SupplierStats | undefined> => {
+  const sh = await data<Record<string, [number, number, number, number, string | null, string | null, string]>>(`proc/supplier-stats/${eik.slice(0, 2).padEnd(2, "_")}.json`);
+  const x = sh?.[eik];
+  if (x) return { eik, contracts: x[0], total_eur: x[1], buyers: x[2], single_offer: x[3], first_date: x[4] ?? "", last_date: x[5] ?? "", name: x[6] };
+  if (sh) return undefined; // файлът го има, фирмата я няма — няма договори
+  return (await q<SupplierStats>(`proc_supplier_stats?eik=eq.${eik}`))[0];
+};
 export const buyerContracts = (eik: string, limit = 200) =>
   q<Contract>(`proc_contracts?buyer_eik=eq.${eik}&order=contract_date.desc.nullslast&limit=${limit}`);
 export const buyerAnnexes = (eik: string) => q<Annex>(`proc_annexes?buyer_eik=eq.${eik}&order=published_at.desc&limit=100`);

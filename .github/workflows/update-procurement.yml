@@ -8,6 +8,9 @@ on:
       from:
         description: "Само за „Какво се промени“: от дата (ГГГГ-ММ-ДД), без запис в базата"
         required: false
+      night:
+        description: "Пусни и нощните прегледи (1)"
+        required: false
   push:
     branches: [main]
     paths: [scripts/import-procurement.mjs, scripts/build-buyers.mjs]
@@ -36,7 +39,7 @@ jobs:
       - name: Нощно ли е пускането
         id: night
         # Пълните прегледи — веднъж на ден (първото пускане след полунощ UTC).
-        run: if [ "$(date -u +%H)" -lt 3 ] || [ "${{ github.event_name }}" = push ]; then echo "on=1" >> $GITHUB_OUTPUT; else echo "Възложителите се преглеждат веднъж на ден"; fi
+        run: if [ "$(date -u +%H)" -lt 3 ] || [ "${{ github.event_name }}" = push ] || [ "${{ inputs.night }}" = 1 ]; then echo "on=1" >> $GITHUB_OUTPUT; else echo "Възложителите се преглеждат веднъж на ден"; fi
       - if: steps.night.outputs.on
         name: Общото копие на договорите (от кеша, без четене на базата)
         uses: actions/cache/restore@v4
