@@ -1,2 +1,4 @@
-const U=process.env.SUPABASE_URL,K=process.env.SUPABASE_SECRET_KEY;const H={apikey:K,Authorization:`Bearer ${K}`,Prefer:"count=exact"};
-for (const p of ["proc_contracts?select=id,published_at,imported_at&order=published_at.desc&limit=3","proc_contracts?select=id&published_at=gte.2026-12-10&limit=1","proc_import_state?select=*"]){const r=await fetch(`${U}/rest/v1/${p}`,{headers:H}); console.log("Q",p,r.status,r.headers.get("content-range"),(await r.text()).slice(0,400));}
+const U=process.env.SUPABASE_URL,K=process.env.SUPABASE_SECRET_KEY;const H={apikey:K,Authorization:`Bearer ${K}`,Prefer:"count=exact",Range:"0-0"};
+const out=[];for(let i=75;i>=0;i--){const d=new Date(Date.now()-i*864e5).toISOString().slice(0,10);const n=new Date(Date.now()-(i-1)*864e5).toISOString().slice(0,10);
+const r=await fetch(`${U}/rest/v1/proc_contracts?select=id&published_at=gte.${d}&published_at=lt.${n}`,{headers:H});out.push(d.slice(5)+":"+(r.headers.get("content-range")||"").split("/")[1]);}
+console.log("D",out.join(" "));
