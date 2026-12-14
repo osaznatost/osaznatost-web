@@ -8,4 +8,4 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
-      - run: node probe/sites.mjs https://kuklen.org/municipality/decisions-and-protocols/ https://zemen-bg.com/council/resheniq https://www.byala-slatina.bg/section-151-content.html https://pirdop.bg/bg/resheniya.html
+      - run: node probe/sites.mjs https://www.chernoochene.bg/ https://chernoochene.bg/ https://www.chernoochene.com/ https://staging.egov.bg/wps/portal/elena/municipality-elena/municipal-council/protocols-and-decisions/decisions/mandat2023-2027
