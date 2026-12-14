@@ -1,7 +1,8 @@
 // Решения на общинския съвет за общинско имущество в полза на фирма, свързана с длъжностно лице — в профила на лицето и на фирмата.
 import Link from "next/link";
-import { propertyDeals, type Deal } from "@/lib/propertyDeals";
-import { powerLinks } from "@/lib/tr";
+import { propertyDeals, type Deal, type DealFirm } from "@/lib/propertyDeals";
+const tc = (s: string) => s.toLowerCase().replace(/(^|[\s-])\S/g, (c) => c.toUpperCase());
+import { powerLinks, trFor } from "@/lib/tr";
 import { firmUrl } from "@/lib/procurement";
 
 function Box({ deals, lead }: { deals: Deal[]; lead: React.ReactNode }) {
@@ -31,8 +32,18 @@ export async function PersonDeals({ code, slug }: { code: string; slug: string }
 /** В профила на фирмата: решенията в общините на свързаните с нея длъжностни лица. */
 export async function firmDeals(eik: string) {
   const e = eik.slice(0, 9);
-  const codes = [...new Set((await powerLinks(eik).catch(() => [])).map((h) => h.code).filter((c) => c && c !== "MP" && c !== "GOV"))];
-  const all = (await Promise.all(codes.map((c) => propertyDeals(c).catch(() => [])))).flat().filter((d) => d.firm.eik.slice(0, 9) === e);
+  // Само името на тази фирма във всяка община, без целия списък с фирмите на длъжностните лица (tr-links/<код>.json):
+  // при фирми, свързани с лица в много общини (напр. Софарма), той надхвърляше паметта на Worker-а.
+  const [hits, me] = await Promise.all([powerLinks(eik).catch(() => []), trFor(eik).catch(() => null)]);
+  if (!me?.name || !hits.length) return [];
+  const by = new Map<string, DealFirm[]>();
+  for (const h of hits) {
+    if (!h.code || h.code === "MP" || h.code === "GOV") continue;
+    const via = (h as { k?: string; partner?: string }).k === "partner" ? tc((h as { partner?: string }).partner ?? "") : null;
+    by.set(h.code, [...(by.get(h.code) ?? []), { eik: e, name: me.name, slug: h.s, who: tc(h.name), via }]);
+  }
+  const all: Deal[] = [];
+  for (const [code, firms] of by) all.push(...(await propertyDeals(code, firms.slice(0, 1)).catch(() => [])).map((d) => ({ ...d, firm: { ...d.firm } })));
   return [...new Map(all.map((d) => [`${d.code}-${d.number}`, d])).values()];
 }
 export async function FirmDeals({ eik }: { eik: string }) {
