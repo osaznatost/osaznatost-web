@@ -173,7 +173,10 @@ async function Content({ params }: { params: Promise<{ eik: string }> }) {
     const f = await contractFlags(c, ax, political);
     return { c, ax, f, score: riskScore(f) };
   }));
-  const top = new Set([...pre].sort((a, b) => b.score - a.score).slice(0, contracts.length > FLAG_N ? 5 : 10));
+  // Контекстът (дял от възложителя, общи хора с другите изпълнители) зарежда дялове от Търговския регистър
+  // за десетки фирми; при фирми със стотици договори това надхвърля паметта на Worker (128 MB). Там го пропускаме.
+  const big = (s?.contracts ?? contracts.length) > 300;
+  const top = new Set(big ? [] : [...pre].sort((a, b) => b.score - a.score).slice(0, 10));
   const scored = await Promise.all(pre.map(async (x) => {
     if (!top.has(x)) return { c: x.c, f: x.f, score: x.score };
     const f = await contractFlags(x.c, x.ax, political, await contractContext(x.c));
