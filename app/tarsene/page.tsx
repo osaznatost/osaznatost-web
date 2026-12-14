@@ -4,8 +4,19 @@ import { MultiLine } from "@/components/Charts";
 import { Page, SectionTitle, Title } from "@/components/ui";
 import { contractUrl, firmUrl, buyerUrl, fmtDate, fmtEur, rawQuery, type Contract } from "@/lib/procurement";
 import { parse, toQuery } from "@/lib/search";
+import { data } from "@/lib/data";
 
 export const metadata = { title: "Търсене в обществените поръчки" };
+
+/** Изпълнители по част от името: от готовия списък (нощна задача), иначе от базата. */
+async function firmsByName(name: string): Promise<string[]> {
+  const L = await data<[string, string, number][]>("proc/supplier-names.json");
+  if (L) {
+    const n = name.toLowerCase().replace(/["„“”']/g, "").trim();
+    return L.filter((x) => x[1].toLowerCase().replace(/["„“”']/g, "").includes(n)).slice(0, 30).map((x) => x[0]);
+  }
+  return (await rawQuery<{ eik: string }>(`proc_supplier_stats?name=ilike.${encodeURIComponent(`*${name.replace(/[*,()]/g, " ")}*`)}&select=eik&limit=30`)).map((x) => x.eik);
+}
 
 const EXAMPLES = ["асфалт Ботевград 2024", "колко е платила Варна за храна 2023-2025", "една оферта горива Софийска област", "„Пътстрой-92“", "без конкурс компютри под 50 000", "с. Трудовец ремонт", "училище покрив над 100 хил. Пловдив", "снегопочистване Смолян"];
 
@@ -13,7 +24,7 @@ async function Results({ sp }: { sp: Promise<{ q?: string }> }) {
   const q = ((await sp).q ?? "").trim().slice(0, 200);
   if (!q) return <Examples />;
   const p = parse(q);
-  const firmEiks = p.firm ? (await rawQuery<{ eik: string }>(`proc_supplier_stats?name=ilike.${encodeURIComponent(`*${p.firm.replace(/[*,()]/g, " ")}*`)}&select=eik&limit=30`)).map((x) => x.eik) : [];
+  const firmEiks = p.firm ? await firmsByName(p.firm) : [];
   const nothing = !p.muni && !p.oblast && !p.topic && !p.words.length && !p.firm && !p.eik && !p.village;
   if (nothing) return <><p className="text-[15px] bg-surface rounded-sm p-4 mb-6">Не разпознахме община, тема, фирма или дума за търсене в „{q}“. Опитайте като в примерите.</p><Examples /></>;
   const rows = await rawQuery<Contract & { municipality: string | null; oblast: string | null }>(toQuery(p, firmEiks));
