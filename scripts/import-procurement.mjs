@@ -117,9 +117,11 @@ async function fetchDay(kind, day) {
   for (let i = 0; i < 4; i++) {
     try {
       const res = await fetch(url);
+      // Файлът за деня се качва на следващата сутрин (~06:00 UTC). Липсващ файл: хранилището връща 403, а от 12.2026 — 404.
+      // За последната седмица това значи „още не е публикуван“: спираме и опитваме при следващото пускане, без да местим състоянието.
+      // (До 14.12.2026 404 се броеше за празен ден и дните 09–13.12 бяха прескочени.)
+      if ((res.status === 404 || res.status === 403) && day >= addDays(yesterday, -7)) return null;
       if (res.status === 404) return [];
-      // Файлът за вчерашния ден още не е качен: хранилището връща 403 за липсващ файл. Опитваме пак при следващото пускане.
-      if (res.status === 403 && day >= yesterday) return null;
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const js = JSON.parse((await res.text()).replace(/^﻿/, ""));
       return Array.isArray(js) ? js : [];
