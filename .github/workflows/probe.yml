@@ -3,36 +3,9 @@ on: push
 jobs:
   t:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
+      - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
-      - env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          P: ${{ secrets.SITE_PASSWORD }}
-        run: |
-          npm i -g wrangler@4 >/dev/null 2>&1
-          (timeout 120 wrangler tail osaznatost --format json > /tmp/t.json 2>/tmp/t.err &)
-          sleep 20
-          H=$(printf "%s" "$P" | sha256sum | cut -d' ' -f1)
-          for i in 1 2; do curl -s -o /dev/null -w "%{http_code} %{time_total}\n" -H "Cookie: osz_auth=$H" "https://osaznatost.pavlin140.workers.dev/porachki/firma/103267194"; done
-          sleep 40
-          python3 - <<'PY'
-          import json
-          raw=open('/tmp/t.json').read()
-          dec=json.JSONDecoder(); i=0; n=0
-          while i<len(raw):
-              raw2=raw[i:].lstrip()
-              if not raw2: break
-              try: o,j=dec.raw_decode(raw2)
-              except Exception as e: print("parse",e); break
-              i=len(raw)-len(raw2)+j; n+=1
-              ev=o.get('event',{}).get('request',{}).get('url','')
-              if 'firma' not in ev: continue
-              print("EV",o.get('outcome'),ev, o.get('cpuTime'), o.get('wallTime'))
-              for l in o.get('logs',[])[:30]: print("  LOG",l.get('level'),str(l.get('message'))[:400])
-              for x in o.get('exceptions',[]): print("  EXC",x.get('name'),str(x.get('message'))[:500])
-          print("events",n)
-          PY
-          cat /tmp/t.err | tail -5
+      - run: npm i --no-save playwright@1 >/dev/null 2>&1 && npx playwright install --with-deps chromium >/dev/null 2>&1 && node probe/render.mjs "https://staging.egov.bg/wps/portal/elena/municipality-elena/municipal-council/protocols-and-decisions/decisions/mandat2023-2027?query=&cP=12&from=01.11.2023&to=14.12.2026" "https://batak.egov.bg/wps/portal/mun-batak/municipal-council/decisions"
