@@ -219,7 +219,13 @@ const get = async (u, bin = false, tries = 3) => {
       const b = execFileSync("curl", ["-sSLf", "-m", "90", "-A", UA["User-Agent"], "-e", new URL(u).origin + "/", u], { maxBuffer: 1 << 28 });
       if (!bin && /request is being verified|One moment, please/i.test(b.toString("utf8").slice(0, 3000))) { blocked = true; console.log("Сайтът пусна проверка срещу ботове: спираме за днес"); return null; }
       return bin ? b : b.toString("utf8");
-    } catch {}
+    } catch {
+      // Някои сайтове (Черноочене) късат TLS връзката с curl, а fetch() в Node минава.
+      try {
+        const r = await fetch(u, { headers: { ...UA, Referer: new URL(u).origin + "/" }, signal: AbortSignal.timeout(90000) });
+        if (r.ok) { const buf = Buffer.from(await r.arrayBuffer()); return bin ? buf : buf.toString("utf8"); }
+      } catch {}
+    }
   }
   return null;
 };
