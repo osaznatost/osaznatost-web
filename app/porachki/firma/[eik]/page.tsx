@@ -42,7 +42,7 @@ async function FirmSignals({ eik, pl, political, offs, scored, single, total }: 
   const sharp = [...byFlag.entries()].filter(([id]) => SHARP.has(id)).map(([, v]) => v);
   const common = [...byFlag.entries()].filter(([id]) => !SHARP.has(id)).map(([, v]) => v).sort((a, b) => b.n - a.n);
   const flagText = (vs: { label: string; n: number }[]) => vs.map((v) => `${v.label.toLowerCase()} (${v.n})`).join(", ");
-  if (high || mid) items.push({ level: high ? "high" : "mid", href: "#risk", text: <>{high ? `${high} договора с висок риск` : ""}{high && mid ? " и " : ""}{mid ? `${mid} със среден риск` : ""} (индекс 0–100){common.length ? <span className="text-muted">; най-чести флагове: {flagText(common.slice(0, 4))}</span> : null}</> });
+  if (high || mid) items.push({ level: high ? "high" : "mid", href: "#risk", text: <>{high ? `${high} договора с висок риск` : ""}{high && mid ? " и " : ""}{mid ? `${mid} със среден риск` : ""}{scored.length >= 60 ? ` сред последните ${scored.length} договора` : ""} (индекс 0–100){common.length ? <span className="text-muted">; най-чести флагове: {flagText(common.slice(0, 4))}</span> : null}</> });
   if (sharp.length) items.push({ level: "mid", href: "#risk", text: <>Тревожни флагове в договорите: {flagText(sharp)}</> });
   const info = !high && !mid && common.length ? <>За сведение, без да е сигнал: в договорите има обичайни флагове ({flagText(common.slice(0, 4))}), но нито един договор не стига среден риск.</> : null;
   if (total >= 5 && single / total >= 0.5) items.push({ level: "mid", href: "#risk", text: <>{Math.round((single / total) * 100)}% от договорите са спечелени без конкуренция (една оферта)</> });
@@ -165,12 +165,15 @@ async function Content({ params }: { params: Promise<{ eik: string }> }) {
   // Същата сметка като на страницата на договора: връзки по Търговския регистър и контекст (зависимост, дял, общи хора).
   // Контекстът е по-тежък, затова се смята за първите 10 договора по предварителна оценка.
   const political = await linkStrength([eik]);
-  const pre = await Promise.all(contracts.map(async (c) => {
+  // При фирми с хиляди договори (Софарма трейдинг) смятането на флаговете за всичките 200 изтичаше:
+  // всеки договор чете свои файлове (КЗК, сигнали по поръчка, ТР). Смятаме ги за последните FLAG_N.
+  const FLAG_N = 60;
+  const pre = await Promise.all(contracts.slice(0, FLAG_N).map(async (c) => {
     const ax = annexes.filter((a) => a.buyer_eik === c.buyer_eik && a.contract_number === c.contract_number);
     const f = await contractFlags(c, ax, political);
     return { c, ax, f, score: riskScore(f) };
   }));
-  const top = new Set([...pre].sort((a, b) => b.score - a.score).slice(0, 10));
+  const top = new Set([...pre].sort((a, b) => b.score - a.score).slice(0, contracts.length > FLAG_N ? 5 : 10));
   const scored = await Promise.all(pre.map(async (x) => {
     if (!top.has(x)) return { c: x.c, f: x.f, score: x.score };
     const f = await contractFlags(x.c, x.ax, political, await contractContext(x.c));
