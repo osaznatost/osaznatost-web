@@ -8,4 +8,4 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
-      - run: npm i --no-save playwright@1 >/dev/null 2>&1 && npx playwright install --with-deps chromium >/dev/null 2>&1 && node probe/render.mjs "https://staging.egov.bg/wps/portal/elena/municipality-elena/municipal-council/protocols-and-decisions/decisions/mandat2023-2027?query=&cP=12&from=01.11.2023&to=14.12.2026" "https://batak.egov.bg/wps/portal/mun-batak/municipal-council/decisions"
+      - run: npm i --no-save playwright@1 >/dev/null 2>&1 && npx playwright install --with-deps chromium >/dev/null 2>&1 && node probe/render.mjs "https://staging.egov.bg/wps/portal/elena/municipality-elena/municipal-council/protocols-and-decisions/decisions/mandat2023-2027?query=&cP=1&from=01.11.2023&to=15.12.2026"
