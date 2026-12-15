@@ -208,6 +208,19 @@ export default async function Stock({ params }: { params: Promise<{ ticker: stri
           <Stat l="Волатилност (годишна)" v={pf?.vol != null ? pctPlain(pf.vol) : "–"} s="от дневните промени в цената" />
           <Stat l="Брой акции" v={c.shares ? fmt(c.shares, 0) : "–"} s={c.nominal ? `номинал ${fmt(c.nominal, 2)} ${c.nominalCurrency ?? ""}` : undefined} />
         </div>
+        {pts.length > 1 && (
+          <details className="mt-4 max-w-3xl">
+            <summary className="cursor-pointer font-semibold">История на цената по дни ({pts.length} дни със сделки)</summary>
+            <div className="overflow-x-auto mt-2">
+              <table data-nostack className="w-full text-[14px] border-collapse num min-w-[560px]">
+                <thead><tr className="border-b border-rule text-xs text-muted text-right"><th className="py-1 text-left font-normal">Дата</th><th className="py-1 px-2 font-normal">Отваряне</th><th className="py-1 px-2 font-normal">Макс.</th><th className="py-1 px-2 font-normal">Мин.</th><th className="py-1 px-2 font-normal">Затваряне</th><th className="py-1 px-2 font-normal">Промяна</th><th className="py-1 px-2 font-normal">Акции</th><th className="py-1 px-2 font-normal">Оборот</th></tr></thead>
+                <tbody>{[...pts].reverse().map((p, i, a) => { const pr = a[i + 1]; const ch = pr ? p.close / pr.close - 1 : null; return (
+                  <tr key={p.d} className="border-b border-rule text-right"><td className="py-1 text-left">{bgd(p.d)}</td><td className="py-1 px-2">{fmt(p.open ?? p.close, 3)}</td><td className="py-1 px-2">{fmt(p.high ?? p.close, 3)}</td><td className="py-1 px-2">{fmt(p.low ?? p.close, 3)}</td><td className="py-1 px-2 font-semibold">{fmt(p.close, 3)}</td><td className={`py-1 px-2 ${tone(ch)}`}>{pct(ch)}</td><td className="py-1 px-2">{p.vol != null ? fmt(p.vol, 0) : "–"}</td><td className="py-1 px-2">{eur(p.turnover)}</td></tr>
+                ); })}</tbody>
+              </table>
+            </div>
+          </details>
+        )}
         {book && book.lv.length > 0 && (
           <div className="mt-4 max-w-xl">
             <h3 className="font-semibold mb-1">Поръчки в края на {bgd(B!.day)}</h3>
