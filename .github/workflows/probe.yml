@@ -1,5 +1,6 @@
 name: probe
 on: push
+permissions: { contents: write }
 jobs:
   t:
     runs-on: ubuntu-latest
@@ -26,5 +27,7 @@ jobs:
           process.exit(0);
           JS
           mkdir -p shots; H=$H node s.mjs /borsa/NEOH /borsa/DUH /borsa
-      - uses: actions/upload-artifact@v4
-        with: { name: shots, path: shots }
+      - run: |
+          git config user.name bot; git config user.email bot@example.com
+          git fetch -q origin probe && git checkout -q -B probe origin/probe
+          git add -f shots && git commit -qm shots && git push -q origin probe
