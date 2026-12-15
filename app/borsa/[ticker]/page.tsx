@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { MultiLine } from "@/components/Charts";
 import { Page, SectionTitle, Title } from "@/components/ui";
-import { bseBook, bseFin, bseLinks, bseList, bseMarket, bsePrices, bseToday, perf, ratios, type FinYear } from "@/lib/bse";
+import { bseBook, bseFin, bseLinks, bseList, bseMarket, bsePrices, bseToday, fullStats, perf, ratios, type FinYear } from "@/lib/bse";
 import { fmt } from "@/lib/stats";
 import { trFor } from "@/lib/tr";
 
@@ -161,7 +161,8 @@ export default async function Stock({ params }: { params: Promise<{ ticker: stri
   const people = tr ? [...tr.managers.map((p) => ({ ...p, role: "управител / изп. директор" })), ...tr.board.map((p) => ({ ...p, role: "съвет" })), ...tr.procurator.map((p) => ({ ...p, role: "прокурист" }))].filter(okName) : [];
   const owners = tr ? [...tr.owner, ...tr.partners, ...tr.ubo].filter(okName).filter((p, i, a) => a.findIndex((q) => q.name === p.name) === i) : [];
 
-  const nav = [["obzor", "Обзор"], ["finansi", "Финанси"], ["saotnosheniya", "Съотношения"], ["profil", "Профил"], ["vrazki", "Връзки с държавата"]];
+  const st = fullStats(pts, c.shares, F, isBank);
+  const nav = [["obzor", "Обзор"], ["finansi", "Финанси"], ["saotnosheniya", "Съотношения"], ["statistika", "Статистика"], ["profil", "Профил"], ["vrazki", "Връзки с държавата"]];
 
   return (
     <Page>
@@ -237,6 +238,11 @@ export default async function Stock({ params }: { params: Promise<{ ticker: stri
       </section>
 
       {/* Отчети */}
+      {years.length > 1 && ly && (() => {
+        const y0 = F!.years[years.at(-2)!], yr = years.at(-1)!, ch = (a?: number, b?: number) => (a != null && b != null && b > 0 ? a / b - 1 : null);
+        const rc = ch(ly.revenue, y0.revenue), nc = ch(ly.netIncome, y0.netIncome);
+        return <p className="text-[15px] max-w-3xl mb-8"><b>Финансово представяне.</b> През {yr} г. {ly.revenue != null ? <>приходите{F!.consolidated ? " на групата" : ""} са <b className="num">{eur(ly.revenue)}</b>{rc != null ? <> ({rc >= 0 ? "ръст" : "спад"} <span className="num">{pctPlain(Math.abs(rc))}</span> спрямо {years.at(-2)} г.)</> : ""}, а </> : ""}нетната печалба е <b className="num">{eur(ly.netIncome)}</b>{nc != null ? <> ({nc >= 0 ? "ръст" : "спад"} <span className="num">{pctPlain(Math.abs(nc))}</span>)</> : ""}.</p>;
+      })()}
       <section id="finansi" className="mb-12 scroll-mt-32">
         <SectionTitle>Финанси</SectionTitle>
         {F && years.length ? (
@@ -277,6 +283,32 @@ export default async function Stock({ params }: { params: Promise<{ ticker: stri
         ) : (
           <Pending>P/E, P/B, P/S, EV/EBIT, EV/EBITDA, доходност от паричен поток и дивидент, F-score на Пиотроски и числото на Греъм се смятат автоматично, щом има цена и годишен отчет.</Pending>
         )}
+      </section>
+
+      {/* Статистика (като Statistics при посредниците) */}
+      <section id="statistika" className="mb-12 scroll-mt-32">
+        <SectionTitle>Статистика{st.year ? ` (отчет за ${st.year} г., цена от ${last ? bgd(last.d) : "–"})` : ""}</SectionTitle>
+        <div className="grid gap-x-8 gap-y-6 md:grid-cols-2 max-w-5xl">
+          {st.groups.map((gr) => {
+            const rows = gr.rows.filter((row) => row[1] != null || row[2] === "s");
+            if (!rows.length) return null;
+            return (
+              <div key={gr.t}>
+                <h3 className="font-semibold mb-1">{gr.t}</h3>
+                {gr.note && <p className="text-xs text-muted mb-1">{gr.note}</p>}
+                <table data-nostack className="w-full text-[14px] border-collapse num">
+                  <tbody>{rows.map(([lab, v, kind, hint]) => (
+                    <tr key={lab} className="border-b border-rule align-top">
+                      <td className="py-1.5 pr-3">{lab}{hint && kind !== "s" && <span className="block text-xs text-muted">{hint}</span>}</td>
+                      <td className="py-1.5 text-right whitespace-nowrap font-semibold">{kind === "s" ? hint ?? "–" : kind === "x" ? x(v, 2) : kind === "p" ? pctPlain(v) : kind === "e" ? (Math.abs(v!) < 1000 ? `${fmt(v!, Math.abs(v!) < 10 ? 3 : 2)} €` : eur(v)) : fmt(v!, v! < 10 ? 2 : 0)}</td>
+                    </tr>
+                  ))}</tbody>
+                </table>
+              </div>
+            );
+          })}
+        </div>
+        <p className="text-xs text-muted mt-3">Смятаме от последния годишен отчет и цената на БФБ. Липсващ ред = няма данни в отчета{isBank ? "; при банките EV, ликвидност и маржове не се смятат по този начин" : ""}. Историята на цените е от 30.10.2026 насам — по-дългите показатели (200-дневна средна, бета) ще се появят с натрупването.</p>
       </section>
 
       {/* Профил */}

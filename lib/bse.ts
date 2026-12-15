@@ -119,3 +119,82 @@ export async function bseLastPrices() {
 
 export type BseBook = { source: string; day: string; updated: string; book: Record<string, { t: string; lv: (number | null)[][] }> };
 export const bseBook = () => data<BseBook>("bse/book.json");
+
+/** Подробна статистика като при инвестиционен посредник: групи от редове [етикет, стойност, вид].
+ *  Вид: "x" множител, "p" процент, "e" евро, "n" число. null = няма данни или не се смята (напр. при банки). */
+export type StatRow = [string, number | null, "x" | "p" | "e" | "n" | "s", string?];
+export function fullStats(points: BsePrices["points"], shares: number | null, fin: BseFin | null, isBank: boolean) {
+  const ys = fin ? Object.keys(fin.years).sort().filter((k) => fin.years[k].assets != null || fin.years[k].revenue != null || fin.years[k].netIncome != null) : [];
+  const y = ys.length ? fin!.years[ys.at(-1)!] : null, p = ys.length > 1 ? fin!.years[ys.at(-2)!] : null, p3 = ys.length > 3 ? fin!.years[ys.at(-4)!] : null;
+  const last = points.at(-1)?.close ?? null;
+  const n = y?.sharesOut ?? shares ?? null;
+  const cap = last != null && n ? last * n : null;
+  const ab = (v?: number) => (v == null ? undefined : Math.abs(v));
+  const ebitda = y?.ebit != null && y.depreciation != null ? y.ebit + Math.abs(y.depreciation) : undefined;
+  const fcf = y?.opCashFlow != null ? y.opCashFlow - Math.abs(y.capex ?? 0) : undefined;
+  const ev = cap != null && !isBank ? cap + (y?.debt ?? 0) - (y?.cash ?? 0) : null;
+  const evu = ev ?? undefined, capu = cap ?? undefined;
+  const taxRate = y?.tax != null && y.pretax ? Math.abs(y.tax) / y.pretax : null;
+  const invested = (y?.debt ?? 0) + (y?.equity ?? 0);
+  const roic = !isBank && y?.ebit != null && invested > 0 ? (y.ebit * (1 - (taxRate != null && taxRate >= 0 && taxRate < 0.5 ? taxRate : 0.1))) / invested : null;
+  const nb = (v: number | null) => (isBank ? null : v);
+  const g = (a?: number, b?: number) => (a == null || b == null || b <= 0 ? null : a / b - 1);
+  const cagr = (a?: number, b?: number, k = 3) => (a == null || b == null || a <= 0 || b <= 0 ? null : (a / b) ** (1 / k) - 1);
+  const dps = y?.dividends != null && Math.abs(y.dividends) >= 1e4 && n ? Math.abs(y.dividends) / n : null;
+  // Алтман Z (за нефинансови дружества)
+  const z = !isBank && y?.assets && y.liabilities && cap != null && y.currentAssets != null && y.currentLiabilities != null && y.ebit != null && y.revenue != null
+    ? 1.2 * ((y.currentAssets - y.currentLiabilities) / y.assets) + 1.4 * ((y.retained ?? 0) / y.assets) + 3.3 * (y.ebit / y.assets) + 0.6 * (cap / y.liabilities) + 1.0 * (y.revenue / y.assets) : null;
+  // Цената: пълзящи средни, RSI(14), промяна от началото на данните
+  const cl = points.map((q) => q.close);
+  const ma = (k: number) => (cl.length >= k ? cl.slice(-k).reduce((a, b) => a + b, 0) / k : null);
+  let rsi: number | null = null;
+  if (cl.length > 14) { let up = 0, dn = 0; for (let i = cl.length - 14; i < cl.length; i++) { const d = cl[i] - cl[i - 1]; if (d > 0) up += d; else dn -= d; } rsi = dn === 0 ? 100 : 100 - 100 / (1 + up / dn); }
+  const t20 = points.slice(-20);
+  const groups: { t: string; note?: string; rows: StatRow[] }[] = [
+    { t: "Цена и търговия", note: points.length ? `от ${points[0].d.split("-").reverse().join(".")} (${points.length} дни с данни)` : undefined, rows: [
+      ["Последна цена", last, "e"], ["Промяна за периода", last != null && cl.length > 1 ? last / cl[0] - 1 : null, "p"],
+      ["Средна за 20 дни", ma(20), "e"], ["Средна за 50 дни", ma(50), "e", "още няма 50 дни"], ["RSI (14 дни)", rsi, "n", "над 70 — прекупена, под 30 — препродадена"],
+      ["Среден дневен оборот (20 дни)", t20.length ? t20.reduce((a, q) => a + (q.turnover ?? 0), 0) / t20.length : null, "e"],
+      ["Среден брой сделки на ден", t20.length ? t20.reduce((a, q) => a + (q.trades ?? 0), 0) / t20.length : null, "n"],
+      ["Най-висока / най-ниска", null, "s", points.length ? `${Math.max(...points.map((q) => q.high ?? q.close))} / ${Math.min(...points.map((q) => q.low ?? q.close))} €` : undefined],
+    ] },
+    { t: "Оценка", rows: [
+      ["Пазарна капитализация", cap, "e"], ["Стойност на предприятието (EV)", nb(ev), "e"],
+      ["P/E", div(capu, y?.netIncome), "x"], ["P/S", div(capu, y?.revenue), "x"], ["P/B", div(capu, y?.equity), "x"],
+      ["P/FCF", nb(div(capu, fcf)), "x"], ["P/OCF", nb(div(capu, y?.opCashFlow)), "x"],
+      ["EV/Приходи", div(evu, y?.revenue), "x"], ["EV/EBITDA", div(evu, ebitda), "x"], ["EV/EBIT", div(evu, y?.ebit), "x"], ["EV/FCF", div(evu, fcf), "x"],
+    ] },
+    { t: "Финансово състояние", rows: [
+      ["Текуща ликвидност", nb(div(y?.currentAssets, y?.currentLiabilities)), "x"],
+      ["Бърза ликвидност", nb(y?.currentAssets != null ? div(y.currentAssets - (y.inventories ?? 0), y.currentLiabilities) : null), "x"],
+      ["Дълг / капитал", nb(div(y?.debt, y?.equity)), "x"], ["Дълг / EBITDA", nb(div(y?.debt, ebitda)), "x"], ["Дълг / свободен паричен поток", nb(div(y?.debt, fcf)), "x"],
+      ["Покритие на лихвите (EBIT / разходи за лихви)", nb(div(y?.ebit, ab(y?.financeCosts))), "x"],
+      ["Нетни пари (пари − дълг)", nb(y?.cash != null ? y.cash - (y.debt ?? 0) : null), "e"],
+      ["Балансова стойност на акция", div(y?.equity, n ?? undefined), "e"], ["Оборотен капитал", nb(y?.currentAssets != null && y.currentLiabilities != null ? y.currentAssets - y.currentLiabilities : null), "e"],
+    ] },
+    { t: "Ефективност", rows: [
+      ["Възвръщаемост на капитала (ROE)", div(y?.netIncome, y?.equity), "p"], ["Възвръщаемост на активите (ROA)", div(y?.netIncome, y?.assets), "p"],
+      ["Възвръщаемост на вложения капитал (ROIC)", roic, "p"], ["Обръщаемост на активите", nb(div(y?.revenue, y?.assets)), "x"],
+      ["Обръщаемост на материалните запаси", nb(div(ab(y?.costOfSales), y?.inventories)), "x"],
+    ] },
+    { t: "Данъци", rows: [["Данък върху печалбата", y?.tax != null ? Math.abs(y.tax) : null, "e"], ["Ефективна данъчна ставка", taxRate, "p"]] },
+    { t: "Маржове", rows: [
+      ["Брутен марж", nb(div(y?.grossProfit, y?.revenue)), "p"], ["Оперативен марж (EBIT)", nb(div(y?.ebit, y?.revenue)), "p"], ["Марж преди данъци", div(y?.pretax, y?.revenue), "p"],
+      ["Нетен марж", div(y?.netIncome, y?.revenue), "p"], ["EBITDA марж", nb(div(ebitda, y?.revenue)), "p"], ["Марж на свободния паричен поток", nb(div(fcf, y?.revenue)), "p"],
+    ] },
+    { t: "Растеж", rows: [
+      ["Приходи спрямо предходната година", g(y?.revenue, p?.revenue), "p"], ["Нетна печалба спрямо предходната година", g(y?.netIncome, p?.netIncome), "p"],
+      ["Печалба на акция спрямо предходната година", g(y?.eps, p?.eps), "p"], ["Приходи — среден ръст за 3 години", cagr(y?.revenue, p3?.revenue), "p"],
+      ["Собствен капитал спрямо предходната година", g(y?.equity, p?.equity), "p"],
+    ] },
+    { t: "Дивиденти", rows: [
+      ["Изплатени дивиденти за годината", y?.dividends != null && Math.abs(y.dividends) >= 1e4 ? Math.abs(y.dividends) : null, "e"], ["Дивидент на акция (приблизително)", dps, "e"],
+      ["Дивидентна доходност", dps != null && last ? dps / last : null, "p"], ["Изплащане (дивидент / печалба)", dps != null && y?.netIncome ? (dps * n!) / y.netIncome : null, "p"],
+    ] },
+    { t: "Оценки за здраве", rows: [
+      ["Алтман Z", z, "n", "над 3 — стабилно, под 1,8 — риск от затруднения (не за банки)"],
+      ["Пиотроски F-score", ratios(last, shares, fin).fscore, "n", "от 0 до 9; 7–9 — здраво"],
+    ] },
+  ];
+  return { year: ys.at(-1) ?? null, groups };
+}
