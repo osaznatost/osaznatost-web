@@ -273,7 +273,7 @@ for (const eik of targets) {
     if (done[f]?.years?.length || done[f]?.err) continue;
     try {
       const buf = await get(f, true); await sleep(700);
-      let ys = {}, kind = /-con\b|_con\b|consol/i.test(f) ? "con" : /-sep\b|_sep\b|separate|самостоят|индивид/i.test(f) ? "sep" : null;
+      let ys = {}, kind = /[-_]con(?![a-z])|consol/i.test(f) ? "con" : /[-_]sep(?![a-z])|separate|самостоят|индивид/i.test(f) ? "sep" : null;
       for (const x of xhtmlOf(f, buf)) {
         const fy = (f.match(/-(\d{4})1231-/)?.[1]) ?? (x.match(/31\.12\.(20\d\d)/)?.[1]);
         let got = /<ix:nonFraction/i.test(x) ? years(parse(x)) : {};
