@@ -147,6 +147,8 @@ function years(facts) {
     else if (y.currentBorrowings != null || y.noncurrentBorrowings != null) y.debt = (y.currentBorrowings ?? 0) + (y.noncurrentBorrowings ?? 0);
     if (y.capexPpe != null || y.capexIntang != null) y.capex = -(Math.abs(y.capexPpe ?? 0) + Math.abs(y.capexIntang ?? 0));
     if (y.revenue == null && y.interestIncome != null) y.revenue = y.interestIncome + (y.feeIncome ?? 0);
+    // Пазач: сума под 1/10 000 от активите почти винаги е грешно мащабирана (напр. в хиляди без scale) — махаме я.
+    if (y.assets) for (const k of Object.keys(y)) if (!["eps", "sharesOut", "assets"].includes(k) && y[k] !== 0 && Math.abs(y[k]) < Math.abs(y.assets) * 1e-4) delete y[k];
   }
   return out;
 }

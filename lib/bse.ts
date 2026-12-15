@@ -29,8 +29,13 @@ export const bsePrices = (ticker: string) => data<BsePrices>(`bse/prices/${ticke
 export type FinYear = {
   revenue?: number; ebit?: number; netIncome?: number; assets?: number; currentAssets?: number; cash?: number;
   liabilities?: number; currentLiabilities?: number; debt?: number; equity?: number; opCashFlow?: number; capex?: number; dividends?: number; sharesOut?: number;
+  costOfSales?: number; grossProfit?: number; financeCosts?: number; pretax?: number; tax?: number; netIncomeParent?: number; depreciation?: number; eps?: number;
+  interestIncome?: number; feeIncome?: number; noncurrentAssets?: number; inventories?: number; receivables?: number; ppe?: number; investmentProperty?: number;
+  intangibles?: number; goodwill?: number; loansToCustomers?: number; deposits?: number; noncurrentLiabilities?: number; payables?: number; borrowings?: number;
+  currentBorrowings?: number; noncurrentBorrowings?: number; leases?: number; equityParent?: number; issuedCapital?: number; retained?: number;
+  investCashFlow?: number; finCashFlow?: number; capexPpe?: number; capexIntang?: number;
 };
-export type BseFin = { source: string; updated: string; consolidated: boolean; years: Record<string, FinYear> };
+export type BseFin = { source: string; updated: string; consolidated: boolean; years: Record<string, FinYear>; files?: { url: string; kind: string; years: string[] }[] };
 export const bseFin = (eik: string) => data<BseFin>(`bse/fin/${eik}.json`);
 
 const div = (a?: number, b?: number) => (a == null || b == null || b === 0 ? null : a / b);
@@ -77,3 +82,25 @@ export type BseMarket = {
   turnover: [string, number, number][]; turnoverBySegment: Record<string, { eur: number; trades: number | null }>;
 };
 export const bseMarket = () => data<BseMarket>("bse/market.json");
+
+/** Представяне на цената от дневните сделки: доходност за периоди, среден оборот, волатилност. */
+export function perf(points: BsePrices["points"]) {
+  if (!points.length) return null;
+  const last = points.at(-1)!, d0 = new Date(last.d).getTime();
+  const back = (days: number) => { const t = d0 - days * 864e5; let p = null; for (const x of points) if (new Date(x.d).getTime() <= t) p = x; return p; };
+  const ret = (p: { close: number } | null) => (p ? last.close / p.close - 1 : null);
+  const recent = points.slice(-20);
+  const lr: number[] = [];
+  for (let i = 1; i < points.length; i++) lr.push(Math.log(points[i].close / points[i - 1].close));
+  const mean = lr.reduce((a, b) => a + b, 0) / (lr.length || 1);
+  const sd = lr.length > 4 ? Math.sqrt(lr.reduce((a, b) => a + (b - mean) ** 2, 0) / (lr.length - 1)) : null;
+  return {
+    prev: points.length > 1 ? points.at(-2)! : null,
+    w1: ret(back(7)), m1: ret(back(30)), m3: ret(back(91)), all: ret(points[0]),
+    avgTurnover: recent.reduce((a, p) => a + (p.turnover ?? 0), 0) / recent.length,
+    avgTrades: recent.reduce((a, p) => a + (p.trades ?? 0), 0) / recent.length,
+    vol: sd != null ? sd * Math.sqrt(250) : null,
+    hi: Math.max(...points.map((p) => p.high ?? p.close)), lo: Math.min(...points.map((p) => p.low ?? p.close)),
+    days: points.length,
+  };
+}
