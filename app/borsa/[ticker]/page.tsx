@@ -131,7 +131,13 @@ export default async function Stock({ params }: { params: Promise<{ ticker: stri
   const last = pts.at(-1) ?? null;
   const pf = perf(pts);
   const r = ratios(last?.close ?? null, c.shares, F);
-  const years = F ? Object.keys(F.years).sort().slice(-6) : [];
+  // Годините само с основни данни (без тези, за които имаме само сравнителни цифри за 1–2 реда)
+  const years = F ? Object.keys(F.years).sort().filter((y) => F.years[y].assets != null || F.years[y].revenue != null || F.years[y].netIncome != null).slice(-6) : [];
+  // Печалба на акция: отчетената, ако е правдоподобна; иначе нетна печалба / брой акции
+  if (F && c.shares) for (const y of years) {
+    const v = F.years[y], calc = (v.netIncomeParent ?? v.netIncome) != null ? (v.netIncomeParent ?? v.netIncome)! / c.shares : null;
+    if (calc != null && (v.eps == null || Math.abs(v.eps - calc) > Math.max(0.5 * Math.abs(calc), 0.01))) v.eps = Math.round(calc * 10000) / 10000;
+  }
   const ly = years.length ? F!.years[years.at(-1)!] : null;
   const siblings = L!.companies.filter((x) => x.eik && x.eik === c.eik && x.isin !== c.isin);
   const ev = r.cap != null && ly ? r.cap + (ly.debt ?? 0) - (ly.cash ?? 0) : null;
@@ -141,8 +147,9 @@ export default async function Stock({ params }: { params: Promise<{ ticker: stri
     const caps = T.rows.map((row) => { const cc = L!.companies.find((z) => z.ticker === row.ticker); return cc?.shares ? row.close * cc.shares : null; }).filter((v): v is number => v != null).sort((a, b) => b - a);
     return r.cap != null ? { n: caps.filter((v) => v > r.cap!).length + 1, of: caps.length } : null;
   })() : null;
-  const people = tr ? [...tr.managers.map((p) => ({ ...p, role: "управител / изп. директор" })), ...tr.board.map((p) => ({ ...p, role: "съвет" })), ...tr.procurator.map((p) => ({ ...p, role: "прокурист" }))] : [];
-  const owners = tr ? [...tr.owner, ...tr.partners, ...tr.ubo] : [];
+  const okName = (p: { name: string }) => p.name.length < 70 && !/заличен|начин|мандат|:/i.test(p.name);
+  const people = tr ? [...tr.managers.map((p) => ({ ...p, role: "управител / изп. директор" })), ...tr.board.map((p) => ({ ...p, role: "съвет" })), ...tr.procurator.map((p) => ({ ...p, role: "прокурист" }))].filter(okName) : [];
+  const owners = tr ? [...tr.owner, ...tr.partners, ...tr.ubo].filter(okName).filter((p, i, a) => a.findIndex((q) => q.name === p.name) === i) : [];
 
   const nav = [["obzor", "Обзор"], ["finansi", "Финанси"], ["saotnosheniya", "Съотношения"], ["profil", "Профил"], ["vrazki", "Връзки с държавата"]];
 
@@ -245,7 +252,7 @@ export default async function Stock({ params }: { params: Promise<{ ticker: stri
           <div><dt className="text-xs text-muted">LEI</dt><dd className="num">{c.lei ?? "–"}</dd></div>
           <div><dt className="text-xs text-muted">Седалище</dt><dd>{tr?.address ?? tr?.town ?? l?.tr?.town ?? "–"}</dd></div>
           <div><dt className="text-xs text-muted">Основано</dt><dd className="num">{tr?.founded ? bgd(tr.founded) : tr?.firstEntry ? `в регистъра от ${bgd(tr.firstEntry)}` : "–"}</dd></div>
-          <div><dt className="text-xs text-muted">Капитал по регистрация</dt><dd className="num">{tr?.capital ?? l?.tr?.capital ?? "–"}</dd></div>
+          <div><dt className="text-xs text-muted">Капитал по регистрация</dt><dd className="num">{(() => { const cp = tr?.capital ?? l?.tr?.capital; const n = cp ? Number(cp.replace(/[^\d.]/g, "")) : NaN; return cp ? (Number.isFinite(n) && n > 0 ? `${fmt(n, 0)} ${/€|EUR|евро/i.test(cp) ? "€" : "лв."}` : cp) : "–"; })()}</dd></div>
           <div><dt className="text-xs text-muted">На борсата от</dt><dd className="num">{c.since ? bgd(c.since) : "–"} · {c.segment}</dd></div>
           {c.nameEn && <div><dt className="text-xs text-muted">Име на латиница</dt><dd>{c.nameEn}</dd></div>}
           {siblings.length > 0 && <div><dt className="text-xs text-muted">Други емисии</dt><dd>{siblings.map((s, i) => <span key={s.isin}>{i > 0 && ", "}<Link href={`/borsa/${s.ticker}`}>{s.ticker}</Link></span>)}</dd></div>}
