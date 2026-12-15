@@ -5,6 +5,8 @@ import { Page, SectionTitle, Title } from "@/components/ui";
 import { bseBook, bseFin, bseLinks, bseList, bseMarket, bsePrices, bseToday, fullStats, perf, ratios, type FinYear } from "@/lib/bse";
 import { fmt } from "@/lib/stats";
 import { trFor } from "@/lib/tr";
+import { Suspense } from "react";
+import { MpMentions } from "@/components/MpMentions";
 
 export async function generateMetadata({ params }: { params: Promise<{ ticker: string }> }) {
   const { ticker } = await params;
@@ -161,8 +163,9 @@ export default async function Stock({ params }: { params: Promise<{ ticker: stri
   const people = tr ? [...tr.managers.map((p) => ({ ...p, role: "управител / изп. директор" })), ...tr.board.map((p) => ({ ...p, role: "съвет" })), ...tr.procurator.map((p) => ({ ...p, role: "прокурист" }))].filter(okName) : [];
   const owners = tr ? [...tr.owner, ...tr.partners, ...tr.ubo].filter(okName).filter((p, i, a) => a.findIndex((q) => q.name === p.name) === i) : [];
 
+  const shortName = c.name.replace(/[„“"”]/g, "").replace(/\s+(ЕАД|АДСИЦ|АД|ЕООД|ООД|Холдинг АД)\s*$/i, "").trim();
   const st = fullStats(pts, c.shares, F, isBank);
-  const nav = [["obzor", "Обзор"], ["finansi", "Финанси"], ["saotnosheniya", "Съотношения"], ["statistika", "Статистика"], ["profil", "Профил"], ["vrazki", "Връзки с държавата"]];
+  const nav = [["obzor", "Обзор"], ["finansi", "Финанси"], ["saotnosheniya", "Съотношения"], ["statistika", "Статистика"], ["novini", "Новини"], ["profil", "Профил"], ["vrazki", "Връзки с държавата"]];
 
   return (
     <Page>
@@ -309,6 +312,13 @@ export default async function Stock({ params }: { params: Promise<{ ticker: stri
           })}
         </div>
         <p className="text-xs text-muted mt-3">Смятаме от последния годишен отчет и цената на БФБ. Липсващ ред = няма данни в отчета{isBank ? "; при банките EV, ликвидност и маржове не се смятат по този начин" : ""}. Историята на цените е от 30.10.2026 насам — по-дългите показатели (200-дневна средна, бета) ще се появят с натрупването.</p>
+      </section>
+
+      {/* Новини */}
+      <section id="novini" className="mb-12 scroll-mt-32">
+        <SectionTitle>Новини</SectionTitle>
+        <p className="text-sm text-muted mb-2 max-w-3xl">Последните статии с точното име „{shortName}“ в БТА, БНР, БНТ, „Капитал“, „Дневник“, Mediapool и др. (през Google News). Споменаването не е оценка на дружеството.</p>
+        <Suspense fallback={<p className="text-sm text-muted">Зареждаме…</p>}><MpMentions name={shortName} /></Suspense>
       </section>
 
       {/* Профил */}
