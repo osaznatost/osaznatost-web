@@ -259,4 +259,12 @@ for (const eik of targets) {
   written++;
 }
 writeFileSync("data/bse/esef-done.json", JSON.stringify(done));
+// Кратък указател за таблицата с всички акции (последната година на всяко дружество)
+const idx = {};
+for (const f of readdirSync("data/bse/fin")) {
+  const d = J(`data/bse/fin/${f}`, null); if (!d?.years) continue;
+  const y = Object.keys(d.years).sort().at(-1), v = d.years[y];
+  idx[f.replace(/\.json$/, "")] = { year: y, consolidated: d.consolidated, revenue: v.revenue, netIncome: v.netIncome, equity: v.equity, assets: v.assets, debt: v.debt, cash: v.cash, dividends: v.dividends, eps: v.eps };
+}
+writeFileSync("data/bse/fin-index.json", JSON.stringify(idx));
 console.log(`Готово: ${written} дружества с отчети.`);

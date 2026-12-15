@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Page, SectionTitle, Title } from "@/components/ui";
-import { bseLinks, bseList, bseToday } from "@/lib/bse";
+import { bseFinIndex, bseLastPrices, bseLinks, bseList, bseToday } from "@/lib/bse";
 import { BseMarket } from "@/components/BseMarket";
 import { fmt } from "@/lib/stats";
 
@@ -20,7 +20,7 @@ function Chg({ r }: { r: { close: number; chg: number | null; turnover: number }
 }
 
 export default async function Borsa() {
-  const [L, links, T] = await Promise.all([bseList(), bseLinks(), bseToday()]);
+  const [L, links, T, FI, LP] = await Promise.all([bseList(), bseLinks(), bseToday(), bseFinIndex(), bseLastPrices()]);
   const last = new Map(T?.rows.map((r) => [r.ticker, r]) ?? []);
   const bgDay = (d: string | null) => (d ? d.split("-").reverse().join(".") : "");
   if (!L) return <Page><Title>Дружествата на фондовата борса</Title><p>Данните се събират.</p></Page>;
@@ -86,6 +86,44 @@ export default async function Borsa() {
         </section>
       )}
 
+      {(() => {
+        const rows = C.filter((c) => !c.liquidation && LP.has(c.isin) && c.shares && /акции|Premium|Standard|beam|специална/i.test(c.segment)).map((c) => {
+          const p = LP.get(c.isin)!, f = c.eik ? FI[c.eik] : undefined, cap = p.close * c.shares!;
+          return { c, p, f, cap, pe: f?.netIncome && f.netIncome > 0 ? cap / f.netIncome : null, pb: f?.equity && f.equity > 0 ? cap / f.equity : null, roe: f?.netIncome != null && f.equity ? f.netIncome / f.equity : null, dy: f?.dividends ? Math.abs(f.dividends) / cap : null };
+        }).sort((a, b) => b.cap - a.cap);
+        if (!rows.length) return null;
+        const n = (v: number | null, d = 1) => (v == null ? "–" : fmt(v, d));
+        const pc = (v: number | null) => (v == null ? "–" : `${fmt(v * 100, 1)}%`);
+        return (
+          <section id="akcii" className="mb-12 scroll-mt-32 lg:scroll-mt-20">
+            <SectionTitle>Всички акции: цена, капитализация и оценка</SectionTitle>
+            <p className="text-[15px] -mt-2 mb-3 max-w-3xl">Подредени по пазарна капитализация (цена × брой акции). P/E, P/B и възвръщаемостта на капитала са от последния годишен отчет, когато го имаме ({Object.keys(FI).length} дружества засега). Цената е от последната сделка, до 15 мин. закъснение.</p>
+            <div className="overflow-x-auto">
+              <table data-nostack className="w-full text-[14px] border-collapse num min-w-[720px]">
+                <thead><tr className="border-b border-rule text-left text-xs text-muted">
+                  <th className="py-1 pr-2 font-normal">Код</th><th className="py-1 pr-2 font-normal">Дружество</th><th className="py-1 px-2 text-right font-normal">Цена, €</th><th className="py-1 px-2 text-right font-normal">Промяна</th>
+                  <th className="py-1 px-2 text-right font-normal">Капитализация</th><th className="py-1 px-2 text-right font-normal">P/E</th><th className="py-1 px-2 text-right font-normal">P/B</th><th className="py-1 px-2 text-right font-normal">ROE</th><th className="py-1 px-2 text-right font-normal">Див. дох.</th>
+                </tr></thead>
+                <tbody>{rows.map(({ c, p, f, cap, pe, pb, roe, dy }) => {
+                  const ch = p.prev ? p.close / p.prev - 1 : null;
+                  return (
+                    <tr key={c.isin} className="border-b border-rule">
+                      <td className="py-1 pr-2"><Link href={`/borsa/${c.ticker}`} className="font-semibold">{c.ticker}</Link></td>
+                      <td className="py-1 pr-2 font-sans max-w-[16rem] truncate">{c.name}</td>
+                      <td className="py-1 px-2 text-right">{fmt(p.close, 3)}</td>
+                      <td className={`py-1 px-2 text-right ${ch == null ? "" : ch >= 0 ? "text-[#2f7d57]" : "text-red"}`}>{ch == null ? "–" : `${ch >= 0 ? "+" : "−"}${fmt(Math.abs(ch) * 100, 1)}%`}</td>
+                      <td className="py-1 px-2 text-right">{mn(cap)}</td>
+                      <td className="py-1 px-2 text-right">{n(pe)}</td><td className="py-1 px-2 text-right">{n(pb, 2)}</td><td className="py-1 px-2 text-right">{pc(roe)}</td><td className="py-1 px-2 text-right">{pc(dy)}</td>
+                    </tr>
+                  );
+                })}</tbody>
+              </table>
+            </div>
+            <p className="text-xs text-muted mt-1">Отчетите са от годишните отчети на дружествата в ESEF; „–“ значи, че още нямаме отчета. Не е инвестиционен съвет.</p>
+          </section>
+        );
+      })()}
+
       <section id="porachki" className="mb-12 scroll-mt-32 lg:scroll-mt-20">
         <SectionTitle>Борсови дружества, които печелят обществени поръчки</SectionTitle>
         <p className="text-[15px] -mt-2 mb-4 max-w-3xl">Сумата е стойността на договорите в Централизираната система за поръчки, в които дружеството е изпълнител. При рамковите договори тя е горната граница, а не реално платеното, затова е по-висока от приходите. Голямата сума не е нарушение. Тя показва колко зависи бизнесът му от държавни и общински пари.</p>
@@ -105,7 +143,7 @@ export default async function Borsa() {
       <section className="mb-10 max-w-3xl text-sm">
         <SectionTitle>Какво още идва</SectionTitle>
         <p className="mb-2"><b>По-дълга история на цените.</b> Безплатният архив на борсата пази около шест седмици сделки. Оттук нататък пазим всеки ден, така че графиките ще растат.</p>
-        <p><b>Счетоводни баланси.</b> Публичните дружества подават годишните си отчети към Комисията за финансов надзор в машинночетим формат (ESEF). Работим по достъп до тях. Европейската точка за достъп ESAP трябва да ги отвори за всички до юли 2027 г.</p>
+        <p><b>Счетоводни отчети за всички дружества.</b> Засега ги вземаме от сайтовете на дружествата (ESEF). За останалите чакаме отговор от Комисията за финансов надзор (около 24.12.2026 г.). Европейската точка за достъп ESAP трябва да ги отвори за всички до юли 2027 г.</p>
       </section>
       <p className="text-xs text-muted">Източници: {L.source} (<a href={L.sourceUrl} target="_blank" rel="noreferrer">референтни данни</a>); ЕИК — {L.eikSource}; поръчки — ЦАИС ЕОП; участие на държавата — АППК. Обновено {L.updated}.</p>
     </Page>
