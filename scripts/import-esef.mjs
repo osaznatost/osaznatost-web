@@ -184,8 +184,17 @@ function tableYears(x, fy) {
   const eurDoc = /хил\.\s*евро|в евро|eur\b/i.test(txt) && !/хил\.\s*лв|лева|bgn/i.test(txt);
   const mult = (thousands ? 1000 : 1) / (eurDoc || Number(fy) >= 2026 ? 1 : BGN);
   const cur = {}, prev = {};
-  for (const tr of x.matchAll(/<tr\b[\s\S]*?<\/tr>/gi)) {
-    const cells = [...tr[0].matchAll(/<t[dh]\b[^>]*>([\s\S]*?)<\/t[dh]>/gi)].map((m) => m[1].replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim());
+  // Редове: от <tr> в HTML таблици или (при PDF, превърнат в XHTML) от клетки с еднакъв клас за височина „yNN“ на една страница.
+  const rows = [];
+  if (/<tr\b/i.test(x)) for (const tr of x.matchAll(/<tr\b[\s\S]*?<\/tr>/gi)) rows.push([...tr[0].matchAll(/<t[dh]\b[^>]*>([\s\S]*?)<\/t[dh]>/gi)].map((m) => m[1]));
+  else for (const pg of x.split(/<div[^>]+class="pf\b/)) {
+    const cells = [...pg.matchAll(/<div class="c [^"]*?\b(y[0-9a-f]+)\b[^"]*">([\s\S]*?)(?=<div class="c |$)/g)];
+    let y = null, row = null;
+    for (const m of cells) { if (m[1] !== y) { if (row) rows.push(row); row = []; y = m[1]; } row.push(m[2]); }
+    if (row) rows.push(row);
+  }
+  for (const raw of rows) {
+    const cells = raw.map((c) => c.replace(/<[^>]+>/g, "").replace(/&nbsp;|&#160;/g, " ").replace(/\s+/g, " ").trim()).filter((c) => c !== "");
     if (cells.length < 2) continue;
     const label = cells.find((c) => /[а-яa-z]{3}/i.test(c)) ?? "";
     const lab = label.replace(/^[\dIVXА-Я]{1,4}[.)]\s+/, "").replace(/\s*\(.*?\)\s*$/, "").trim().toLowerCase();
