@@ -8,4 +8,4 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
-      - run: node probe/grepr.mjs "target=.?_blank" "https://www.chiprovtsi.bg/section-380-content.html"
+      - run: node probe/grepr.mjs "page=|pagination|\?p=|страница" "https://www.byala.bg/bg/obshchinski-savet?type=session"
