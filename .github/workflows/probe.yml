@@ -5,4 +5,6 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: bash probe/gn.sh
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: node probe/chk.mjs "https://www.tchaikapharma.com/|Чайкафарма|Tchaikapharma" "https://www.bacb.bg/|Българо-американска|BACB" "https://www.teximbank.bg/|Тексим" "https://www.korado.bg/|Корадо|Korado" "https://www.hes.bg/|ХЕС|Хидравлич" "https://www.odessos-shipyard.com/|Одесос|Odessos" "https://www.tpp-bobovdol.com/|Бобов дол" "https://www.galatainvest.com/|Галата" "https://www.velgraf.com/|Велграф" "https://www.emka.bg/|ЕМКА|Emka" "https://www.portflot-burgas.com/|Порт флот" "https://www.sofiacommerce.bg/|София комерс" "https://www.toplivo.bg/|Топливо" "https://www.wiser.bg/|Уайзър|Wiser" "https://www.ammonra.bg/|АмонРа" "https://www.alfabulgaria.bg/|Алфа България" "https://www.rodnazemya.bg/|Родна земя" "https://www.mfginvest.bg/|МФГ" "https://www.toploburgas.com/|Топлофикация" "https://www.tec-pleven.com/|Топлофикация"
