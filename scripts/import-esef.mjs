@@ -101,7 +101,7 @@ async function crawl(start, lei) {
       if (/\bESEF\b|\bxhtml\b|iXBRL|ЕЕЕФ/i.test(txt0) && /download|изтегл|document|file|\.zip|\.xhtml/i.test(h)) { found.add(h); continue; }
       // Годишни финансови отчети в PDF (резервен път, когато няма ESEF): само годишни, не междинни.
       { const t = `${decodeURIComponent(h)} ${txt0}`.replace(/\s+/g, " ");
-        if (/\.pdf(\?|$)/i.test(h) && /годишен|годишни|annual|гфо|финансов отчет|financial statements/i.test(t) && !/междин|тримесеч|полугод|quarter|interim|\bq[1-4]\b|шестмесеч|деветмесеч|uvedom|уведом|покана|протокол|устав|декларац/i.test(t) && /20(2[0-5])/.test(t)) PDFS.add(h); }
+        if ((/\.pdf(\?|$)/i.test(h) || /\.pdf\b/i.test(txt0) || /\/download\/|download|изтегл/i.test(h)) && !/\.(zip|xhtml|docx?|xlsx?)(\?|$)/i.test(h) && /годишен|годишни|annual|гфо|финансов отчет|financial statements/i.test(t) && !/междин|тримесеч|полугод|quarter|interim|\bq[1-4]\b|шестмесеч|деветмесеч|uvedom|уведом|покана|протокол|устав|декларац/i.test(t) && /20(2[0-5])/.test(t)) PDFS.add(h); }
       if (new URL(h).host.replace(/^www\./, "") !== host) continue;
       if (/\.(pdf|docx?|xlsx?|rar|jpe?g|png|gif|mp4)$/i.test(h)) continue;
       const txt = m[2].replace(/<[^>]+>/g, " ");
