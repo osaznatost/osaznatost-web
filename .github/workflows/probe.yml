@@ -8,4 +8,4 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
-      - run: node probe/raw.mjs "https://shabla.bg/obshtinski-savet/protokoli-ireshenia-na-obsthinski-savet/"
+      - run: node probe/raw.mjs "https://shabla.bg/documents/protokol-%e2%84%9653-ot-provedeno-redovno-zasedanie-na-obsthinski-savet-shabla-na-26-11-2026-godina/" "https://shabla.bg/document-category/protokoli-i-resheniya-na-obs/page/5/"
