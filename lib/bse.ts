@@ -66,7 +66,7 @@ export function ratios(price: number | null, shares: number | null, fin: BseFin 
     evEbit: div(ev ?? undefined, y?.ebit), roe: div(y?.netIncome, y?.equity), roa: div(y?.netIncome, y?.assets),
     margin: div(y?.netIncome, y?.revenue), de: div(y?.debt, y?.equity), current: div(y?.currentAssets, y?.currentLiabilities),
     fcfYield: div(y?.opCashFlow != null ? y.opCashFlow - Math.abs(y.capex ?? 0) : undefined, cap ?? undefined),
-    divYield: div(y?.dividends != null ? Math.abs(y.dividends) : undefined, cap ?? undefined),
+    divYield: div(y?.dividends != null && Math.abs(y.dividends) >= 1e4 ? Math.abs(y.dividends) : undefined, cap ?? undefined),
     graham: eps != null && bvps != null && eps > 0 && bvps > 0 ? Math.sqrt(22.5 * eps * bvps) : null,
     fscore: f,
   };

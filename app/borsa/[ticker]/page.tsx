@@ -39,7 +39,7 @@ const INCOME: Row[] = [
   { label: "ръст", get: growth("revenue"), kind: "pct", sub: true },
   { label: "  в т.ч. лихвени приходи", get: g("interestIncome"), sub: true },
   { label: "  в т.ч. такси и комисиони", get: g("feeIncome"), sub: true },
-  { label: "Себестойност на продажбите", get: g("costOfSales") },
+  { label: "Себестойност на продажбите", get: (y: FinYear) => (y.costOfSales != null && y.revenue != null && Math.abs(y.costOfSales) < Math.abs(y.revenue) * 0.01 ? null : y.costOfSales ?? null) },
   { label: "Брутна печалба", get: g("grossProfit") },
   { label: "Оперативна печалба (EBIT)", get: g("ebit"), strong: true },
   { label: "Амортизации", get: g("depreciation") },
@@ -202,7 +202,7 @@ export default async function Stock({ params }: { params: Promise<{ ticker: stri
           <Stat l="Печалба на акция" v={ly?.eps != null ? `${fmt(ly.eps, 3)} €` : r.cap != null && ly?.netIncome != null && c.shares ? `${fmt(ly.netIncome / c.shares, 3)} €` : "–"} />
           <Stat l="Цена / печалба (P/E)" v={x(r.pe)} />
           <Stat l="Цена / балансова стойност (P/B)" v={x(r.pb, 2)} />
-          <Stat l="Дивидентна доходност" v={pctPlain(r.divYield)} s={ly?.dividends != null ? `изплатени ${eur(Math.abs(ly.dividends))}` : undefined} />
+          <Stat l="Дивидентна доходност" v={pctPlain(r.divYield)} s={ly?.dividends != null && Math.abs(ly.dividends) >= 1e4 ? `изплатени ${eur(Math.abs(ly.dividends))}` : undefined} />
           <Stat l="Мин. – макс. за периода" v={pf ? `${fmt(pf.lo, 3)} – ${fmt(pf.hi, 3)}` : "–"} s={pts.length ? `от ${bgd(pts[0].d)}` : undefined} />
           <Stat l="Среден дневен оборот" v={pf ? eur(pf.avgTurnover) : "–"} s={pf ? `последните ${Math.min(20, pf.days)} дни със сделки, ${fmt(pf.avgTrades, 1)} сделки/ден` : undefined} />
           <Stat l="Волатилност (годишна)" v={pf?.vol != null ? pctPlain(pf.vol) : "–"} s="от дневните промени в цената" />
@@ -225,9 +225,9 @@ export default async function Stock({ params }: { params: Promise<{ ticker: stri
           <div className="mt-4 max-w-xl">
             <h3 className="font-semibold mb-1">Книга на поръчките към {new Date(B!.updated).toLocaleString("bg-BG", { timeZone: "Europe/Sofia", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })} ч. <span className="text-xs text-muted font-normal">(15 мин. закъснение)</span></h3>
             <table data-nostack className="w-full text-[14px] border-collapse num">
-              <thead><tr className="border-b border-rule text-xs text-muted"><th className="py-1 text-right font-normal">Поръчки</th><th className="py-1 text-right font-normal">Количество</th><th className="py-1 px-2 text-right font-normal text-[#2f7d57]">Купува, €</th><th className="py-1 px-2 text-left font-normal text-red">Продава, €</th><th className="py-1 text-left font-normal">Количество</th><th className="py-1 text-left font-normal">Поръчки</th></tr></thead>
+              <thead><tr className="border-b border-rule text-xs text-muted"><th className="py-1 text-right font-normal hidden sm:table-cell">Поръчки</th><th className="py-1 text-right font-normal">Кол.</th><th className="py-1 px-2 text-right font-normal text-[#2f7d57]">Купува, €</th><th className="py-1 px-2 text-left font-normal text-red">Продава, €</th><th className="py-1 text-left font-normal">Кол.</th><th className="py-1 text-left font-normal hidden sm:table-cell">Поръчки</th></tr></thead>
               <tbody>{book.lv.map((v, i) => (
-                <tr key={i} className="border-b border-rule"><td className="py-1 text-right">{v[0] ?? ""}</td><td className="py-1 text-right">{v[1] != null ? fmt(v[1], 0) : ""}</td><td className="py-1 px-2 text-right font-semibold text-[#2f7d57]">{v[2] != null ? fmt(v[2], 3) : "–"}</td><td className="py-1 px-2 text-left font-semibold text-red">{v[3] != null ? fmt(v[3], 3) : "–"}</td><td className="py-1 text-left">{v[4] != null ? fmt(v[4], 0) : ""}</td><td className="py-1 text-left">{v[5] ?? ""}</td></tr>
+                <tr key={i} className="border-b border-rule"><td className="py-1 text-right hidden sm:table-cell">{v[0] ?? ""}</td><td className="py-1 text-right">{v[1] != null ? fmt(v[1], 0) : ""}</td><td className="py-1 px-2 text-right font-semibold text-[#2f7d57]">{v[2] != null ? fmt(v[2], 3) : "–"}</td><td className="py-1 px-2 text-left font-semibold text-red">{v[3] != null ? fmt(v[3], 3) : "–"}</td><td className="py-1 text-left">{v[4] != null ? fmt(v[4], 0) : ""}</td><td className="py-1 text-left hidden sm:table-cell">{v[5] ?? ""}</td></tr>
               ))}</tbody>
             </table>
             {book.lv[0][2] != null && book.lv[0][3] != null && <p className="text-xs text-muted mt-1">Разлика между купува и продава (спред): {fmt(((book.lv[0][3]! - book.lv[0][2]!) / ((book.lv[0][3]! + book.lv[0][2]!) / 2)) * 100, 2)}%. Колкото е по-малка, толкова по-лесно се купува и продава акцията.</p>}
