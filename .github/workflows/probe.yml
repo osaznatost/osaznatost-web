@@ -8,4 +8,4 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
-      - run: node probe/grepr.mjs "page=|pagination|\?p=|страница" "https://www.byala.bg/bg/obshchinski-savet?type=session"
+      - run: node probe/files.mjs "https://www.trambesh.eu/obshtinski_savet/reshenia/reshenia.php" "https://trambesh.egov.bg/wps/portal/municipality-trambesh/municipal-council/protocols-and-decisions/decisions" "https://bratsigovo.egov.bg/wps/portal/municipality-bratsigovo/municipal-council/protocols-and-decisions"
