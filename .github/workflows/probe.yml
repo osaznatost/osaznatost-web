@@ -3,9 +3,11 @@ on: workflow_dispatch
 jobs:
   p:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
-      - run: node probe/anyl.mjs "годиш|annual|финансов" "https://www.chimimport.bg/bg/za-investitori" "https://www.sphold.com/finansovi-otcheti" "https://www.fibank.bg/bg/investitori" "https://www.albena.bg/"
+      - run: sudo apt-get install -y -qq poppler-utils >/dev/null
+      - run: node scripts/import-esef.mjs
+        env: { ONLY: "CHIM" }
