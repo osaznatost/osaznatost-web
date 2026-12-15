@@ -104,3 +104,15 @@ export function perf(points: BsePrices["points"]) {
     days: points.length,
   };
 }
+
+export type FinIndex = Record<string, { year: string; consolidated: boolean; revenue?: number; netIncome?: number; equity?: number; assets?: number; debt?: number; cash?: number; dividends?: number; eps?: number }>;
+export const bseFinIndex = async () => (await data<FinIndex>("bse/fin-index.json")) ?? {};
+/** Последна цена на всяка емисия по ISIN от дневните сделки (data/bse/daily.json). */
+export async function bseLastPrices() {
+  const d = await data<{ days: Record<string, Record<string, (number | string)[]>> }>("bse/daily.json");
+  const out = new Map<string, { close: number; d: string; prev: number | null }>();
+  for (const day of Object.keys(d?.days ?? {}).sort()) for (const [isin, v] of Object.entries(d!.days[day])) {
+    const p = out.get(isin); out.set(isin, { close: v[3] as number, d: day, prev: p?.close ?? null });
+  }
+  return out;
+}
