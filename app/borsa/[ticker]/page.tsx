@@ -141,7 +141,9 @@ export default async function Stock({ params }: { params: Promise<{ ticker: stri
   }
   const ly = years.length ? F!.years[years.at(-1)!] : null;
   const siblings = L!.companies.filter((x) => x.eik && x.eik === c.eik && x.isin !== c.isin);
-  const ev = r.cap != null && ly ? r.cap + (ly.debt ?? 0) - (ly.cash ?? 0) : null;
+  // При банките парите са на вложителите: EV и свободният паричен поток нямат смисъл.
+  const isBank = ly?.deposits != null || /\bбанка\b/i.test(c.name);
+  const ev = !isBank && r.cap != null && ly ? r.cap + (ly.debt ?? 0) - (ly.cash ?? 0) : null;
   const dayChg = pf?.prev && last ? last.close / pf.prev.close - 1 : null;
   // SOFIX за същия период (седмични стойности): от най-близката седмица до първата сделка до последната
   const sofix = (() => {
@@ -164,7 +166,7 @@ export default async function Stock({ params }: { params: Promise<{ ticker: stri
   return (
     <Page>
       <Title small back={{ href: "/borsa", label: "Борса" }} kicker={`${c.ticker} · ${c.isin} · ${c.segment}`}
-        lead={(tr?.activity ?? l?.tr?.activity) ? cyr(((tr?.activity ?? l!.tr!.activity) as string).charAt(0) + ((tr?.activity ?? l!.tr!.activity) as string).slice(1).toLowerCase().slice(0, 240)) : undefined}>
+        lead={(() => { const a = (tr?.activity ?? l?.tr?.activity) as string | undefined; if (!a) return undefined; const t = cyr(a.charAt(0) + a.slice(1).toLowerCase()); if (t.length <= 220) return t; const cut = t.slice(0, 220); return cut.slice(0, Math.max(cut.lastIndexOf(" "), 120)).replace(/[,;:\s]+$/, "") + "…"; })()}>
         {c.name}
       </Title>
 
@@ -194,7 +196,7 @@ export default async function Stock({ params }: { params: Promise<{ ticker: stri
 
         <div className="grid gap-3 grid-cols-2 lg:grid-cols-4 mt-4">
           <Stat l="Пазарна капитализация" v={eur(r.cap)} s={rank ? `${rank.n}-а по размер от ${rank.of} акции със сделки днес` : r.cap == null ? "нужна е цена" : undefined} />
-          <Stat l="Стойност на предприятието (EV)" v={eur(ev)} s="капитализация + дълг − пари" />
+          {isBank ? <Stat l="Кредити / депозити" v={pctPlain(div(ly?.loansToCustomers, ly?.deposits))} s={ly?.deposits != null ? `депозити ${eur(ly.deposits)}` : undefined} /> : <Stat l="Стойност на предприятието (EV)" v={eur(ev)} s="капитализация + дълг − пари" />}
           <Stat l={`Приходи${r.year ? ` ${r.year}` : ""}`} v={eur(ly?.revenue)} />
           <Stat l={`Нетна печалба${r.year ? ` ${r.year}` : ""}`} v={eur(ly?.netIncome)} />
           <Stat l="Печалба на акция" v={ly?.eps != null ? `${fmt(ly.eps, 3)} €` : r.cap != null && ly?.netIncome != null && c.shares ? `${fmt(ly.netIncome / c.shares, 3)} €` : "–"} />
@@ -229,8 +231,8 @@ export default async function Stock({ params }: { params: Promise<{ ticker: stri
             <p className="text-[15px] text-muted mb-3">{F.consolidated ? "Консолидирани отчети (групата)" : "Самостоятелни отчети на дружеството"}, годишни, одитирани. Суми в милиони евро; до 2025 г. превърнати от лева по 1,95583.</p>
             <FinTable title="Отчет за доходите" rows={INCOME} F={F.years} years={years} />
             <FinTable title="Баланс" rows={BALANCE} F={F.years} years={years} />
-            <FinTable title="Паричен поток" rows={CASH} F={F.years} years={years} />
-            <FinTable title="Маржове, възвръщаемост и задлъжнялост" rows={MARGINS} F={F.years} years={years} />
+            <FinTable title="Паричен поток" rows={isBank ? CASH.filter((r) => !/Свободен/.test(r.label)) : CASH} F={F.years} years={years} />
+            <FinTable title="Маржове, възвръщаемост и задлъжнялост" rows={isBank ? MARGINS.filter((r) => !/паричния поток|ликвидност/.test(r.label)) : MARGINS} F={F.years} years={years} />
             <p className="text-xs text-muted">Източник: {F.source}.{F.files?.length ? <> Файлове: {F.files.map((f, i) => <span key={f.url}>{i > 0 && ", "}<a href={f.url} target="_blank" rel="noreferrer">{f.kind === "con" ? "конс." : "самост."} {f.years.at(-1)}</a></span>)}.</> : null}</p>
           </>
         ) : (
@@ -249,7 +251,7 @@ export default async function Stock({ params }: { params: Promise<{ ticker: stri
               <Stat l="Цена / приходи (P/S)" v={x(r.ps, 2)} />
               <Stat l="EV / EBIT" v={x(r.evEbit)} />
               <Stat l="EV / EBITDA" v={x(ev != null && ly?.ebit != null && ly.depreciation != null ? ev / (ly.ebit + Math.abs(ly.depreciation)) : null)} />
-              <Stat l="Доходност от свободен паричен поток" v={pctPlain(r.fcfYield)} />
+              <Stat l="Доходност от свободен паричен поток" v={isBank ? "–" : pctPlain(r.fcfYield)} s={isBank ? "не се смята за банки" : undefined} />
               <Stat l="Дивидентна доходност" v={pctPlain(r.divYield)} />
               <Stat l="Изплащане на печалбата" v={pctPlain(ly?.dividends != null && ly.netIncome ? Math.abs(ly.dividends) / ly.netIncome : null)} s="дивидент / нетна печалба" />
               <Stat l="Възвръщаемост на капитала (ROE)" v={pctPlain(r.roe)} />
