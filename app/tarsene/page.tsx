@@ -5,6 +5,8 @@ import { Page, SectionTitle, Title } from "@/components/ui";
 import { contractUrl, firmUrl, buyerUrl, fmtDate, fmtEur, rawQuery, type Contract } from "@/lib/procurement";
 import { parse, toQuery } from "@/lib/search";
 import { data } from "@/lib/data";
+import { MPS, partyName } from "@/lib/parliament";
+import { localPeople } from "@/lib/local";
 
 export const metadata = { title: "Търсене в обществените поръчки" };
 
@@ -18,11 +20,39 @@ async function firmsByName(name: string): Promise<string[]> {
   return (await rawQuery<{ eik: string }>(`proc_supplier_stats?name=ilike.${encodeURIComponent(`*${name.replace(/[*,()]/g, " ")}*`)}&select=eik&limit=30`)).map((x) => x.eik);
 }
 
+/** Хора по име: депутати и местна власт. Всички думи от заявката трябва да са начало на дума от името. */
+const lc = (s: string) => s.toLowerCase().replace(/ё/g, "е").replace(/["„“”']/g, "");
+async function peopleByName(q: string) {
+  const ws = lc(q).split(/[\s,]+/).filter((w) => w.length >= 3 && /[а-я]/.test(w));
+  if (!ws.length || ws.length > 4) return [];
+  const hit = (name: string) => { const parts = lc(name).split(/[\s-]+/); return ws.every((w) => parts.some((p) => p.startsWith(w))); };
+  const out: { href: string; name: string; what: string }[] = [];
+  for (const m of MPS) if (hit(m.name)) out.push({ href: `/parlament/deputat/${m.id}`, name: m.name, what: `народен представител, ${partyName(m.party)}` });
+  for (const [slug, [, name, role]] of Object.entries(await localPeople())) if (hit(name)) out.push({ href: `/lica/${slug}`, name, what: role.toLowerCase() });
+  return out.slice(0, 20);
+}
+async function People({ q }: { q: string }) {
+  const [people, eiks] = await Promise.all([peopleByName(q), q.length >= 3 ? firmsByName(q) : Promise.resolve([] as string[])]);
+  const L = eiks.length ? await data<[string, string, number][]>("proc/supplier-names.json") : null;
+  const firms = eiks.slice(0, 10).map((e) => ({ e, name: L?.find((x) => x[0] === e)?.[1] ?? e }));
+  if (!people.length && !firms.length) return null;
+  return (
+    <section className="mb-8 max-w-3xl">
+      {people.length > 0 && <><SectionTitle>Хора</SectionTitle><ul className="divide-y divide-rule border-y border-rule text-[15px] mb-6">{people.map((x) => <li key={x.href} className="py-2"><Link href={x.href}>{x.name}</Link> <span className="text-sm text-muted">— {x.what}</span></li>)}</ul></>}
+      {firms.length > 0 && <><SectionTitle>Фирми с обществени поръчки</SectionTitle><ul className="divide-y divide-rule border-y border-rule text-[15px]">{firms.map((x) => <li key={x.e} className="py-2"><Link href={firmUrl(x.e)}>{x.name}</Link></li>)}</ul></>}
+    </section>
+  );
+}
+
 const EXAMPLES = ["асфалт Ботевград 2024", "колко е платила Варна за храна 2023-2025", "една оферта горива Софийска област", "„Пътстрой-92“", "без конкурс компютри под 50 000", "с. Трудовец ремонт", "училище покрив над 100 хил. Пловдив", "снегопочистване Смолян"];
 
 async function Results({ sp }: { sp: Promise<{ q?: string }> }) {
   const q = ((await sp).q ?? "").trim().slice(0, 200);
   if (!q) return <Examples />;
+  return <><People q={q} /><Contracts q={q} /></>;
+}
+
+async function Contracts({ q }: { q: string }) {
   const p = parse(q);
   const firmEiks = p.firm ? await firmsByName(p.firm) : [];
   const nothing = !p.muni && !p.oblast && !p.topic && !p.words.length && !p.firm && !p.eik && !p.village;
@@ -89,7 +119,7 @@ async function Box({ sp }: { sp: Promise<{ q?: string }> }) {
 export default function Tarsene({ searchParams }: { searchParams: Promise<{ q?: string }> }) {
   return (
     <Page>
-      <Title kicker="Обществени поръчки" lead="Къде отиват парите, при кои фирми и колко. Без изкуствен интелект: заявката се разделя на думи, които стават филтри, и винаги виждате какво точно сме разбрали.">Търсене</Title>
+      <Title kicker="Търсене: хора, фирми, поръчки" lead="Къде отиват парите, при кои фирми и колко. Без изкуствен интелект: заявката се разделя на думи, които стават филтри, и винаги виждате какво точно сме разбрали.">Търсене</Title>
       <Suspense fallback={null}><Box sp={searchParams} /></Suspense>
       <Suspense fallback={<p className="text-muted">Търсене…</p>}><Results sp={searchParams} /></Suspense>
       <p className="text-xs text-muted mt-8">Данни: ЦАИС ЕОП (договори от 2022 г. насам; по-старите са непълни). Сумите са по договорите, без анексите. <Link href="/porachki/metodologiya">Как работи анализът</Link>.</p>
