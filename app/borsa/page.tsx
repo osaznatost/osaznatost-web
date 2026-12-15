@@ -19,7 +19,8 @@ function Chg({ r }: { r: { close: number; chg: number | null; turnover: number }
   );
 }
 
-export default async function Borsa() {
+export default async function Borsa({ searchParams }: { searchParams: Promise<{ sort?: string }> }) {
+  const sort = (await searchParams).sort ?? "cap";
   const [L, links, T, FI, LP] = await Promise.all([bseList(), bseLinks(), bseToday(), bseFinIndex(), bseLastPrices()]);
   const last = new Map(T?.rows.map((r) => [r.ticker, r]) ?? []);
   const bgDay = (d: string | null) => (d ? d.split("-").reverse().join(".") : "");
@@ -90,19 +91,24 @@ export default async function Borsa() {
         const rows = C.filter((c) => !c.liquidation && LP.has(c.isin) && c.shares && /акции|Premium|Standard|beam|специална/i.test(c.segment)).map((c) => {
           const p = LP.get(c.isin)!, f = c.eik ? FI[c.eik] : undefined, cap = p.close * c.shares!;
           return { c, p, f, cap, pe: f?.netIncome && f.netIncome > 0 ? cap / f.netIncome : null, pb: f?.equity && f.equity > 0 ? cap / f.equity : null, roe: f?.netIncome != null && f.equity ? f.netIncome / f.equity : null, dy: f?.dividends ? Math.abs(f.dividends) / cap : null };
-        }).sort((a, b) => b.cap - a.cap);
+        }).map((r) => ({ ...r, ch: r.p.prev ? r.p.close / r.p.prev - 1 : null }));
+        // Подреждане по колона (?sort=…); липсващите стойности отиват най-долу. P/E и P/B — от най-ниското.
+        const asc = sort === "pe" || sort === "pb";
+        const key = (r: (typeof rows)[number]) => (sort === "pe" ? r.pe : sort === "pb" ? r.pb : sort === "roe" ? r.roe : sort === "dy" ? r.dy : sort === "ch" ? r.ch : r.cap);
+        rows.sort((a, b) => { const x = key(a), y = key(b); if (x == null) return y == null ? 0 : 1; if (y == null) return -1; return asc ? x - y : y - x; });
+        const H = ({ k, children }: { k: string; children: React.ReactNode }) => <a href={`/borsa?sort=${k}#akcii`} className={`no-underline ${sort === k ? "font-semibold text-ink" : ""}`}>{children}{sort === k ? (asc ? " ↑" : " ↓") : ""}</a>;
         if (!rows.length) return null;
         const n = (v: number | null, d = 1) => (v == null ? "–" : fmt(v, d));
         const pc = (v: number | null) => (v == null ? "–" : `${fmt(v * 100, 1)}%`);
         return (
           <section id="akcii" className="mb-12 scroll-mt-32 lg:scroll-mt-20">
             <SectionTitle>Всички акции: цена, капитализация и оценка</SectionTitle>
-            <p className="text-[15px] -mt-2 mb-3 max-w-3xl">Подредени по пазарна капитализация (цена × брой акции). P/E, P/B и възвръщаемостта на капитала са от последния годишен отчет, когато го имаме ({Object.keys(FI).length} дружества засега). Цената е от последната сделка, до 15 мин. закъснение.</p>
+            <p className="text-[15px] -mt-2 mb-3 max-w-3xl">Натиснете заглавие на колона, за да подредите. По подразбиране — по пазарна капитализация (цена × брой акции). P/E, P/B и възвръщаемостта на капитала са от последния годишен отчет, когато го имаме ({Object.keys(FI).length} дружества засега). Цената е от последната сделка, до 15 мин. закъснение.</p>
             <div className="overflow-x-auto">
               <table data-nostack className="w-full text-[14px] border-collapse num min-w-[720px]">
                 <thead><tr className="border-b border-rule text-left text-xs text-muted">
-                  <th className="py-1 pr-2 font-normal">Код</th><th className="py-1 pr-2 font-normal">Дружество</th><th className="py-1 px-2 text-right font-normal">Цена, €</th><th className="py-1 px-2 text-right font-normal">Промяна</th>
-                  <th className="py-1 px-2 text-right font-normal">Капитализация</th><th className="py-1 px-2 text-right font-normal">P/E</th><th className="py-1 px-2 text-right font-normal">P/B</th><th className="py-1 px-2 text-right font-normal">ROE</th><th className="py-1 px-2 text-right font-normal">Див. дох.</th>
+                  <th className="py-1 pr-2 font-normal">Код</th><th className="py-1 pr-2 font-normal">Дружество</th><th className="py-1 px-2 text-right font-normal">Цена, €</th><th className="py-1 px-2 text-right font-normal"><H k="ch">Промяна</H></th>
+                  <th className="py-1 px-2 text-right font-normal"><H k="cap">Капитализация</H></th><th className="py-1 px-2 text-right font-normal"><H k="pe">P/E</H></th><th className="py-1 px-2 text-right font-normal"><H k="pb">P/B</H></th><th className="py-1 px-2 text-right font-normal"><H k="roe">ROE</H></th><th className="py-1 px-2 text-right font-normal"><H k="dy">Див. дох.</H></th>
                 </tr></thead>
                 <tbody>{rows.map(({ c, p, f, cap, pe, pb, roe, dy }) => {
                   const ch = p.prev ? p.close / p.prev - 1 : null;
