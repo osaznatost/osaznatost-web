@@ -64,10 +64,14 @@ async function FirmSignals({ eik, pl, political, offs, scored, single, total }: 
 async function firmNameFromLinks(eik: string) {
   const { powerLinks } = await import("@/lib/tr");
   const { data } = await import("@/lib/data");
-  const codes = [...new Set((await powerLinks(eik).catch(() => [])).map((h) => h.code).filter((c) => c && c !== "MP" && c !== "GOV"))];
-  for (const c of codes) {
-    const L = await data<Record<string, { firms: { eik: string; name: string }[]; co: { firms: { eik: string; name: string }[] }[] }>>(`tr-links/${c}.json`);
-    for (const p of Object.values(L ?? {})) for (const f of [...p.firms, ...p.co.flatMap((x) => x.firms)]) if (f.eik.slice(0, 9) === eik.slice(0, 9)) return f.name;
+  // Първо записите на хората, които сочат тази фирма (вкл. депутати и министри), после целия файл на общината.
+  const hits = (await powerLinks(eik).catch(() => [])).filter((h) => h.code);
+  type PL = { firms: { eik: string; name: string }[]; co: { firms: { eik: string; name: string }[] }[] };
+  const find = (p?: PL) => p ? [...p.firms, ...p.co.flatMap((x) => x.firms)].find((f) => f.eik.slice(0, 9) === eik.slice(0, 9))?.name ?? null : null;
+  for (const h of hits) {
+    const L = await data<Record<string, PL>>(`tr-links/${h.code}.json`);
+    const n = find(L?.[h.s]) ?? (h.code !== "MP" && h.code !== "GOV" ? Object.values(L ?? {}).map(find).find(Boolean) ?? null : null);
+    if (n) return n;
   }
   return null;
 }
