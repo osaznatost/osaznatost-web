@@ -8,4 +8,4 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
-      - run: node probe/trq.mjs 203896409 'SubjectInFields?name=%D0%9C%D0%98%D0%9B%D0%95%D0%92%D0%90%20%D0%94%D0%98%D0%9C%D0%98%D0%A2%D0%A0%D0%9E%D0%92%D0%90%20%D0%92%D0%9B%D0%90%D0%94%D0%9A%D0%9E%D0%92%D0%90&searchInHistory=true&type=1' 'SubjectInFields?name=%D0%9C%D0%98%D0%9B%D0%95%D0%92%D0%90%20%D0%94%D0%98%D0%9C%D0%98%D0%A2%D0%A0%D0%9E%D0%92%D0%90%20%D0%92%D0%9B%D0%90%D0%94%D0%9A%D0%9E%D0%92%D0%90&searchInHistory=false&type=1' 'SubjectInFields?name=%D0%9C%D0%98%D0%9B%D0%95%D0%92%D0%90%20%D0%94%D0%98%D0%9C%D0%98%D0%A2%D0%A0%D0%9E%D0%92%D0%90%20%D0%92%D0%9B%D0%90%D0%94%D0%9A%D0%9E%D0%92%D0%90&searchInHistory=true'
+      - run: bash probe/trq.sh
