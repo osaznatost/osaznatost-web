@@ -8,4 +8,4 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
-      - run: node probe/raw.mjs "https://hisarya.bg/obshtinski-savet/zasedaniya-na-obshtinski-savet/" "https://tutrakanobs.net/6_zasedania.html" "https://nikolaevo.bg/news/c/resheniya-9"
+      - run: node probe/raw.mjs "https://hisarya.bg/obshtinski-savet/zasedaniya-na-obshtinski-savet/zasedaniya-na-obshtinski-savet-2025/" "https://nikolaevo.bg/news/resheniya-na-obs-nikolaevo-439-445-ot-zasedanie-provedeno-na-29102026-g-protokol-47-2605"
