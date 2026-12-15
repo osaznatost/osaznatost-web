@@ -76,7 +76,7 @@ async function hints(origin, lei, re) {
   }
   return { found: [...found], pages: pages.slice(0, 40) };
 }
-let PDFS = new Set();
+let PDFS = new Map();
 async function crawl(start, lei) {
   const found = new Set(), seen = new Set(), q = [...start];
   try {
@@ -101,7 +101,7 @@ async function crawl(start, lei) {
       if (/\bESEF\b|\bxhtml\b|iXBRL|ЕЕЕФ/i.test(txt0) && /download|изтегл|document|file|\.zip|\.xhtml/i.test(h)) { found.add(h); continue; }
       // Годишни финансови отчети в PDF (резервен път, когато няма ESEF): само годишни, не междинни.
       { const t = `${decodeURIComponent(h)} ${txt0}`.replace(/\s+/g, " ");
-        if ((/\.pdf(\?|$)/i.test(h) || /\.pdf\b/i.test(txt0) || /\/download\/|download|изтегл/i.test(h)) && !/\.(zip|xhtml|docx?|xlsx?)(\?|$)/i.test(h) && /годишен|годишни|annual|гфо|финансов отчет|financial statements/i.test(t) && !/междин|тримесеч|полугод|quarter|interim|\bq[1-4]\b|шестмесеч|деветмесеч|uvedom|уведом|покана|протокол|устав|декларац/i.test(t) && /20(2[0-5])/.test(t)) PDFS.add(h); }
+        if ((/\.pdf(\?|$)/i.test(h) || /\.pdf\b/i.test(txt0) || /\/download\/|download|изтегл/i.test(h)) && !/\.(zip|xhtml|docx?|xlsx?)(\?|$)/i.test(h) && /годишен|годишни|annual|гфо|финансов отчет|financial statements/i.test(t) && !/междин|тримесеч|полугод|quarter|interim|\bq[1-4]\b|шестмесеч|деветмесеч|uvedom|уведом|покана|протокол|устав|декларац/i.test(t) && /20(2[0-5])/.test(t)) PDFS.set(h, t); }
       if (new URL(h).host.replace(/^www\./, "") !== host) continue;
       if (/\.(pdf|docx?|xlsx?|rar|jpe?g|png|gif|mp4)$/i.test(h)) continue;
       const txt = m[2].replace(/<[^>]+>/g, " ");
@@ -307,19 +307,19 @@ for (const eik of targets) {
   }
   if (!Object.keys(per.con).length && !Object.keys(per.sep).length && PDFS.size) {
     // най-новите първо; по-малко от 6 файла на дружество
-    const pdfs = [...PDFS].map((u) => ({ u, y: Number((decodeURIComponent(u).match(/20(2[0-5])/g) ?? []).sort().at(-1) ?? 0) })).filter((x) => x.y).sort((a, b) => b.y - a.y).slice(0, 6);
+    const pdfs = [...PDFS].map(([u, t]) => ({ u, t, y: Number((t.match(/20(2[0-5])/g) ?? []).sort().at(-1) ?? 0) })).filter((x) => x.y).sort((a, b) => b.y - a.y || Number(/консолид|consolid/i.test(b.t)) - Number(/консолид|consolid/i.test(a.t))).filter((x, i, a) => a.findIndex((z) => z.y === x.y && /консолид|consolid/i.test(z.t) === /консолид|consolid/i.test(x.t)) === i).slice(0, 6);
     for (const { u, y } of pdfs) {
       if (done[u]?.years || done[u]?.err) { for (const yy of done[u]?.years ?? []) void yy; continue; }
       try {
         const buf = await get(u, true); await sleep(700);
-        const r = pdfYears(buf, String(y)); const ys = r.ys ?? {};
+        const r = pdfYears(buf, String(y)); if (/консолид|consolid/i.test(PDFS.get(u) ?? "")) r.kind = "con"; const ys = r.ys ?? {};
         done[u] = { eik, kind: r.kind ?? "sep", years: Object.keys(ys), pdf: true, at: new Date().toISOString().slice(0, 10) };
         for (const [yy, v] of Object.entries(ys)) per[r.kind][yy] = { ...(per[r.kind][yy] ?? {}), ...v };
         console.log(`${c.ticker} PDF ${r.kind ?? ""} ${Object.keys(ys).join(",") || "без данни"} ← ${u}`);
       } catch (e) { done[u] = { eik, err: e.message, at: new Date().toISOString().slice(0, 10) }; }
     }
   }
-  PDFS = new Set();
+  PDFS = new Map();
   const con = Object.keys(per.con).length > 0;
   const main = con ? per.con : per.sep;
   if (!Object.keys(main).length) { console.log(`${c.ticker}: няма намерени отчети (${files.length} файла)`); continue; }
