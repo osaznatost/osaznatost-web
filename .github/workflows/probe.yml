@@ -8,4 +8,4 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
-      - run: node probe/anyl.mjs "download|решени|протокол|reshen|2024|2025" "https://www.karlovo.bg/section-493-content.html" "https://www.lesichovo.bg/index.php/obs/reshenia-2019-2023" "https://www.chiprovtsi.bg/section-360-content.html" "https://www.lyaskovets.bg/d5_mc3_resolutions.php"
+      - run: node probe/anyl.mjs "pdf|docx?|download|viewer|решение" "https://www.lesichovo.bg/index.php/obs/reshenia-2019-2023/4717-протокол-№-46-27-11-2026-г-на-общинския-съвет-лесичово" "https://www.chiprovtsi.bg/section-380-content.html" "https://www.lyaskovets.bg/d5_mc3_resolutions.php?RYear=2025"
