@@ -8,4 +8,4 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
-      - run: node probe/files.mjs "https://www.byala.bg/bg/obshchinski-savet?type=session" "https://www.lesichovo.bg/index.php/obs/reshenia-2019-2023" "https://www.karlovo.bg/section-493-content.html" "https://www.chiprovtsi.bg/section-360-content.html" && node probe/raw.mjs "https://www.byala.bg/bg/obshchinski-savet?type=session" | grep -i "page\|стр" | head
+      - run: node probe/esefl.mjs https://www.fibank.bg/ https://www.chimimport.bg/bg/za-investitori https://www.albena.bg/ https://www.sphold.com/ https://www.ihb.bg/ https://www.alcomet.eu/ https://www.tib.bg/ https://www.monbat.com/ https://www.holdingvarna.com/ https://www.speedy.bg/
