@@ -1,11 +1,7 @@
 name: probe
-on: workflow_dispatch
+on: push
 jobs:
-  p:
+  t:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with: { node-version: 22 }
-      - run: node probe/tt.mjs
+      - run: curl -sS -L --max-time 60 -A "osaznatost-bot/1.0 (+https://osaznatost.pavlin140.workers.dev)" -o /tmp/x.html -w "%{http_code} %{size_download}\n" "https://tutrakanobs.net/6_zasedania.html"; echo "exit $?"
