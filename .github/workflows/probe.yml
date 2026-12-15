@@ -3,11 +3,12 @@ on: push
 jobs:
   t:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with: { node-version: 22 }
-      - run: sudo apt-get install -y -qq poppler-utils antiword >/dev/null
-      - env: { MINUTES: "3", ONLY: "LOV36", DEBUG: "1" }
-        run: node scripts/import-council-sites.mjs 2>&1 | head -60; ls -la data/council/LOV36.json 2>&1; node -e 'const d=JSON.parse(require("fs").readFileSync("data/council/LOV36.json"));console.log(d.decisions.length,JSON.stringify(d.decisions[0]).slice(0,300),Object.entries(d.files).slice(0,5))' 2>&1 | head
+      - run: |
+          UA="osaznatost-bot/1.0 (+https://osaznatost.pavlin140.workers.dev)"
+          P="https://www.ugarchin.bg/section-210-content.html"
+          curl -s -c /tmp/j -b /tmp/j -A "$UA" "$P" -o /tmp/p.html; ls -la /tmp/p.html; cat /tmp/j | tail -3
+          L=$(grep -o 'inc/service/service-download-file.php?[^"]*' /tmp/p.html | head -1 | sed 's/&amp;/\&/g'); echo "LINK $L"
+          curl -s -A "$UA" -e "$P" "https://www.ugarchin.bg/$L" -o /tmp/a.bin -w "nocookie %{http_code} %{content_type} %{size_download}\n"
+          curl -s -b /tmp/j -A "$UA" -e "$P" "https://www.ugarchin.bg/$L" -o /tmp/b.bin -w "cookie %{http_code} %{content_type} %{size_download}\n"
+          head -c 300 /tmp/a.bin | tr -d '\0' ; echo; file /tmp/b.bin
