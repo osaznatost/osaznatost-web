@@ -143,7 +143,7 @@ async function Content({ params }: { params: Promise<{ eik: string }> }) {
         <Suspense fallback={null}><FirmSignals eik={eik} pl={0} political={0} offs={offs} scored={[]} single={0} total={0} /></Suspense>
         <BseBox eik={eik} /><SanctionBox eik={eik} /><NapDebtBox eik={eik} /><ConcessionBox eik={eik} />
         <Suspense fallback={null}><FirmDeals eik={eik} /></Suspense>
-        <Anchor id="registar" title="Собственици и управители"><TrBox eik={eik} /></Anchor>
+        {t0 && <Anchor id="registar" title="Собственици и управители"><TrBox eik={eik} /></Anchor>}
         <div id="svarzani-lica" className="space-y-8 scroll-mt-32"><FirmOfficials eik={eik} /><FirmHistory eik={eik} /></div>
       </>
     );
