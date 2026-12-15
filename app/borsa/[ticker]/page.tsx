@@ -285,7 +285,7 @@ export default async function Stock({ params }: { params: Promise<{ ticker: stri
         <dl className="grid gap-x-6 gap-y-2 sm:grid-cols-2 text-[15px] max-w-4xl">
           <div><dt className="text-xs text-muted">ЕИК</dt><dd className="num">{c.eik ? <Link href={`/porachki/firma/${c.eik}`}>{c.eik}</Link> : "–"}</dd></div>
           <div><dt className="text-xs text-muted">LEI</dt><dd className="num">{c.lei ?? "–"}</dd></div>
-          <div><dt className="text-xs text-muted">Седалище</dt><dd>{tr?.address ?? tr?.town ?? l?.tr?.town ?? "–"}</dd></div>
+          <div><dt className="text-xs text-muted">Седалище</dt><dd>{(() => { const a = tr?.address ?? tr?.town ?? l?.tr?.town; if (!a) return "–"; return String(a).replace(/Държава:\s*БЪЛГАРИЯ\s*/i, "").replace(/Област:\s*/i, "обл. ").replace(/,?\s*Община:\s*/i, ", общ. ").replace(/Населено място:\s*/i, ", ").replace(/п\.к\.\s*(\d+)/i, "$1").replace(/бул\.\/ул\.\s*/i, "").replace(/\s+/g, " ").replace(/\s+,/g, ",").trim(); })()}</dd></div>
           <div><dt className="text-xs text-muted">Основано</dt><dd className="num">{tr?.founded ? bgd(tr.founded) : tr?.firstEntry ? `в регистъра от ${bgd(tr.firstEntry)}` : "–"}</dd></div>
           <div><dt className="text-xs text-muted">Капитал по регистрация</dt><dd className="num">{(() => { const cp = tr?.capital ?? l?.tr?.capital; const n = cp ? Number(cp.replace(/[^\d.]/g, "")) : NaN; return cp ? (Number.isFinite(n) && n > 0 ? `${fmt(n, 0)} ${/€|EUR|евро/i.test(cp) ? "€" : "лв."}` : cp) : "–"; })()}</dd></div>
           <div><dt className="text-xs text-muted">На борсата от</dt><dd className="num">{c.since ? bgd(c.since) : "–"} · {c.segment}</dd></div>
@@ -313,7 +313,7 @@ export default async function Stock({ params }: { params: Promise<{ ticker: stri
         <ul className="space-y-2 text-[15px] max-w-3xl">
           <li>{l?.proc ? <>Изпълнител по <b className="num">{l.proc.contracts}</b> договора за обществени поръчки на стойност <b className="num">{eur(l.proc.value)}</b> (при рамковите — горната граница). {c.eik && <Link href={`/porachki/firma/${c.eik}`}>Договорите →</Link>}</> : "Няма спечелени обществени поръчки в нашата база."}</li>
           <li>{l?.state ? <>Има държавно или общинско участие ({l.state.kind}{l.state.principal ? `, принципал: ${l.state.principal}` : ""}). <a href={l.state.url} target="_blank" rel="noreferrer">АППК →</a></> : "Не е в регистъра на публичните предприятия (АППК)."}</li>
-          <li>{l?.tr ? <>В Търговския регистър: {l.tr.managers} души в управлението{l.tr.capital ? `, капитал ${l.tr.capital}` : ""}. {c.eik && <Link href={`/porachki/firma/${c.eik}#registar`}>Собственици, управители и свързани фирми →</Link>}</> : "Данните от Търговския регистър се изтеглят."}</li>
+          <li>{l?.tr ? <>В Търговския регистър: {l.tr.managers} души в управлението{l.tr.capital ? `, капитал ${eur(Number(String(l.tr.capital).replace(/[^\d.]/g, "")) || null)}` : ""}. {c.eik && <Link href={`/porachki/firma/${c.eik}#registar`}>Собственици, управители и свързани фирми →</Link>}</> : "Данните от Търговския регистър се изтеглят."}</li>
         </ul>
       </section>
 
