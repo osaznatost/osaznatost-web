@@ -1,5 +1,5 @@
-A="https://portal.registryagency.bg/CR/api/Deeds"
-UA="osaznatost-bot/1.0 (+https://osaznatost.pavlin140.workers.dev)"
-for p in "203896409" "SubjectInFields?name=%D0%9C%D0%98%D0%9B%D0%95%D0%92%D0%90%20%D0%94%D0%98%D0%9C%D0%98%D0%A2%D0%A0%D0%9E%D0%92%D0%90%20%D0%92%D0%9B%D0%90%D0%94%D0%9A%D0%9E%D0%92%D0%90&searchInHistory=true&type=1" "SubjectInFields?name=%D0%9C%D0%98%D0%9B%D0%95%D0%92%D0%90%20%D0%94%D0%98%D0%9C%D0%98%D0%A2%D0%A0%D0%9E%D0%92%D0%90%20%D0%92%D0%9B%D0%90%D0%94%D0%9A%D0%9E%D0%92%D0%90&searchInHistory=true&type=1&page=2" "SubjectInFields?name=%D0%92%D0%9B%D0%90%D0%94%D0%9A%D0%9E%D0%92%D0%90&searchInHistory=true&type=1"; do
-  sleep 6; echo "Q $p"; curl -s -m 90 -A "$UA" -H "Accept: application/json" -w "\nCODE %{http_code}\n" "$A/$p" | head -c 2500; echo
-done
+curl -s -m 90 -A "osaznatost-bot/1.0 (+https://osaznatost.pavlin140.workers.dev)" -H "Accept: application/json" "https://portal.registryagency.bg/CR/api/Deeds/203896409" > d.json
+node -e '
+const d=JSON.parse(require("fs").readFileSync("d.json"));
+for(const s of d.sections)for(const sd of s.subDeeds)for(const g of sd.groups)for(const f of g.fields) if(!/^CR_F_(1|2|3|4|5|6)_L$/.test(f.nameCode)) console.log("F",f.nameCode,f.fieldEntryDate?.slice(0,10),f.htmlData.replace(/<[^>]+>/g," ").replace(/\s+/g," ").slice(0,300));
+'
