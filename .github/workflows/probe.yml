@@ -8,4 +8,4 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
-      - run: node probe/grepr.mjs "service-download|Решение\s*№|РЕШЕНИЕ" "https://www.lesichovo.bg/index.php/obs/reshenia-2019-2023/4717-протокол-№-46-27-11-2026-г-на-общинския-съвет-лесичово" "https://www.chiprovtsi.bg/section-380-content.html" "https://www.lyaskovets.bg/d5_mc3_resolutions.php?RYear=2025"
+      - run: node probe/anyl.mjs "service-download" "https://www.chiprovtsi.bg/section-380-content.html" "https://www.chiprovtsi.bg/section-360-content.html"
