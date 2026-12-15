@@ -65,17 +65,17 @@ export default async function Borsa() {
         <section id="targoviya" className="mb-12 scroll-mt-32 lg:scroll-mt-20">
           <SectionTitle>Търговията на {bgDay(T.day)}</SectionTitle>
           <p className="text-[15px] -mt-2 mb-4 max-w-3xl">Цената е от последната сделка за деня. Изменението е спрямо последната сделка в предишен ден, в който акцията е търгувана. Много български акции се търгуват рядко и с малки суми, така че голям процент при оборот от няколкостотин евро не казва много.</p>
-          <div className="grid gap-8 lg:grid-cols-3">
+          <div className="grid gap-8 lg:grid-cols-3 grid-cols-[minmax(0,1fr)]">
             {[
               { t: "С най-голям оборот", rows: T.rows.slice(0, 10) },
               { t: "Поскъпнали най-много", rows: T.rows.filter((r) => (r.chg ?? 0) > 0 && r.turnover >= 1000).sort((a, b) => b.chg! - a.chg!).slice(0, 10) },
               { t: "Поевтинели най-много", rows: T.rows.filter((r) => (r.chg ?? 0) < 0 && r.turnover >= 1000).sort((a, b) => a.chg! - b.chg!).slice(0, 10) },
             ].map((g) => (
-              <div key={g.t}>
+              <div key={g.t} className="min-w-0">
                 <h3 className="font-semibold mb-1">{g.t}</h3>
                 {g.rows.length ? <ul className="divide-y divide-rule border-y border-rule text-[15px]">{g.rows.map((r) => (
                   <li key={r.ticker} className="py-1.5 grid grid-cols-[1fr_auto] gap-x-3">
-                    <span><Link href={`/borsa/${r.ticker}`} className="font-semibold">{r.ticker}</Link><span className="block text-xs text-muted truncate">{r.name}</span></span>
+                    <span className="min-w-0"><Link href={`/borsa/${r.ticker}`} className="font-semibold">{r.ticker}</Link><span className="block text-xs text-muted truncate">{r.name}</span></span>
                     <Chg r={r} />
                   </li>
                 ))}</ul> : <p className="text-sm text-muted">Няма такива с оборот над 1000 €.</p>}
