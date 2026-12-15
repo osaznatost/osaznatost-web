@@ -5,6 +5,7 @@ import { Page, SectionTitle, Title } from "@/components/ui";
 import { bseBook, bseFin, bseLinks, bseList, bseMarket, bsePrices, bseToday, fullStats, perf, ratios, type FinYear } from "@/lib/bse";
 import { fmt } from "@/lib/stats";
 import { trFor } from "@/lib/tr";
+import { data } from "@/lib/data";
 import { Suspense } from "react";
 import { MpMentions } from "@/components/MpMentions";
 
@@ -127,6 +128,7 @@ export default async function Stock({ params }: { params: Promise<{ ticker: stri
   const L = await bseList();
   const c = L?.companies.find((x) => x.ticker === decodeURIComponent(ticker).toUpperCase());
   if (!c) notFound();
+  const news = await data<{ items: Record<string, { title: string; url: string; date: string; outlet: string }[]> }>("bse/news.json");
   const [P, F, links, tr, T, B, M] = await Promise.all([bsePrices(c.ticker), c.eik ? bseFin(c.eik) : null, bseLinks(), c.eik ? trFor(c.eik).catch(() => null) : null, bseToday(), bseBook(), bseMarket()]);
   const book = B?.book[c.isin];
   const l = c.eik ? links[c.eik] : undefined;
@@ -317,8 +319,14 @@ export default async function Stock({ params }: { params: Promise<{ ticker: stri
       {/* Новини */}
       <section id="novini" className="mb-12 scroll-mt-32">
         <SectionTitle>Новини</SectionTitle>
-        <p className="text-sm text-muted mb-2 max-w-3xl">Последните статии с точното име „{shortName}“ в БТА, БНР, БНТ, „Капитал“, „Дневник“, Mediapool и др. (през Google News). Споменаването не е оценка на дружеството.</p>
-        <Suspense fallback={<p className="text-sm text-muted">Зареждаме…</p>}><MpMentions name={shortName} /></Suspense>
+        <p className="text-sm text-muted mb-2 max-w-3xl">Последните статии с точното име „{shortName}“ в БТА, БНР, БНТ, „Капитал“, „Дневник“, Mediapool и др. и други икономически медии (през Google News, обновява се всеки ден). Споменаването не е оценка на дружеството.</p>
+        {(() => {
+          const items = c.eik ? news?.items[c.eik] : undefined;
+          if (!items?.length) return <Suspense fallback={<p className="text-sm text-muted">Зареждаме…</p>}><MpMentions name={shortName} /></Suspense>;
+          return <ul className="divide-y divide-rule border-y border-rule text-[15px] max-w-4xl">{items.map((n) => (
+            <li key={n.url} className="py-2 grid sm:grid-cols-[6.5rem_1fr] gap-x-3"><span className="text-sm text-muted num">{bgd(n.date)}</span><span><a href={n.url} target="_blank" rel="noreferrer">{n.title}</a>{n.outlet && <span className="text-sm text-muted"> · {n.outlet}</span>}</span></li>
+          ))}</ul>;
+        })()}
       </section>
 
       {/* Профил */}
