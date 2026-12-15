@@ -155,6 +155,7 @@ const SITES = {
   RAZ17: { name: "Лозница", pages: () => [3128, 4465, 5830, 7418].map((n) => `https://loznitsa.bg/?page_id=${n}`), whole: true, fileRe: /wp-content\/uploads\/[^"]*resh/i, base: "https://loznitsa.bg/", linkDate: true, yearNum: true, from: "2023-11-01" },
   SFO06: { name: "Божурище", pages: () => ["https://www.bozhurishte.bg/%D0%BE%D0%B1%D1%89%D0%B8%D0%BD%D1%81%D0%BA%D0%B8-%D1%81%D1%8A%D0%B2%D0%B5%D1%82/%D1%80%D0%B5%D1%88%D0%B5%D0%BD%D0%B8%D1%8F-%D0%BD%D0%B0-%D0%BE%D0%B1%D1%89%D0%B8%D0%BD%D1%81%D0%BA%D0%B8-%D1%81%D1%8A%D0%B2%D0%B5%D1%82/"], sub: /href="(https:\/\/www\.bozhurishte\.bg\/[^"]*\/202[3-6][^"\/]*\/)"/gi, whole: true, fileRe: /storagently\S*\s+Решени/i, base: "https://www.bozhurishte.bg/", linkDate: true, from: "2023-11-01" },
   RSE04: { name: "Бяла (Русе)", pages: () => ["https://www.byala.bg/bg/obshchinski-savet?type=session", ...[2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => `https://www.byala.bg/bg/obshchinski-savet?type=session&page=${n}`)], whole: true, fileRe: /\/files\/\w+\.docx?"?\s+[\s\S]*resh/i, base: "https://www.byala.bg/", from: "2023-11-01" },
+  VTR20: { name: "Лясковец", pages: () => [2023, 2024, 2025, 2026].map((y) => `https://www.lyaskovets.bg/d5_mc3_resolutions.php?RYear=${y}`), whole: true, fileRe: /(?!)/, listRe: /<div id="(?<id>\d{8}_\d+)" class="BT NewsBlock">\s*<p class="NBlockDate">[\s\S]{0,80}?Решение №<\/span>(?:&nbsp;|\s)*(?<num>\d+)(?:&nbsp;|\s)*\/(?:&nbsp;|\s)*(?<date>\d{1,2}\.\d{1,2}\.\d{4})<\/p>\s*<p class="NBlockText">\s*<span class="BRemark">Относно:<\/span>(?<title>[\s\S]{3,1500}?)<\/p>/g, listUrl: (pu, m) => `${pu}#${m.groups.id}`, base: "https://www.lyaskovets.bg/", from: "2023-11-01" },
   SZR38: { name: "Николаево", pages: () => ["https://nikolaevo.bg/news/c/resheniya-9", ...[2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map((n) => `https://nikolaevo.bg/news/c/resheniya-9?page=${n}`)], sub: /href="(https:\/\/nikolaevo\.bg\/news\/resheniya-na-obs-nikolaevo-[^"]+)"/g, whole: true, fileRe: /\/uploads\/[^ ]*\/protokol-\d+-ot-/i, base: "https://nikolaevo.bg/", from: "2023-11-01", auto: true },
   PDV37: { name: "Хисаря", pages: () => [2023, 2024, 2025, 2026].map((y) => `https://hisarya.bg/obshtinski-savet/zasedaniya-na-obshtinski-savet/zasedaniya-na-obshtinski-savet-${y}/`), sub: /href="(https:\/\/hisarya\.bg\/zasedanie\/[^"]+)"/g, whole: true, fileRe: /протокол|protokol/i, base: "https://hisarya.bg/", from: "2023-11-01", auto: true },
   VAR05: { name: "Бяла (Варна)", pages: () => ["https://byala.bg/bg/obshchinski-savet?type=session", ...[2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => `https://byala.bg/bg/obshchinski-savet?type=session&page=${n}`)], whole: true, fileRe: /reshen|решени|-pr\.\d+|протокол/i, base: "https://byala.bg/", from: "2023-11-01", auto: true },
@@ -1318,6 +1319,18 @@ async function filesGeneric(code, S, prev) {
     const html = S.render ? await render(pu) : await get(pu, false, 2);
     if (!html) continue;
     if (S.sub) for (const m of html.matchAll(S.sub)) queue.push(new URL(unent(m[1]), S.base).href);
+    // Списък на страницата: номер, дата и „Относно“ без отделни файлове (Лясковец).
+    if (S.listRe && !(pu in prev.files && S.listDoneOld && !pu.includes(String(new Date().getFullYear())))) {
+      const ds = [];
+      for (const m of html.matchAll(S.listRe)) {
+        const title = flat(htmlText2(m.groups.title)).replace(/^[:\s–-]+/, ""), date = dateOf(m.groups.date);
+        if (!title || !date) continue;
+        const n = S.yearNum ? `${date.slice(0, 4)}-${m.groups.num}` : m.groups.num;
+        if (prev.decisions.some((d) => d.number === n && d.date === date)) continue;
+        ds.push({ number: n, date, url: S.listUrl ? S.listUrl(pu, m) : pu, title: title.slice(0, 400), session: "", rapporteur: null, proposedBy: null, tally: null, result: "adopted", tags: TAGS.filter(([, re]) => re.test(title)).map(([k]) => k).slice(0, 2), text: "" });
+      }
+      take(ds); prev.files[pu] = ds.length;
+    }
     const main = S.whole ? html : html.match(/<main[\s\S]*?<\/main>/i)?.[0] ?? html.match(/<article[\s\S]*?<\/article>/i)?.[0] ?? html;
     if (S.inline && isSub) { const tx = htmlText2(main); take(splitDecisions(tx, pu, dateOf(tx.slice(0, 600)))); prev.files[pu] = 1; }
     if (S.pagePdf && isSub) { const buf = await get(`${pu}?pdf=1`, true, 2); if (buf) { const ds = splitDecisions(pdfText(buf), pu, null); take(ds); prev.files[pu] = ds.length; } }
