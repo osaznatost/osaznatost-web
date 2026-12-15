@@ -223,7 +223,7 @@ export default async function Stock({ params }: { params: Promise<{ ticker: stri
         )}
         {book && book.lv.length > 0 && (
           <div className="mt-4 max-w-xl">
-            <h3 className="font-semibold mb-1">Поръчки в края на {bgd(B!.day)}</h3>
+            <h3 className="font-semibold mb-1">Книга на поръчките към {new Date(B!.updated).toLocaleString("bg-BG", { timeZone: "Europe/Sofia", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })} ч. <span className="text-xs text-muted font-normal">(15 мин. закъснение)</span></h3>
             <table data-nostack className="w-full text-[14px] border-collapse num">
               <thead><tr className="border-b border-rule text-xs text-muted"><th className="py-1 text-right font-normal">Поръчки</th><th className="py-1 text-right font-normal">Количество</th><th className="py-1 px-2 text-right font-normal text-[#2f7d57]">Купува, €</th><th className="py-1 px-2 text-left font-normal text-red">Продава, €</th><th className="py-1 text-left font-normal">Количество</th><th className="py-1 text-left font-normal">Поръчки</th></tr></thead>
               <tbody>{book.lv.map((v, i) => (
