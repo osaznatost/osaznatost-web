@@ -3,9 +3,9 @@ on: workflow_dispatch
 jobs:
   p:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
-      - run: node probe/deep.mjs https://www.sungurlare.bg/ https://www.nevestino.bg/ https://www.lesichovo.bg/ https://www.peshtera.bg/ https://www.kaloyanovo.org/ https://www.karlovo.bg/ https://www.krichim.bg/ https://www.knezha.bg/ https://www.chiprovtsi.bg/ https://www.lyaskovets.bg/ https://www.zlatograd.bg/ https://www.opan.bg/ https://www.chirpan.bg/ https://www.simeonovgrad.bg/ https://www.stambolovo.bg/ https://www.bratya-daskalovi.bg/ https://www.byala.bg/ https://www.ivanovo.bg/ https://radomir.bg/ https://www.godech.bg/
+      - run: node probe/files.mjs "https://www.byala.bg/bg/obshchinski-savet?type=session" "https://www.lesichovo.bg/index.php/obs/reshenia-2019-2023" "https://www.karlovo.bg/section-493-content.html" "https://www.chiprovtsi.bg/section-360-content.html" && node probe/raw.mjs "https://www.byala.bg/bg/obshchinski-savet?type=session" | grep -i "page\|стр" | head
