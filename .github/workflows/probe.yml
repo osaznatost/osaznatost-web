@@ -8,4 +8,4 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
-      - run: node probe/iss.mjs
+      - run: node probe/raw.mjs "https://www.dobrichka.bg/bg/306-решения" "https://www.lom.bg/section-254-content.html" "https://byala.bg/bg/obshchinski-savet?type=session" "http://obs.sungurlare.org/" "https://www.lyaskovets.bg/d5_mc3_resolutions.php"
