@@ -52,8 +52,38 @@ async function get(u, bin = false) {
 
 // ---------- намиране на файловете ----------
 const IR = /инвест|investor|акционер|shareholder|финанс|financ|отчет|report|релаци|relation|document|документ|download|изтегл|esef|годишн|annual|публич|disclos|оповест|информац/i;
+// Публични указатели на сайта: търсене в медийната библиотека на WordPress по LEI и карта на сайта
+async function hints(origin, lei, re) {
+  const found = new Set(), pages = [];
+  for (const term of [lei, "ESEF"]) {
+    try {
+      const j = JSON.parse(await get(`${origin}/wp-json/wp/v2/media?search=${encodeURIComponent(term)}&per_page=100&_fields=source_url`));
+      for (const m of Array.isArray(j) ? j : []) if (m?.source_url && (re.test(m.source_url) || /\.(zip|xhtml)$/i.test(m.source_url) && /esef|\d{8}-[a-z]{2}-(con|sep)/i.test(m.source_url))) found.add(m.source_url);
+    } catch { /* не е WordPress или е затворено */ }
+    await sleep(700);
+  }
+  const maps = [`${origin}/wp-sitemap.xml`, `${origin}/sitemap_index.xml`, `${origin}/sitemap.xml`];
+  for (let i = 0; i < maps.length && i < 25; i++) {
+    let t; try { t = await get(maps[i]); } catch { continue; }
+    await sleep(700);
+    for (const m of t.matchAll(/<loc>\s*([^<\s]+)\s*<\/loc>/g)) {
+      const u = m[1].replace(/&amp;/g, "&");
+      if (re.test(u)) found.add(u);
+      else if (/\.xml(\?|$)/i.test(u)) { if (!/product|post_tag|category|author|image/i.test(u) && !maps.includes(u)) maps.push(u); }
+      else if (IR.test(decodeURIComponent(u))) pages.push(u);
+    }
+    if (found.size) break;
+  }
+  return { found: [...found], pages: pages.slice(0, 40) };
+}
 async function crawl(start, lei) {
   const found = new Set(), seen = new Set(), q = [...start];
+  try {
+    const re0 = new RegExp(`${lei}[-_]?\\d{4}-?\\d{2}-?\\d{2}[^"'\\s<>]*?\\.(?:xhtml|html|zip)`, "i");
+    const h = await hints(new URL(start[0]).origin, lei, re0);
+    h.found.forEach((f) => found.add(f)); q.push(...h.pages);
+    if (found.size) console.log(`  указатели: ${found.size} файла`);
+  } catch { /* продължаваме с обхождането */ }
   const host = new URL(start[0]).host.replace(/^www\./, "");
   const re = new RegExp(`${lei}[-_]?\\d{4}-?\\d{2}-?\\d{2}[^"'\\s<>]*?\\.(?:xhtml|html|zip)`, "i");
   let pages = 0;
