@@ -3,9 +3,9 @@ on: workflow_dispatch
 jobs:
   p:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
-      - run: node probe/files.mjs "https://www.bozhurishte.bg/%D0%BE%D0%B1%D1%89%D0%B8%D0%BD%D1%81%D0%BA%D0%B8-%D1%81%D1%8A%D0%B2%D0%B5%D1%82/%D1%80%D0%B5%D1%88%D0%B5%D0%BD%D0%B8%D1%8F-%D0%BD%D0%B0-%D0%BE%D0%B1%D1%89%D0%B8%D0%BD%D1%81%D0%BA%D0%B8-%D1%81%D1%8A%D0%B2%D0%B5%D1%82/2024-%D1%80/" "https://antonovo.bg/?page_id=417" && node probe/raw.mjs "https://elhovo.bg/?cat=6" && curl -s 'https://antonovo.bg/?page_id=417' | head -c 600
+      - run: node probe/deep.mjs https://www.sungurlare.bg/ https://www.nevestino.bg/ https://www.lesichovo.bg/ https://www.peshtera.bg/ https://www.kaloyanovo.org/ https://www.karlovo.bg/ https://www.krichim.bg/ https://www.knezha.bg/ https://www.chiprovtsi.bg/ https://www.lyaskovets.bg/ https://www.zlatograd.bg/ https://www.opan.bg/ https://www.chirpan.bg/ https://www.simeonovgrad.bg/ https://www.stambolovo.bg/ https://www.bratya-daskalovi.bg/ https://www.byala.bg/ https://www.ivanovo.bg/ https://radomir.bg/ https://www.godech.bg/
