@@ -8,4 +8,4 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
-      - run: node probe/deep.mjs https://www.ugarchin.bg/ https://www.avren.bg/ https://www.nevestino.bg/ https://bansko.bg/ https://simitli.bg/ https://www.sungurlare.bg/
+      - run: node probe/deep2.mjs https://www.avren.bg/ https://www.nevestino.bg/ https://bansko.bg/ https://simitli.bg/ https://www.sungurlare.bg/ https://www.lyaskovets.bg/ https://www.kresna.bg/ https://www.razlog.bg/ https://www.karnobat.bg/ https://www.ruen.bg/
