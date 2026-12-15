@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { MultiLine } from "@/components/Charts";
 import { Page, SectionTitle, Title } from "@/components/ui";
-import { bseFin, bseLinks, bseList, bsePrices, bseToday, perf, ratios, type FinYear } from "@/lib/bse";
+import { bseBook, bseFin, bseLinks, bseList, bsePrices, bseToday, perf, ratios, type FinYear } from "@/lib/bse";
 import { fmt } from "@/lib/stats";
 import { trFor } from "@/lib/tr";
 
@@ -125,7 +125,8 @@ export default async function Stock({ params }: { params: Promise<{ ticker: stri
   const L = await bseList();
   const c = L?.companies.find((x) => x.ticker === decodeURIComponent(ticker).toUpperCase());
   if (!c) notFound();
-  const [P, F, links, tr, T] = await Promise.all([bsePrices(c.ticker), c.eik ? bseFin(c.eik) : null, bseLinks(), c.eik ? trFor(c.eik).catch(() => null) : null, bseToday()]);
+  const [P, F, links, tr, T, B] = await Promise.all([bsePrices(c.ticker), c.eik ? bseFin(c.eik) : null, bseLinks(), c.eik ? trFor(c.eik).catch(() => null) : null, bseToday(), bseBook()]);
+  const book = B?.book[c.isin];
   const l = c.eik ? links[c.eik] : undefined;
   const pts = P?.points ?? [];
   const last = pts.at(-1) ?? null;
@@ -198,6 +199,18 @@ export default async function Stock({ params }: { params: Promise<{ ticker: stri
           <Stat l="Волатилност (годишна)" v={pf?.vol != null ? pctPlain(pf.vol) : "–"} s="от дневните промени в цената" />
           <Stat l="Брой акции" v={c.shares ? fmt(c.shares, 0) : "–"} s={c.nominal ? `номинал ${fmt(c.nominal, 2)} ${c.nominalCurrency ?? ""}` : undefined} />
         </div>
+        {book && book.lv.length > 0 && (
+          <div className="mt-4 max-w-xl">
+            <h3 className="font-semibold mb-1">Поръчки в края на {bgd(B!.day)}</h3>
+            <table data-nostack className="w-full text-[14px] border-collapse num">
+              <thead><tr className="border-b border-rule text-xs text-muted"><th className="py-1 text-right font-normal">Поръчки</th><th className="py-1 text-right font-normal">Количество</th><th className="py-1 px-2 text-right font-normal text-[#2f7d57]">Купува, €</th><th className="py-1 px-2 text-left font-normal text-red">Продава, €</th><th className="py-1 text-left font-normal">Количество</th><th className="py-1 text-left font-normal">Поръчки</th></tr></thead>
+              <tbody>{book.lv.map((v, i) => (
+                <tr key={i} className="border-b border-rule"><td className="py-1 text-right">{v[0] ?? ""}</td><td className="py-1 text-right">{v[1] != null ? fmt(v[1], 0) : ""}</td><td className="py-1 px-2 text-right font-semibold text-[#2f7d57]">{v[2] != null ? fmt(v[2], 3) : "–"}</td><td className="py-1 px-2 text-left font-semibold text-red">{v[3] != null ? fmt(v[3], 3) : "–"}</td><td className="py-1 text-left">{v[4] != null ? fmt(v[4], 0) : ""}</td><td className="py-1 text-left">{v[5] ?? ""}</td></tr>
+              ))}</tbody>
+            </table>
+            {book.lv[0][2] != null && book.lv[0][3] != null && <p className="text-xs text-muted mt-1">Разлика между купува и продава (спред): {fmt(((book.lv[0][3]! - book.lv[0][2]!) / ((book.lv[0][3]! + book.lv[0][2]!) / 2)) * 100, 2)}%. Колкото е по-малка, толкова по-лесно се купува и продава акцията.</p>}
+          </div>
+        )}
         {last && <p className="text-xs text-muted mt-1">Цена: {P!.source}. Последна сделка за деня; дни без сделки липсват. Отваряне / мин. / макс. на {bgd(last.d)}: {fmt(last.open ?? last.close, 3)} / {fmt(last.low ?? last.close, 3)} / {fmt(last.high ?? last.close, 3)} €; оборот {eur(last.turnover)} в {last.trades ?? "–"} сделки.</p>}
       </section>
 

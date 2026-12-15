@@ -22,6 +22,7 @@ jobs:
       - run: node scripts/build-bse.mjs
       - run: node scripts/import-bse-trades.mjs
         env: { BSE_REBUILD: "${{ inputs.rebuild }}" }
+      - run: node scripts/import-bse-book.mjs || echo "книгата на поръчките не се изтегли"
       - name: Запис
         env: { GH_TOKEN: "${{ github.token }}" }
         run: |

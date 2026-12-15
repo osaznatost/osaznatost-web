@@ -116,3 +116,6 @@ export async function bseLastPrices() {
   }
   return out;
 }
+
+export type BseBook = { source: string; day: string; updated: string; book: Record<string, { t: string; lv: (number | null)[][] }> };
+export const bseBook = () => data<BseBook>("bse/book.json");
