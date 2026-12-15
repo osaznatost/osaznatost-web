@@ -17,6 +17,7 @@ import { firmsOfMp, peopleLinks } from "@/lib/people";
 import { PersonFirms } from "@/components/TrBox";
 import { PersonLinks } from "@/components/PersonLinks";
 import { firmsOfPerson } from "@/lib/tr";
+import { data } from "@/lib/data";
 import { firmUrl, fmtEur, supplierStats } from "@/lib/procurement";
 import { DS_CHECK, MS_TYPE, NS_YEARS, claimsFor, dsFor, historyFor, prefsFor, profileFor } from "@/lib/mpProfile";
 import { ELECTIONS, partyByGroup } from "@/lib/partyMeta";
@@ -37,7 +38,16 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
 const REL_BG: Record<string, string> = { director: "управител", representative: "представител", owner: "собственик", partner: "съдружник", board: "член на съвет", sole_owner: "едноличен собственик", stake: "дял", manager: "управител", actual_owner: "действителен собственик" };
 async function MpMoney({ id, name }: { id: number; name: string }) {
   await connection(); // при отваряне, не при сглобяване: иначе сборката тегли хиляди заявки към базата
-  const firms = firmsOfMp(id);
+  // Наясно (по-стари данни) + нашето търсене в Търговския регистър (сегашни роли на депутата).
+  type TL = { firms?: { eik: string; name?: string; mine?: { role: string; from?: string | null; to?: string | null }[] }[] };
+  const tl = (await data<Record<string, TL>>("tr-links/MP.json"))?.[`mp-${id}`];
+  const firms = [...firmsOfMp(id)];
+  for (const f of tl?.firms ?? []) {
+    const roles = [...new Set((f.mine ?? []).filter((m) => !m.to).map((m) => m.role))];
+    if (!roles.length) continue;
+    const x = firms.find((y) => y.eik === f.eik);
+    if (x) x.roles = [...new Set([...x.roles, ...roles])]; else firms.push({ eik: f.eik, roles });
+  }
   const eu = FUNDS.mpConnected.filter((x) => x.mpId === id);
   const eiks = [...new Set([...firms.map((f) => f.eik), ...eu.map((x) => x.eik)])];
   const stats = await Promise.all(eiks.map((e) => supplierStats(e)));
@@ -53,7 +63,7 @@ async function MpMoney({ id, name }: { id: number; name: string }) {
           const f = firms.find((x) => x.eik === e), u = eu.find((x) => x.eik === e), st = stats[i];
           return (
             <tr key={e} className="border-b border-rule align-top">
-              <td className="py-1.5 pr-3"><Link href={firmUrl(e)}>{st?.name ?? u?.name ?? `ЕИК ${e}`}</Link>{u?.type ? <span className="block text-xs text-muted">{u.type}</span> : null}</td>
+              <td className="py-1.5 pr-3"><Link href={firmUrl(e)}>{st?.name ?? u?.name ?? tl?.firms?.find((x) => x.eik === e)?.name ?? `ЕИК ${e}`}</Link>{u?.type ? <span className="block text-xs text-muted">{u.type}</span> : null}</td>
               <td className="px-2 text-sm">{f?.roles.join(", ") || u?.rel.map((r) => `${REL_BG[r.kind] ?? r.kind}${r.current ? "" : " (в миналото)"}`).join(", ") || "–"}</td>
               <td className="px-2 text-right num">{st ? `${fmtEur(st.total_eur)} · ${st.contracts}` : "–"}</td>
               <td className="px-2 text-right num">{u ? fmtEur(u.contracted) : "–"}</td>
