@@ -76,6 +76,7 @@ async function hints(origin, lei, re) {
   }
   return { found: [...found], pages: pages.slice(0, 40) };
 }
+let PDFS = new Set();
 async function crawl(start, lei) {
   const found = new Set(), seen = new Set(), q = [...start];
   try {
@@ -98,6 +99,9 @@ async function crawl(start, lei) {
       if (re.test(h) || re.test(decodeURIComponent(h)) || re.test(txt0)) { found.add(h); continue; }
       // връзки за изтегляне без име на файла: текстът казва ESEF/XHTML/iXBRL
       if (/\bESEF\b|\bxhtml\b|iXBRL|ЕЕЕФ/i.test(txt0) && /download|изтегл|document|file|\.zip|\.xhtml/i.test(h)) { found.add(h); continue; }
+      // Годишни финансови отчети в PDF (резервен път, когато няма ESEF): само годишни, не междинни.
+      { const t = `${decodeURIComponent(h)} ${txt0}`.replace(/\s+/g, " ");
+        if (/\.pdf(\?|$)/i.test(h) && /годишен|годишни|annual|гфо|финансов отчет|financial statements/i.test(t) && !/междин|тримесеч|полугод|quarter|interim|\bq[1-4]\b|шестмесеч|деветмесеч|uvedom|уведом|покана|протокол|устав|декларац/i.test(t) && /20(2[0-5])/.test(t)) PDFS.add(h); }
       if (new URL(h).host.replace(/^www\./, "") !== host) continue;
       if (/\.(pdf|docx?|xlsx?|rar|jpe?g|png|gif|mp4)$/i.test(h)) continue;
       const txt = m[2].replace(/<[^>]+>/g, " ");
@@ -254,6 +258,18 @@ function xhtmlOf(file, buf) {
   return res;
 }
 
+// PDF → редове на таблица (колони, разделени с 2+ интервала) → същият четец на таблици с проверка на баланса.
+function pdfYears(buf, fy) {
+  const d = mkdtempSync(join(tmpdir(), "pdf-")), f = join(d, "f.pdf");
+  writeFileSync(f, buf);
+  let t = "";
+  try { t = execFileSync("pdftotext", ["-layout", "-enc", "UTF-8", f, "-"], { maxBuffer: 64 << 20, timeout: 120000 }).toString(); } catch { return {}; }
+  if (t.replace(/\s/g, "").length < 2000) return {}; // сканиран PDF без текст
+  const html = t.split("\n").map((l) => `<tr>${l.trim().split(/\s{2,}/).map((c) => `<td>${c.replace(/</g, " ")}</td>`).join("")}</tr>`).join("\n");
+  const kind = /консолидиран|consolidated/i.test(t.slice(0, 6000)) ? "con" : "sep";
+  return { ys: tableYears(`${t.slice(0, 20000).replace(/</g, " ")}\n<table>${html}</table>`, fy), kind };
+}
+
 // ---------- главно ----------
 const byEik = new Map();
 for (const c of companies) if (c.eik && c.lei && !byEik.has(c.eik)) byEik.set(c.eik, c);
@@ -288,11 +304,26 @@ for (const eik of targets) {
       console.log(`${c.ticker} ${kind} ${Object.keys(ys).join(",") || "без данни"} ← ${f}`);
     } catch (e) { done[f] = { eik, err: e.message, at: new Date().toISOString().slice(0, 10) }; console.log(`${c.ticker}: ${f} — ${e.message}`); }
   }
+  if (!Object.keys(per.con).length && !Object.keys(per.sep).length && PDFS.size) {
+    // най-новите първо; по-малко от 6 файла на дружество
+    const pdfs = [...PDFS].map((u) => ({ u, y: Number((decodeURIComponent(u).match(/20(2[0-5])/g) ?? []).sort().at(-1) ?? 0) })).filter((x) => x.y).sort((a, b) => b.y - a.y).slice(0, 6);
+    for (const { u, y } of pdfs) {
+      if (done[u]?.years || done[u]?.err) { for (const yy of done[u]?.years ?? []) void yy; continue; }
+      try {
+        const buf = await get(u, true); await sleep(700);
+        const r = pdfYears(buf, String(y)); const ys = r.ys ?? {};
+        done[u] = { eik, kind: r.kind ?? "sep", years: Object.keys(ys), pdf: true, at: new Date().toISOString().slice(0, 10) };
+        for (const [yy, v] of Object.entries(ys)) per[r.kind][yy] = { ...(per[r.kind][yy] ?? {}), ...v };
+        console.log(`${c.ticker} PDF ${r.kind ?? ""} ${Object.keys(ys).join(",") || "без данни"} ← ${u}`);
+      } catch (e) { done[u] = { eik, err: e.message, at: new Date().toISOString().slice(0, 10) }; }
+    }
+  }
+  PDFS = new Set();
   const con = Object.keys(per.con).length > 0;
   const main = con ? per.con : per.sep;
   if (!Object.keys(main).length) { console.log(`${c.ticker}: няма намерени отчети (${files.length} файла)`); continue; }
   writeFileSync(`data/bse/fin/${eik}.json`, JSON.stringify({
-    source: "годишните отчети на дружеството в ESEF (iXBRL), от сайта му; сумите до 2025 г. са превърнати от лева в евро по 1,95583",
+    source: Object.values(done).some((d) => d.eik === eik && d.pdf && d.years?.length) && !Object.values(done).some((d) => d.eik === eik && !d.pdf && d.years?.length) ? "годишните финансови отчети на дружеството (PDF от сайта му, прочетени по редовете на баланса и отчета за доходите; приети само години, в които балансът се връзва); сумите до 2025 г. са превърнати от лева в евро по 1,95583" : "годишните отчети на дружеството в ESEF (iXBRL), от сайта му; сумите до 2025 г. са превърнати от лева в евро по 1,95583",
     updated: new Date().toISOString().slice(0, 10), consolidated: con, years: main, raw: per,
     files: Object.entries(done).filter(([, d]) => d.eik === eik && d.years?.length).map(([u, d]) => ({ url: u, kind: d.kind, years: d.years })),
   }));
