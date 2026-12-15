@@ -8,4 +8,4 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
-      - run: node probe/raw.mjs "https://www.sopharmagroup.com/en" "https://www.chimimport.bg/bg" "https://corporate.shelly.com/en/publications/financial-results" "https://www.fibank.bg/bg/za-investitori"
+      - run: node probe/raw.mjs "https://www.sopharmagroup.com/en/home/investors/financial-reports" "https://www.chimimport.bg/bg/za-investitori" "https://corporate.shelly.com/en/publications/financial-results?category=consolidated"
