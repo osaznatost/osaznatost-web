@@ -1,5 +1,2 @@
-curl -s -m 90 -A "osaznatost-bot/1.0 (+https://osaznatost.pavlin140.workers.dev)" -H "Accept: application/json" "https://portal.registryagency.bg/CR/api/Deeds/203896409" > d.json
-node -e '
-const d=JSON.parse(require("fs").readFileSync("d.json"));
-for(const s of d.sections)for(const sd of s.subDeeds)for(const g of sd.groups)for(const f of g.fields) if(!/^CR_F_(1|2|3|4|5|6)_L$/.test(f.nameCode)) console.log("F",f.nameCode,f.fieldEntryDate?.slice(0,10),f.htmlData.replace(/<[^>]+>/g," ").replace(/\s+/g," ").slice(0,300));
-'
+sleep 2; curl -s -m 90 -A "osaznatost-bot/1.0 (+https://osaznatost.pavlin140.workers.dev)" -H "Accept: application/json" "https://portal.registryagency.bg/CR/api/Deeds/SubjectInFields?name=%D0%9C%D0%B8%D0%BB%D0%B5%D0%B2%D0%B0%20%D0%94%D0%B8%D0%BC%D0%B8%D1%82%D1%80%D0%BE%D0%B2%D0%B0%20%D0%92%D0%BB%D0%B0%D0%B4%D0%BA%D0%BE%D0%B2%D0%B0&searchInHistory=true&type=1" | sed 's/^/R1 /'; echo
+sleep 6; curl -s -m 90 -A "osaznatost-bot/1.0 (+https://osaznatost.pavlin140.workers.dev)" -H "Accept: application/json" "https://portal.registryagency.bg/CR/api/Deeds/SubjectInFields?name=%D0%92%D0%B5%D0%BB%D0%B8%D1%87%D0%BA%D0%B0%20%D0%92%D0%BB%D0%B0%D0%B4%D0%BA%D0%BE%D0%B2%D0%B0%20%D0%9D%D0%B0%D1%81%D0%B5%D1%80&searchInHistory=true&type=1" | sed 's/^/R2 /'; echo
