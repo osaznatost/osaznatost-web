@@ -72,11 +72,19 @@ CODES = {}
 def search(name):
     k = norm(name)
     c = SEARCH.get(k)
-    if c and c["at"] >= (date.today() - timedelta(days=REFRESH)).isoformat(): return c["hits"]
-    r = get(f"SubjectInFields?name={q(k)}&searchInHistory=true&type=1")
-    if r is None and c: return c["hits"]
-    hits = [{"uic": x["uic"], "firm": x.get("companyFullName"), "field": x.get("fieldName")} for x in (r or []) if x.get("uic")]
-    SEARCH[k] = {"at": date.today().isoformat(), "hits": hits}
+    if c and c.get("v") == 2 and c["at"] >= (date.today() - timedelta(days=REFRESH)).isoformat(): return c["hits"]
+    # Търсенето в регистъра различава главни и малки букви: „МИЛЕВА ДИМИТРОВА ВЛАДКОВА“ и „Милева Димитрова Владкова“
+    # връщат различни фирми (според това как е вписано името). Търсим и в двата вида и обединяваме.
+    title = re.sub(r"[А-ЯЁA-Z]+", lambda m: m.group(0)[0] + m.group(0)[1:].lower(), k)
+    hits, seen, failed = [], set(), False
+    for v in dict.fromkeys([k, title]):
+        r = get(f"SubjectInFields?name={q(v)}&searchInHistory=true&type=1")
+        if r is None: failed = True; continue
+        for x in r:
+            key = (x.get("uic"), x.get("fieldName"))
+            if x.get("uic") and key not in seen: seen.add(key); hits.append({"uic": x["uic"], "firm": x.get("companyFullName"), "field": x.get("fieldName")})
+    if failed and c and not hits: return c["hits"]
+    SEARCH[k] = {"at": date.today().isoformat(), "hits": hits, "v": 2}
     return hits
 
 def deed(uic):
@@ -141,7 +149,8 @@ rank = {"Кмет": 0, "Заместник кмет": 1, "Народен пре�
 for k, v in PEOPLE.items():
     if v[0] == "GOV": rank.setdefault(v[2], 1 if re.search(r"^(министър|министър-председател)", v[2], re.I) else 2)
 order = sorted(PEOPLE.items(), key=lambda kv: (kv[1][0] not in FIRST, rank.get(kv[1][2], 5), kv[1][0]))
-cutoff = (date.today() - timedelta(days=REFRESH)).isoformat()
+# 15.12.2026: търсенето вече е и с малки букви (виж search) — всички длъжностни лица се преглеждат наново.
+cutoff = max((date.today() - timedelta(days=REFRESH)).isoformat(), "2026-12-15")
 if os.environ.get("GROUP"): order = [(s, p) for s, p in order if p[0] == os.environ["GROUP"]]  # напр. GROUP=MP: само депутатите
 if os.environ.get("ONLY"): order = [(s, PEOPLE[s]) for s in os.environ["ONLY"].split(",") if s in PEOPLE]
 todo = [(s, p) for s, p in order if DONE.get(s, "") < cutoff or os.environ.get("ONLY")]
