@@ -64,7 +64,10 @@ async function crawl(start, lei) {
     await sleep(700);
     for (const m of t.matchAll(/<a\s[^>]*href\s*=\s*["']([^"'#]+)["'][^>]*>([\s\S]{0,200}?)<\/a>/gi)) {
       let h; try { h = new URL(m[1].replace(/&amp;/g, "&"), u).href; } catch { continue; }
-      if (re.test(h) || re.test(decodeURIComponent(h))) { found.add(h); continue; }
+      const txt0 = m[2].replace(/<[^>]+>/g, " ");
+      if (re.test(h) || re.test(decodeURIComponent(h)) || re.test(txt0)) { found.add(h); continue; }
+      // връзки за изтегляне без име на файла: текстът казва ESEF/XHTML/iXBRL
+      if (/\bESEF\b|\bxhtml\b|iXBRL|ЕЕЕФ/i.test(txt0) && /download|изтегл|document|file|\.zip|\.xhtml/i.test(h)) { found.add(h); continue; }
       if (new URL(h).host.replace(/^www\./, "") !== host) continue;
       if (/\.(pdf|docx?|xlsx?|rar|jpe?g|png|gif|mp4)$/i.test(h)) continue;
       const txt = m[2].replace(/<[^>]+>/g, " ");
@@ -175,12 +178,16 @@ for (const eik of targets) {
   const prev = J(`data/bse/fin/${eik}.json`, null);
   if (prev?.raw) { for (const k of ["con", "sep"]) Object.assign(per[k], prev.raw[k] ?? {}); }
   for (const f of files) {
-    const kind = /-con\b|_con\b|consol/i.test(f) ? "con" : "sep";
-    if (done[f]?.years) continue;
+    if (done[f]?.years || done[f]?.err) continue;
     try {
       const buf = await get(f, true); await sleep(700);
-      let ys = {};
-      for (const x of xhtmlOf(f, buf)) Object.assign(ys, years(parse(x)));
+      let ys = {}, kind = /-con\b|_con\b|consol/i.test(f) ? "con" : /-sep\b|_sep\b|separate|самостоят|индивид/i.test(f) ? "sep" : null;
+      for (const x of xhtmlOf(f, buf)) {
+        if (!/<ix:nonFraction/i.test(x)) continue;
+        Object.assign(ys, years(parse(x)));
+        if (!kind) { const t = (x.match(/<title>([\s\S]{0,300}?)<\/title>/i)?.[1] ?? "") + x.slice(0, 20000); kind = /-CON\b|консолид|consolidated/i.test(t) ? "con" : "sep"; }
+      }
+      kind ??= "sep";
       done[f] = { eik, kind, years: Object.keys(ys), at: new Date().toISOString().slice(0, 10) };
       for (const [y, v] of Object.entries(ys)) per[kind][y] = { ...(per[kind][y] ?? {}), ...v };
       console.log(`${c.ticker} ${kind} ${Object.keys(ys).join(",") || "без данни"} ← ${f}`);
