@@ -3,9 +3,9 @@ on: workflow_dispatch
 jobs:
   p:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
-      - run: node probe/deep.mjs https://bansko.bg/ https://kresna.org/ https://gramada.org/ https://panagyurishte.bg/ https://strelcha.bg/ https://maritsa.bg/ https://loznitsa.bg/ https://www.alfatar.bg/ https://kaynardzha.bg/ https://kotel.bg/ https://www.bozhurishte.bg/ https://galabovo.bg/ https://pavelbanya.bg/ https://antonovo.bg/ https://www.bolyarovo.bg/ https://elhovo.bg/ https://levski.bg/
+      - run: node probe/raw.mjs "https://loznitsa.bg/?page_id=4465" "https://antonovo.bg/?page_id=18539" "https://elhovo.bg/index.php?cat=6" "https://kaynardzha.bg/reshenia/"
