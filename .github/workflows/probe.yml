@@ -1,7 +1,11 @@
 name: probe
-on: push
+on: workflow_dispatch
 jobs:
-  t:
+  p:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
-      - run: curl -sSLf -m 60 -A "osaznatost-bot/1.0 (+https://osaznatost.pavlin140.workers.dev)" -e "https://tutrakanobs.net/" "https://tutrakanobs.net/6_zasedania.html" | head -c 3000 | iconv -f cp1251 -t utf-8 | grep -n -i -E "moment|verified|<title" | head
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: node probe/sep.mjs
