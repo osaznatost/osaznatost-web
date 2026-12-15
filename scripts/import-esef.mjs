@@ -152,6 +152,56 @@ function years(facts) {
   }
   return out;
 }
+// Самостоятелните отчети нямат подробни iXBRL етикети (изисква се само XHTML) — четем таблиците по имената на редовете.
+const LBL = [
+  ["revenue", /^(нетни )?приходи от продажби|^приходи от договори с клиенти|^приходи от дейността|^revenue\b/i],
+  ["ebit", /^(оперативна печалба|печалба от оперативна дейност|резултат от оперативна дейност)|^operating profit/i],
+  ["pretax", /^(печалба|резултат|финансов резултат)[^а-я]*(\/ ?\(?загуба\)? )?преди (облагане|данъ)|^profit before tax/i],
+  ["tax", /^разход(и)? за данъ(ци|к)( върху| от)? (печалба|доход)|^income tax expense/i],
+  ["netIncome", /^(нетна )?(печалба|резултат)[^а-я]*(\/ ?\(?загуба\)? )?за (годината|периода)|^нетна печалба|^profit for the year/i],
+  ["assets", /^(общо |сума на )?активи(те)?$|^общо активи|^total assets/i],
+  ["currentAssets", /^(общо |сума на )текущи(те)? активи|^текущи активи$|^total current assets/i],
+  ["cash", /^пари( и парични еквиваленти)?$|^парични средства( и парични еквиваленти)?$|^cash and cash equivalents/i],
+  ["inventories", /^материални запаси$|^inventories$/i],
+  ["receivables", /^търговски (и други )?вземания$|^trade (and other )?receivables$/i],
+  ["equity", /^(общо |сума на )?собствен(ия)? капитал$|^total equity$/i],
+  ["liabilities", /^(общо |сума на )?(задължения|пасиви)(те)?$|^total liabilities$/i],
+  ["currentLiabilities", /^(общо |сума на )текущи(те)? (задължения|пасиви)|^текущи (задължения|пасиви)$|^total current liabilities/i],
+  ["opCashFlow", /^нетн(и|о) парични? потоци? от (основна|оперативна)|^net cash (from|generated|used).*operating/i],
+  ["dividends", /^(изплатени|платени) дивиденти|^dividends paid/i],
+];
+const cellNum = (t) => {
+  t = t.replace(/&nbsp;|&#160;| | /g, " ").trim();
+  if (/^[-–—]$/.test(t)) return 0;
+  const neg = /^\(.*\)$/.test(t) || /^[-–]\s*\d/.test(t);
+  const d = t.replace(/[()\-–\s]/g, "").replace(/\.(?=\d{3}\b)/g, "").replace(",", ".");
+  if (!/^\d+(\.\d+)?$/.test(d)) return null;
+  return neg ? -Number(d) : Number(d);
+};
+function tableYears(x, fy) {
+  const txt = x.replace(/<[^>]+>/g, " ");
+  const thousands = /хил(\.|яди)\s*(лв|лева|евро|bgn|eur)|bgn\s*'?000|в хиляди|thousand/i.test(txt);
+  const eurDoc = /хил\.\s*евро|в евро|eur\b/i.test(txt) && !/хил\.\s*лв|лева|bgn/i.test(txt);
+  const mult = (thousands ? 1000 : 1) / (eurDoc || Number(fy) >= 2026 ? 1 : BGN);
+  const cur = {}, prev = {};
+  for (const tr of x.matchAll(/<tr\b[\s\S]*?<\/tr>/gi)) {
+    const cells = [...tr[0].matchAll(/<t[dh]\b[^>]*>([\s\S]*?)<\/t[dh]>/gi)].map((m) => m[1].replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim());
+    if (cells.length < 2) continue;
+    const label = cells.find((c) => /[а-яa-z]{3}/i.test(c)) ?? "";
+    const lab = label.replace(/^[\dIVXА-Я]{1,4}[.)]\s+/, "").replace(/\s*\(.*?\)\s*$/, "").trim().toLowerCase();
+    const nums = cells.slice(cells.indexOf(label) + 1).map(cellNum).filter((v) => v != null);
+    // бележката (номер на пояснение) е малко цяло число преди сумите
+    const vals = nums.length >= 3 && Math.abs(nums[0]) < 100 && Number.isInteger(nums[0]) ? nums.slice(1) : nums;
+    if (vals.length < 1) continue;
+    for (const [k, re] of LBL) if (cur[k] == null && re.test(lab)) { cur[k] = vals[0] * mult; if (vals[1] != null) prev[k] = vals[1] * mult; }
+  }
+  const ok = (y) => y.assets && y.equity != null && (y.liabilities == null || Math.abs(y.assets - y.equity - y.liabilities) / y.assets < 0.05);
+  const out = {};
+  if (ok(cur)) out[fy] = cur;
+  if (ok(prev)) out[String(Number(fy) - 1)] = prev;
+  for (const y of Object.values(out)) for (const k of Object.keys(y)) y[k] = Math.round(y[k] * 100) / 100;
+  return out;
+}
 function xhtmlOf(file, buf) {
   if (!/\.zip$/i.test(file) && buf.slice(0, 2).toString() !== "PK") return [buf.toString("utf8")];
   const d = mkdtempSync(join(tmpdir(), "esef-")), z = join(d, "f.zip");
@@ -180,13 +230,16 @@ for (const eik of targets) {
   const prev = J(`data/bse/fin/${eik}.json`, null);
   if (prev?.raw) { for (const k of ["con", "sep"]) Object.assign(per[k], prev.raw[k] ?? {}); }
   for (const f of files) {
-    if (done[f]?.years || done[f]?.err) continue;
+    if (done[f]?.years?.length || done[f]?.err) continue;
     try {
       const buf = await get(f, true); await sleep(700);
       let ys = {}, kind = /-con\b|_con\b|consol/i.test(f) ? "con" : /-sep\b|_sep\b|separate|самостоят|индивид/i.test(f) ? "sep" : null;
       for (const x of xhtmlOf(f, buf)) {
-        if (!/<ix:nonFraction/i.test(x)) continue;
-        Object.assign(ys, years(parse(x)));
+        const fy = (f.match(/-(\d{4})1231-/)?.[1]) ?? (x.match(/31\.12\.(20\d\d)/)?.[1]);
+        let got = /<ix:nonFraction/i.test(x) ? years(parse(x)) : {};
+        if (!Object.keys(got).length && fy) got = tableYears(x, fy);
+        if (!Object.keys(got).length) continue;
+        Object.assign(ys, got);
         if (!kind) { const t = (x.match(/<title>([\s\S]{0,300}?)<\/title>/i)?.[1] ?? "") + x.slice(0, 20000); kind = /-CON\b|консолид|consolidated/i.test(t) ? "con" : "sep"; }
       }
       kind ??= "sep";
