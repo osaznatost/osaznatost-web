@@ -204,7 +204,8 @@ function tableYears(x, fy) {
     if (vals.length < 1) continue;
     for (const [k, re] of LBL) if (cur[k] == null && re.test(lab)) { cur[k] = vals[0] * mult; if (vals[1] != null) prev[k] = vals[1] * mult; }
   }
-  const ok = (y) => y.assets && y.equity != null && (y.liabilities == null || Math.abs(y.assets - y.equity - y.liabilities) / y.assets < 0.05);
+  // Приемаме годината само ако балансът се връзва: активи = капитал + задължения (до 2%), и сумите са реалистични.
+  const ok = (y) => y.assets > 1e5 && y.equity != null && y.liabilities != null && y.liabilities >= 0 && Math.abs(y.assets - y.equity - y.liabilities) / y.assets < 0.02;
   const out = {};
   if (ok(cur)) out[fy] = cur;
   if (ok(prev)) out[String(Number(fy) - 1)] = prev;
