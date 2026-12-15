@@ -1,11 +1,11 @@
 name: probe
-on: push
+on: workflow_dispatch
 jobs:
-  t:
+  p:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
-      - run: npm i --no-save playwright@1 >/dev/null 2>&1 && npx playwright install --with-deps chromium >/dev/null 2>&1 && node probe/render.mjs "https://staging.egov.bg/wps/portal/batak/mun-batak/municipal-council/decisions" "https://staging.egov.bg/wps/portal/batak/mun-batak/municipal-council/protocols-and-decisions"
+      - run: node probe/raw.mjs "https://pirdop.bg/bg/resheniya.html"
