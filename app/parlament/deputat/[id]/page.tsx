@@ -191,7 +191,7 @@ export default async function Deputat({ params }: { params: Promise<{ id: string
         </section>
       )}
 
-      <Anchor id="pari" title="Фирми, поръчки и евросредства" lead="Фирмите, в които е съдружник, собственик, управител или представител (по Търговския регистър, обработен от „Наясно“), и колко пари са получили от обществени поръчки и европейски програми.">
+      <Anchor id="pari" title="Фирми, поръчки и евросредства" lead="Фирмите, в които е съдружник, собственик, управител или представител (по Търговския регистър: нашето търсене в Агенцията по вписванията и данните на „Наясно“), и колко пари са получили от обществени поръчки и европейски програми.">
         <Suspense fallback={<p className="text-muted">Проверка на фирмите…</p>}><MpMoney id={mp.id} name={mp.name} /></Suspense>
         {ownFirms.length > 0 && <div className="mt-6"><h3 className="font-semibold mb-2">Управител, съдружник или собственик (Търговски регистър)</h3><PersonFirms name={mp.name} /></div>}
         {declLinksFor(mp.name).length > 0 && <div className="mt-6"><h3 className="font-semibold mb-2">Декларирани фирми с обществени поръчки</h3><DeclLinks items={declLinksFor(mp.name)} mode="person" /></div>}
