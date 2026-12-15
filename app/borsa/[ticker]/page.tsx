@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { MultiLine } from "@/components/Charts";
 import { Page, SectionTitle, Title } from "@/components/ui";
-import { bseBook, bseFin, bseLinks, bseList, bsePrices, bseToday, perf, ratios, type FinYear } from "@/lib/bse";
+import { bseBook, bseFin, bseLinks, bseList, bseMarket, bsePrices, bseToday, perf, ratios, type FinYear } from "@/lib/bse";
 import { fmt } from "@/lib/stats";
 import { trFor } from "@/lib/tr";
 
@@ -125,7 +125,7 @@ export default async function Stock({ params }: { params: Promise<{ ticker: stri
   const L = await bseList();
   const c = L?.companies.find((x) => x.ticker === decodeURIComponent(ticker).toUpperCase());
   if (!c) notFound();
-  const [P, F, links, tr, T, B] = await Promise.all([bsePrices(c.ticker), c.eik ? bseFin(c.eik) : null, bseLinks(), c.eik ? trFor(c.eik).catch(() => null) : null, bseToday(), bseBook()]);
+  const [P, F, links, tr, T, B, M] = await Promise.all([bsePrices(c.ticker), c.eik ? bseFin(c.eik) : null, bseLinks(), c.eik ? trFor(c.eik).catch(() => null) : null, bseToday(), bseBook(), bseMarket()]);
   const book = B?.book[c.isin];
   const l = c.eik ? links[c.eik] : undefined;
   const pts = P?.points ?? [];
@@ -143,6 +143,13 @@ export default async function Stock({ params }: { params: Promise<{ ticker: stri
   const siblings = L!.companies.filter((x) => x.eik && x.eik === c.eik && x.isin !== c.isin);
   const ev = r.cap != null && ly ? r.cap + (ly.debt ?? 0) - (ly.cash ?? 0) : null;
   const dayChg = pf?.prev && last ? last.close / pf.prev.close - 1 : null;
+  // SOFIX за същия период (седмични стойности): от най-близката седмица до първата сделка до последната
+  const sofix = (() => {
+    const s = M?.indices?.SOFIX; if (!s?.length || !pts.length) return null;
+    const at = (d: string) => { let v: number | null = null; for (const [x, y] of s) if (x <= d) v = y; return v ?? s[0][1]; };
+    const a0 = at(pts[0].d), a1 = at(pts.at(-1)!.d);
+    return a0 && a1 ? a1 / a0 - 1 : null;
+  })();
   // Място на пазара по капитализация сред акциите с цена
   const rank = T?.rows ? (() => {
     const caps = T.rows.map((row) => { const cc = L!.companies.find((z) => z.ticker === row.ticker); return cc?.shares ? row.close * cc.shares : null; }).filter((v): v is number => v != null).sort((a, b) => b - a);
@@ -176,7 +183,7 @@ export default async function Stock({ params }: { params: Promise<{ ticker: stri
             </div>
             <div className="ring-1 ring-rule rounded-sm p-3 bg-white"><MultiLine data={pts.map((p) => ({ series: c.ticker, x: p.d, value: p.close }))} unit=" €" /></div>
             <div className="grid gap-2 grid-cols-4 mt-3 text-center">
-              {([["1 седмица", pf?.w1], ["1 месец", pf?.m1], ["3 месеца", pf?.m3], [`от ${bgd(pts[0].d)}`, pf?.all]] as [string, number | null][]).map(([t, v]) => (
+              {([["1 седмица", pf?.w1], ["1 месец", pf?.m1], [`от ${bgd(pts[0].d)}`, pf?.all], ["SOFIX за същото време", sofix]] as [string, number | null][]).map(([t, v]) => (
                 <div key={t} className="bg-surface rounded-sm py-2"><p className="text-xs text-muted">{t}</p><p className={`num font-semibold ${tone(v)}`}>{pct(v)}</p></div>
               ))}
             </div>
