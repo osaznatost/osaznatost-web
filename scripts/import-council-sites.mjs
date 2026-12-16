@@ -1327,7 +1327,7 @@ async function filesGeneric(code, S, prev) {
     if (S.listRe && !(pu in prev.files && S.listDoneOld && !pu.includes(String(new Date().getFullYear())))) {
       const ds = [];
       for (const m of html.matchAll(S.listRe)) {
-        const title = flat(htmlText2(m.groups.title)).replace(/^[:\s–-]+/, ""), date = dateOf(m.groups.date);
+        const title = flat(htmlText2(m.groups.title)).replace(/^[:,.\s–-]+/, "").replace(/^относно:?\s*/i, ""), date = dateOf(m.groups.date);
         if (!title || !date) continue;
         const n = S.yearNum ? `${date.slice(0, 4)}-${m.groups.num}` : m.groups.num;
         if (prev.decisions.some((d) => d.number === n && d.date === date)) continue;
