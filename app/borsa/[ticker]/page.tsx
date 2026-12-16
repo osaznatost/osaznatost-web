@@ -60,7 +60,7 @@ const BALANCE: Row[] = [
   { label: "Вземания от клиенти", get: g("receivables") },
   { label: "Материални запаси", get: g("inventories") },
   { label: "Кредити на клиенти", get: g("loansToCustomers") },
-  { label: "Текущи активи", get: g("currentAssets") },
+  { label: "Текущи активи", get: (y: FinYear) => (y.currentAssets != null && y.assets && y.currentAssets < 0.05 * y.assets ? null : y.currentAssets ?? null) },
   { label: "Имоти, машини и съоръжения", get: g("ppe") },
   { label: "Инвестиционни имоти", get: g("investmentProperty") },
   { label: "Нематериални активи", get: g("intangibles") },
@@ -69,7 +69,7 @@ const BALANCE: Row[] = [
   { label: "Общо активи", get: g("assets"), strong: true },
   { label: "Задължения към доставчици", get: g("payables") },
   { label: "Депозити от клиенти", get: g("deposits") },
-  { label: "Текущи задължения", get: g("currentLiabilities") },
+  { label: "Текущи задължения", get: (y: FinYear) => (y.currentLiabilities != null && y.liabilities && y.currentLiabilities < 0.02 * y.liabilities ? null : y.currentLiabilities ?? null) },
   { label: "Финансов дълг (заеми)", get: g("debt") },
   { label: "Задължения по лизинг", get: g("leases") },
   { label: "Нетекущи задължения", get: g("noncurrentLiabilities") },
@@ -97,7 +97,7 @@ const MARGINS: Row[] = [
   { label: "Възвръщаемост на активите (ROA)", get: (y) => div(y.netIncome, y.assets), kind: "pct" },
   { label: "Дълг / собствен капитал", get: (y) => div(y.debt, y.equity), kind: "ratio" },
   { label: "Задължения / активи", get: (y) => div(y.liabilities, y.assets), kind: "pct" },
-  { label: "Текуща ликвидност", get: (y) => div(y.currentAssets, y.currentLiabilities), kind: "ratio" },
+  { label: "Текуща ликвидност", get: (y) => (y.currentAssets != null && y.assets && y.currentAssets < 0.05 * y.assets ? null : div(y.currentAssets, y.currentLiabilities)), kind: "ratio" },
   { label: "Кредити / депозити", get: (y) => div(y.loansToCustomers, y.deposits), kind: "pct" },
 ];
 
@@ -146,7 +146,8 @@ export default async function Stock({ params }: { params: Promise<{ ticker: stri
   const ly = years.length ? F!.years[years.at(-1)!] : null;
   const siblings = L!.companies.filter((x) => x.eik && x.eik === c.eik && x.isin !== c.isin);
   // При банките парите са на вложителите: EV и свободният паричен поток нямат смисъл.
-  const isBank = ly?.deposits != null || /\bбанка\b/i.test(c.name);
+  // Финансови групи (холдинг с банка/застраховател): баланс без смислено деление на текущи/нетекущи — същото третиране.
+  const isBank = ly?.deposits != null || /\bбанка\b/i.test(c.name) || (ly?.assets != null && ly.liabilities != null && ly.liabilities / ly.assets > 0.75 && (ly.currentAssets ?? 0) < 0.1 * ly.assets);
   const ev = !isBank && r.cap != null && ly ? r.cap + (ly.debt ?? 0) - (ly.cash ?? 0) : null;
   const dayChg = pf?.prev && last ? last.close / pf.prev.close - 1 : null;
   // SOFIX за същия период (седмични стойности): от най-близката седмица до първата сделка до последната
