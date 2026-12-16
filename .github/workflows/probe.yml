@@ -7,4 +7,4 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
-      - run: node probe/files.mjs "https://www.nevestino.bg/menu-styles" "https://www.krichim.bg/общински-съвет/нормативна-база/решения" && node probe/grepr.mjs "obs202[3-6]|obs2023|РЕШЕНИЕ|Протокол|заседание" "https://www.nevestino.bg/menu-styles"
+      - run: node probe/grepr.mjs "service-download|\.pdf|\.docx?" "https://www.karlovo.bg/section-493-content.html"
