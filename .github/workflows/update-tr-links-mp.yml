@@ -2,7 +2,7 @@ name: Свързани лица — депутати (Търговски рег�
 
 on:
   # schedule (Cloudflare):
-    # cf-cron: "11 2-23/3 * * *"
+    # cf-cron: "11 2-23/2 * * *"
   workflow_dispatch:
     inputs:
       only:
