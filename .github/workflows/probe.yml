@@ -9,5 +9,4 @@ jobs:
       - uses: actions/checkout@v4
       - run: sudo apt-get install -y -qq poppler-utils >/dev/null
       - run: |
-          for u in "https://www.trace.bg/sites/default/files/8945006KNJB87NPK6P55-20251231-BG-SEP.pdf" "https://elevencapital.bg/wp-content/uploads/2026/04/IFRS-AFS-2025-Eleven-Capital-AD_2025_EN.pdf"; do echo "=== $u"; bash probe/pdfl.sh "$u" >/dev/null; wc -c a.txt; grep -n -i -E "общо|актив|пасив|собствен капитал|total|assets|equity|31 декември|31.12" a.txt | head -45 | cut -c1-170; done
-          curl -s -A "osaznatost-bot/1.0" -o z.zip "https://elevencapital.bg/wp-content/uploads/2026/03/8945001M1B5NVLDJLE45-20251231-BG-SEP.xhtml_.zip"; ls -la z.zip; unzip -l z.zip | head; mkdir x; unzip -qq z.zip -d x; f=$(find x -name "*.xhtml" | head -1); echo $f; grep -o "<tr" $f | wc -l; grep -o 'class="c [^"]*"' $f | head -3; sed 's/<[^>]*>/ /g' $f | tr -s ' ' | grep -o -i -E "ОБЩО [А-Я ]{3,40}[ 0-9,.]{3,40}" | head -20
+          for u in "https://www.trace.bg/sites/default/files/TGH%20CONS%202024%20lite%20%2B%20auditor%27s%20report%202025.pdf"; do bash probe/pdfl.sh "$u" >/dev/null; grep -n -i -E "^\s*(нетни )?приходи|общо приходи|печалба за|разходи" a.txt | head -30 | cut -c1-170; done
