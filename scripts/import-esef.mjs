@@ -194,7 +194,7 @@ const LBL = [
   ["pretax", /^(печалба|резултат|финансов резултат)[^а-я]*(\/ ?\(?загуба\)? )?преди (облагане|данъ)|^(profit|loss|result)[^a-z]*(\/ ?\(?loss\)? )?before (income )?tax/i],
   ["tax", /^разход(и)? за данъ(ци|к)( върху| от)? (печалба|доход)|^income tax expense/i],
   ["netIncome", /^(нетна )?(печалба|резултат)[^а-я]*(\/ ?\(?загуба\)? )?за (годината|периода)|^нетна печалба|^(net )?(profit|loss)[^a-z]*(\/ ?\(?loss\)? )?for the (year|period)|^net profit$/i],
-  ["assets", /^(общо |сума на )?активи(те)?$|^общо активи|^total (of )?assets$/i],
+  ["assets", /^сума на актива$|^(общо |сума на )?активи(те)?$|^общо активи|^total (of )?assets$/i],
   ["currentAssets", /^(общо |сума на )текущи(те)? активи|^текущи активи$|^total (of )?current assets/i],
   ["cash", /^пари( и парични еквиваленти)?$|^парични средства( и парични еквиваленти)?$|^cash and cash equivalents/i],
   ["inventories", /^материални запаси$|^inventories$/i],
@@ -202,6 +202,7 @@ const LBL = [
   ["equity", /^(общо |сума на )?собствен(ия)? капитал$|^total (of )?equity$/i],
   ["liabilities", /^(общо |сума на )?(задължения|пасиви)(те)?$|^total (of )?liabilities$/i],
   ["currentLiabilities", /^(общо |сума на )текущи(те)? (задължения|пасиви)|^текущи (задължения|пасиви)$|^total (of )?current liabilities/i],
+  ["noncurrentLiabilities", /^(общо |сума на )?нетекущи(те)? (задължения|пасиви)$|^total (of )?non-?current liabilities$/i],
   ["opCashFlow", /^нетн(и|о) парични? потоци? от (основна|оперативна)|^net cash (flows? )?(from|generated|used).*operating/i],
   ["dividends", /^(изплатени|платени) дивиденти|^dividends paid/i],
 ];
@@ -242,6 +243,8 @@ function tableYears(x, fy) {
     for (const [k, re] of LBL) if (cur[k] == null && re.test(lab)) { cur[k] = vals[0] * mult; if (vals[1] != null) prev[k] = vals[1] * mult; }
   }
   // Приемаме годината само ако балансът се връзва: активи = капитал + задължения (до 2%), и сумите са реалистични.
+  // Без ред „Общо пасиви“ (Трейс груп): текущи + нетекущи
+  for (const y of [cur, prev]) { if (y.liabilities == null && y.currentLiabilities != null && y.noncurrentLiabilities != null) y.liabilities = y.currentLiabilities + y.noncurrentLiabilities; delete y.noncurrentLiabilities; }
   const ok = (y) => y.assets > 1e5 && y.equity != null && y.liabilities != null && y.liabilities >= 0 && Math.abs(y.assets - y.equity - y.liabilities) / y.assets < 0.02;
   const out = {};
   if (ok(cur)) out[fy] = cur;
@@ -255,7 +258,7 @@ function xhtmlOf(file, buf) {
   writeFileSync(z, buf);
   try { execFileSync("unzip", ["-qq", "-o", z, "-d", join(d, "x")], { stdio: "ignore" }); } catch { /* частичен архив */ }
   const res = [];
-  const walk = (p) => { for (const n of readdirSync(p)) { const q = join(p, n); if (statSync(q).isDirectory()) walk(q); else if (/\.x?html?$/i.test(n) && !/\/META-INF\//.test(q)) res.push(readFileSync(q, "utf8")); } };
+  const walk = (p) => { for (const n of readdirSync(p)) { const q = join(p, n); if (statSync(q).isDirectory()) walk(q); else if (/\.x?html?$/i.test(n) && !/\/(META-INF|__MACOSX)\//.test(q)) res.push(readFileSync(q, "utf8")); } };
   try { walk(join(d, "x")); } catch { /* */ }
   rmSync(d, { recursive: true, force: true });
   return res;
@@ -294,7 +297,7 @@ function pdfYears(buf, fy) {
 }
 
 // ---------- главно ----------
-const PV = 3; // 2: английски етикети (Total of Assets, Sales revenue); 3: запетая за хиляди
+const PV = 4; // 2: английски етикети (Total of Assets, Sales revenue); 3: запетая за хиляди
 const byEik = new Map();
 for (const c of companies) if (c.eik && c.lei && !byEik.has(c.eik)) byEik.set(c.eik, c);
 const targets = [...new Set([...Object.keys(sites), ...Object.keys(direct)])].filter((e) => !ONLY.length || ONLY.includes(e) || ONLY.includes(byEik.get(e)?.ticker));
