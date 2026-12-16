@@ -267,6 +267,11 @@ function pdfYears(buf, fy) {
   if (t.replace(/\s/g, "").length < 2000) return {}; // сканиран PDF без текст
   const html = t.split("\n").map((l) => `<tr>${l.trim().split(/\s{2,}/).map((c) => `<td>${c.replace(/</g, " ")}</td>`).join("")}</tr>`).join("\n");
   const kind = /консолидиран|consolidated/i.test(t.slice(0, 6000)) ? "con" : "sep";
+  // Годината на отчета — от текста („31 декември 2024“, „31.12.2024“), не от датата на публикуване в адреса
+  const cnt = {};
+  for (const m of t.slice(0, 30000).matchAll(/31\s*(?:\.\s*12\s*\.|декември|december)\s*(20[12]\d)/gi)) cnt[m[1]] = (cnt[m[1]] ?? 0) + 1;
+  const top = Object.entries(cnt).sort((a, b) => b[1] - a[1] || Number(b[0]) - Number(a[0]))[0]?.[0];
+  if (top) fy = top;
   return { ys: tableYears(`${t.slice(0, 20000).replace(/</g, " ")}\n<table>${html}</table>`, fy), kind };
 }
 
