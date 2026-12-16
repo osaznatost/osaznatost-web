@@ -39,6 +39,8 @@ export type BseFin = { source: string; updated: string; consolidated: boolean; y
 export const bseFin = (eik: string) => data<BseFin>(`bse/fin/${eik}.json`);
 
 const div = (a?: number, b?: number) => (a == null || b == null || b === 0 ? null : a / b);
+/** Множител върху печалба/поток: при загуба или отрицателен поток не е смислен — „—“. */
+const mult = (a?: number, b?: number) => (b == null || b <= 0 ? null : div(a, b));
 /** Съотношенията за стойностно инвестиране от последната цена и последния годишен отчет. Липсващо = null. */
 export function ratios(price: number | null, shares: number | null, fin: BseFin | null) {
   const ys = fin ? Object.keys(fin.years).sort() : [];
@@ -62,8 +64,8 @@ export function ratios(price: number | null, shares: number | null, fin: BseFin 
   }
   return {
     year: ys.at(-1) ?? null, cap,
-    pe: div(cap ?? undefined, y?.netIncome), pb: div(cap ?? undefined, y?.equity), ps: div(cap ?? undefined, y?.revenue),
-    evEbit: div(ev ?? undefined, y?.ebit), roe: div(y?.netIncome, y?.equity), roa: div(y?.netIncome, y?.assets),
+    pe: mult(cap ?? undefined, y?.netIncome), pb: mult(cap ?? undefined, y?.equity), ps: div(cap ?? undefined, y?.revenue),
+    evEbit: mult(ev ?? undefined, y?.ebit), roe: div(y?.netIncome, y?.equity), roa: div(y?.netIncome, y?.assets),
     margin: div(y?.netIncome, y?.revenue), de: div(y?.debt, y?.equity), current: div(y?.currentAssets, y?.currentLiabilities),
     fcfYield: div(y?.opCashFlow != null ? y.opCashFlow - Math.abs(y.capex ?? 0) : undefined, cap ?? undefined),
     divYield: div(y?.dividends != null && Math.abs(y.dividends) >= 1e4 ? Math.abs(y.dividends) : undefined, cap ?? undefined),
@@ -162,9 +164,9 @@ export function fullStats(points: BsePrices["points"], shares: number | null, fi
     ] },
     { t: "Оценка", rows: [
       ["Пазарна капитализация", cap, "e"], ["Стойност на предприятието (EV)", nb(ev), "e"],
-      ["P/E", div(capu, y?.netIncome), "x"], ["P/S", div(capu, y?.revenue), "x"], ["P/B", div(capu, y?.equity), "x"],
-      ["P/FCF", nb(div(capu, fcf)), "x"], ["P/OCF", nb(div(capu, y?.opCashFlow)), "x"],
-      ["EV/Приходи", div(evu, y?.revenue), "x"], ["EV/EBITDA", div(evu, ebitda), "x"], ["EV/EBIT", div(evu, y?.ebit), "x"], ["EV/FCF", div(evu, fcf), "x"],
+      ["P/E", mult(capu, y?.netIncome), "x", y?.netIncome != null && y.netIncome < 0 ? "загуба за годината" : undefined], ["P/S", div(capu, y?.revenue), "x"], ["P/B", mult(capu, y?.equity), "x"],
+      ["P/FCF", nb(mult(capu, fcf)), "x"], ["P/OCF", nb(mult(capu, y?.opCashFlow)), "x"],
+      ["EV/Приходи", div(evu, y?.revenue), "x"], ["EV/EBITDA", mult(evu, ebitda), "x"], ["EV/EBIT", mult(evu, y?.ebit), "x"], ["EV/FCF", mult(evu, fcf), "x"],
     ] },
     { t: "Финансово състояние", rows: [
       ["Текуща ликвидност", nb(div(y?.currentAssets, y?.currentLiabilities)), "x"],

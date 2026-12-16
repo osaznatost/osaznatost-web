@@ -276,7 +276,7 @@ export default async function Stock({ params }: { params: Promise<{ ticker: stri
               <Stat l="Цена / балансова стойност (P/B)" v={x(r.pb, 2)} />
               <Stat l="Цена / приходи (P/S)" v={x(r.ps, 2)} />
               <Stat l="EV / EBIT" v={x(r.evEbit)} />
-              <Stat l="EV / EBITDA" v={x(ev != null && ly?.ebit != null && ly.depreciation != null ? ev / (ly.ebit + Math.abs(ly.depreciation)) : null)} />
+              <Stat l="EV / EBITDA" v={x(ev != null && ly?.ebit != null && ly.depreciation != null && ly.ebit + Math.abs(ly.depreciation) > 0 ? ev / (ly.ebit + Math.abs(ly.depreciation)) : null)} />
               <Stat l="Доходност от свободен паричен поток" v={isBank ? "–" : pctPlain(r.fcfYield)} s={isBank ? "не се смята за банки" : undefined} />
               <Stat l="Дивидентна доходност" v={pctPlain(r.divYield)} />
               <Stat l="Изплащане на печалбата" v={pctPlain(ly?.dividends != null && ly.netIncome ? Math.abs(ly.dividends) / ly.netIncome : null)} s="дивидент / нетна печалба" />
