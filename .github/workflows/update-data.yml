@@ -31,7 +31,7 @@ jobs:
         run: node scripts/import-parliament.mjs
       - name: Допълване от parliament.bg
         run: |
-          npm i --no-save --no-package-lock xlsx@0.18.5
+          npm i --no-save --legacy-peer-deps --no-package-lock xlsx@0.18.5
           node scripts/import-rollcall.mjs
       - name: Профили на депутатите
         run: |
