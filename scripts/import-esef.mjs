@@ -258,6 +258,19 @@ function xhtmlOf(file, buf) {
   return res;
 }
 
+// Брой служители от текста на отчета („средносписъчен брой на персонала … 1 234“)
+function employeesOf(txt) {
+  const t = txt.replace(/<[^>]+>/g, " ").replace(/&nbsp;|&#160;/g, " ").replace(/\s+/g, " ");
+  const m = t.match(/средно\s*-?\s*списъч[а-я]*\s+(?:брой|численост)|average number of (?:employees|staff|personnel)/i);
+  if (!m) return null;
+  const tail = t.slice(m.index + m[0].length, m.index + m[0].length + 200);
+  for (const n of tail.matchAll(/(?<![\d.,])(\d{1,3}(?:[ ,.]\d{3})+|\d+)(?![\d]|\s*(?:г\.|година|год|%|[.,]\d))/g)) {
+    const v = Number(n[1].replace(/[ ,.]/g, ""));
+    if (/^(19|20)\d\d$/.test(n[1])) continue; // година
+    if (v >= 1 && v < 200000) return v;
+  }
+  return null;
+}
 // PDF → редове на таблица (колони, разделени с 2+ интервала) → същият четец на таблици с проверка на баланса.
 function pdfYears(buf, fy) {
   const d = mkdtempSync(join(tmpdir(), "pdf-")), f = join(d, "f.pdf");
@@ -272,7 +285,9 @@ function pdfYears(buf, fy) {
   for (const m of t.slice(0, 30000).matchAll(/31\s*(?:\.\s*12\s*\.|декември|december)\s*(20[12]\d)/gi)) cnt[m[1]] = (cnt[m[1]] ?? 0) + 1;
   const top = Object.entries(cnt).sort((a, b) => b[1] - a[1] || Number(b[0]) - Number(a[0]))[0]?.[0];
   if (top) fy = top;
-  return { ys: tableYears(`${t.slice(0, 20000).replace(/</g, " ")}\n<table>${html}</table>`, fy), kind };
+  const ys = tableYears(`${t.slice(0, 20000).replace(/</g, " ")}\n<table>${html}</table>`, fy);
+  const emp = employeesOf(t); if (emp && ys[fy]) ys[fy].employees = emp;
+  return { ys, kind };
 }
 
 // ---------- главно ----------
@@ -301,6 +316,7 @@ for (const eik of targets) {
         let got = /<ix:nonFraction/i.test(x) ? years(parse(x)) : {};
         if (!Object.keys(got).length && fy) got = tableYears(x, fy);
         if (!Object.keys(got).length) continue;
+        { const emp = employeesOf(x); if (emp && fy && got[fy]) got[fy].employees = emp; }
         Object.assign(ys, got);
         if (!kind) { const t = (x.match(/<title>([\s\S]{0,300}?)<\/title>/i)?.[1] ?? "") + x.slice(0, 20000); kind = /-CON\b|консолид|consolidated/i.test(t) ? "con" : "sep"; }
       }

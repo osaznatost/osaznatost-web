@@ -33,7 +33,7 @@ export type FinYear = {
   interestIncome?: number; feeIncome?: number; noncurrentAssets?: number; inventories?: number; receivables?: number; ppe?: number; investmentProperty?: number;
   intangibles?: number; goodwill?: number; loansToCustomers?: number; deposits?: number; noncurrentLiabilities?: number; payables?: number; borrowings?: number;
   currentBorrowings?: number; noncurrentBorrowings?: number; leases?: number; equityParent?: number; issuedCapital?: number; retained?: number;
-  investCashFlow?: number; finCashFlow?: number; capexPpe?: number; capexIntang?: number;
+  investCashFlow?: number; finCashFlow?: number; capexPpe?: number; capexIntang?: number; employees?: number;
 };
 export type BseFin = { source: string; updated: string; consolidated: boolean; years: Record<string, FinYear>; files?: { url: string; kind: string; years: string[] }[] };
 export const bseFin = (eik: string) => data<BseFin>(`bse/fin/${eik}.json`);
@@ -177,6 +177,7 @@ export function fullStats(points: BsePrices["points"], shares: number | null, fi
       ["Възвръщаемост на вложения капитал (ROIC)", roic, "p"], ["Обръщаемост на активите", nb(div(y?.revenue, y?.assets)), "x"],
       ["Обръщаемост на материалните запаси", nb(div(ab(y?.costOfSales), y?.inventories)), "x"],
     ] },
+    { t: "Служители", rows: [["Средносписъчен брой", y?.employees ?? null, "n"], ["Приходи на служител", div(y?.revenue, y?.employees), "e"], ["Нетна печалба на служител", div(y?.netIncome, y?.employees), "e"]] },
     { t: "Данъци", rows: [["Данък върху печалбата", y?.tax != null ? Math.abs(y.tax) : null, "e"], ["Ефективна данъчна ставка", taxRate, "p"]] },
     { t: "Маржове", rows: [
       ["Брутен марж", nb(div(y?.grossProfit, y?.revenue)), "p"], ["Оперативен марж (EBIT)", nb(div(y?.ebit, y?.revenue)), "p"], ["Марж преди данъци", div(y?.pretax, y?.revenue), "p"],
