@@ -7,7 +7,7 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with: { node-version: 22 }
-      - run: node probe/docs.mjs https://www.karlovo.bg/currentNews-10033-newitem.html https://pirdop.bg/bg/resheniya/2026-1.html https://pravets.bg/obs/reshenie/resheniya-na-obs-ot-2026g-2305 https://pravets.bg/obs/reshenia "https://www.devin.bg/index.php?view=category&id=39%3A2008-11-04-19-29-50&option=com_content&Itemid=59&limitstart=40" 2>&1 | cut -c1-300
-      - run: curl -s -A "osaznatost-bot/1.0 (+https://osaznatost.pavlin140.workers.dev)" https://www.karlovo.bg/currentNews-10033-newitem.html | grep -o -i -E 'href="[^"]*(download|\.pdf|\.doc)[^"]*"' | head; curl -s -A "osaznatost-bot/1.0" "https://pirdop.bg/bg/resheniya/2026-1.html" | grep -o -i -E 'href="[^"]*"' | grep -i -E "download|pdf|doc|file|resheniya/" | head -20
+      - run: sudo apt-get install -y -qq poppler-utils >/dev/null
+      - run: |
+          for u in "https://www.trace.bg/sites/default/files/8945006KNJB87NPK6P55-20251231-BG-SEP.pdf" "https://elevencapital.bg/wp-content/uploads/2026/04/IFRS-AFS-2025-Eleven-Capital-AD_2025_EN.pdf"; do echo "=== $u"; bash probe/pdfl.sh "$u" >/dev/null; wc -c a.txt; grep -n -i -E "общо|актив|пасив|собствен капитал|total|assets|equity|31 декември|31.12" a.txt | head -45 | cut -c1-170; done
+          curl -s -A "osaznatost-bot/1.0" -o z.zip "https://elevencapital.bg/wp-content/uploads/2026/03/8945001M1B5NVLDJLE45-20251231-BG-SEP.xhtml_.zip"; ls -la z.zip; unzip -l z.zip | head; mkdir x; unzip -qq z.zip -d x; f=$(find x -name "*.xhtml" | head -1); echo $f; grep -o "<tr" $f | wc -l; grep -o 'class="c [^"]*"' $f | head -3; sed 's/<[^>]*>/ /g' $f | tr -s ' ' | grep -o -i -E "ОБЩО [А-Я ]{3,40}[ 0-9,.]{3,40}" | head -20
