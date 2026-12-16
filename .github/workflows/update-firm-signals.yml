@@ -22,7 +22,7 @@ jobs:
       - name: Фирми без поръчки (от файловете, без сайта)
         run: |
           npm ci --ignore-scripts --no-audit --no-fund >/dev/null 2>&1
-          npm i --no-save --no-audit --no-fund tsx >/dev/null 2>&1
+          npm i --no-save --legacy-peer-deps --no-audit --no-fund tsx >/dev/null 2>&1
           NEW_FILE=/tmp/offline.json npx tsx scripts/firm-signals-offline.mts
       - name: Сигнали
         env:
