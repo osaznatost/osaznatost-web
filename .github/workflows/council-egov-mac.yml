@@ -1,0 +1,39 @@
+name: Общински съвети от портала egov.bg (Mac)
+# Порталите egov.bg често не отговарят на чуждестранни адреси — четем ги от Mac-а на Павлин (български IP).
+# Вход: редове „КОД|Име|адрес на списъка с решения“, разделени с ;
+on:
+  workflow_dispatch:
+    inputs:
+      list: { description: "КОД|Име|адрес; …", required: true }
+permissions:
+  contents: write
+concurrency: { group: council-egov-mac, cancel-in-progress: false }
+jobs:
+  run:
+    runs-on: [self-hosted, macOS, ARM64]
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@v4
+      - name: Почистване на развален кеш на Node
+        run: for d in "$RUNNER_TOOL_CACHE"/node/*/*; do [ -x "$d/bin/node" ] || rm -rf "$(dirname "$d")"; done; true
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm i --no-save --no-package-lock --ignore-scripts playwright@1 >/dev/null 2>&1 && npx playwright install chromium >/dev/null 2>&1
+      - name: Четене
+        env: { LIST: "${{ inputs.list }}" }
+        run: |
+          IFS=';' read -ra ITEMS <<< "$LIST"
+          for it in "${ITEMS[@]}"; do
+            IFS='|' read -r code name url <<< "$(echo "$it" | xargs)"
+            [ -z "$code" ] && continue
+            echo "== $code $name"
+            node scripts/import-egov-decisions.mjs "$code" "$name" "$url" || echo "!! $code не стана"
+          done
+      - name: Запис
+        run: |
+          git config user.name "osaznatost-bot"
+          git config user.email "osaznatost-bot@users.noreply.github.com"
+          git add data/council
+          git diff --cached --quiet && exit 0
+          git commit -qm "Общински съвети от портала egov.bg (Mac)"
+          for i in 1 2 3; do git pull -q --rebase origin main && git push -q && exit 0; sleep 5; done; exit 1
