@@ -48,6 +48,8 @@ async function MpMoney({ id, name }: { id: number; name: string }) {
     const x = firms.find((y) => y.eik === f.eik);
     if (x) x.roles = [...new Set([...x.roles, ...roles])]; else firms.push({ eik: f.eik, roles });
   }
+  type UD = { decl: { date: string; file: string }; firms: { eik: string }[] };
+  const und = (await data<{ items: Record<string, UD> }>("declarations/undeclared.json"))?.items?.[`mp-${id}`];
   const eu = FUNDS.mpConnected.filter((x) => x.mpId === id);
   const eiks = [...new Set([...firms.map((f) => f.eik), ...eu.map((x) => x.eik)])];
   const stats = await Promise.all(eiks.map((e) => supplierStats(e)));
@@ -63,7 +65,7 @@ async function MpMoney({ id, name }: { id: number; name: string }) {
           const f = firms.find((x) => x.eik === e), u = eu.find((x) => x.eik === e), st = stats[i];
           return (
             <tr key={e} className="border-b border-rule align-top">
-              <td className="py-1.5 pr-3"><Link href={firmUrl(e)}>{st?.name ?? u?.name ?? tl?.firms?.find((x) => x.eik === e)?.name ?? `ЕИК ${e}`}</Link>{u?.type ? <span className="block text-xs text-muted">{u.type}</span> : null}</td>
+              <td className="py-1.5 pr-3"><Link href={firmUrl(e)}>{st?.name ?? u?.name ?? tl?.firms?.find((x) => x.eik === e)?.name ?? `ЕИК ${e}`}</Link>{u?.type ? <span className="block text-xs text-muted">{u.type}</span> : null}{und?.firms.some((x) => x.eik === e) ? <span className="block text-xs text-red">Не я намираме в декларацията от {und.decl.date.split("-").reverse().join(".")} (<a href={und.decl.file} target="_blank" rel="noreferrer">декларацията</a>) — повод за въпрос, не доказателство.</span> : null}</td>
               <td className="px-2 text-sm">{f?.roles.join(", ") || u?.rel.map((r) => `${REL_BG[r.kind] ?? r.kind}${r.current ? "" : " (в миналото)"}`).join(", ") || "–"}</td>
               <td className="px-2 text-right num">{st ? `${fmtEur(st.total_eur)} · ${st.contracts}` : "–"}</td>
               <td className="px-2 text-right num">{u ? fmtEur(u.contracted) : "–"}</td>
@@ -71,7 +73,7 @@ async function MpMoney({ id, name }: { id: number; name: string }) {
           );
         })}</tbody>
       </table></div>
-      <p className="text-xs text-muted mt-2">Връзката не означава нарушение. Държавни и общински дружества, в които е бил в управлението по служба, също се показват.</p>
+      <p className="text-xs text-muted mt-2">Връзката не означава нарушение. „Не я намираме в декларацията“: ролята е започнала преди датата на последната декларация, не е прекратена по регистъра, а името на фирмата не се среща в декларацията. Възможни обяснения: друго изписване, съименник, роля, която не подлежи на деклариране, или пропуск — затова е въпрос, не обвинение. Държавни и общински дружества, в които е бил в управлението по служба, също се показват.</p>
     </>
   );
 }
