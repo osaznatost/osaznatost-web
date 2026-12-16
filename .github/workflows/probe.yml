@@ -4,11 +4,9 @@ permissions: { contents: write }
 jobs:
   t:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
-      - run: |
-          node probe/grepr.mjs 'href="[^"]*(reshen|решен|obs|sabran|council|savet|протокол|protokol)[^"]*"' https://bansko.bg/ https://panagyurishte.bg/ https://kotel.bg/ https://levski.bg/ https://pirdop.bg/bg/ https://www.lom.bg/ https://www.chirpan.bg/ https://www.pravets.bg/ 2>&1 | cut -c1-260
-          node probe/wp.mjs "https://bansko.bg/wp-json/wp/v2/pages?search=%D1%80%D0%B5%D1%88%D0%B5%D0%BD%D0%B8%D1%8F&per_page=10&_fields=date,title,link" "https://panagyurishte.bg/wp-json/wp/v2/pages?search=%D1%80%D0%B5%D1%88%D0%B5%D0%BD%D0%B8%D1%8F&per_page=10" "https://kotel.bg/wp-json/wp/v2/pages?search=%D1%80%D0%B5%D1%88%D0%B5%D0%BD%D0%B8%D1%8F&per_page=10" "https://levski.bg/wp-json/wp/v2/pages?search=%D1%80%D0%B5%D1%88%D0%B5%D0%BD%D0%B8%D1%8F&per_page=10" 2>&1 | cut -c1-300
+      - run: node probe/irfind.mjs SFT|https://www.sopharmatrading.bg/bg/investors SFI|https://www.sopharmaproperties.bg/ GR6|https://www.gradus.bg/ AGH|https://www.agriagroup.bg/ BREF|https://www.bref.bg/ ATER|https://www.terafund.bg/ EAC|https://www.agrocredit.bg/ MONB|https://www.monbat.com/ ALB|https://www.albena.bg/ SPDY|https://www.speedy.bg/ T57|https://www.trace.bg/ MSH|https://www.ms-hydraulic.com/ AKTV|https://aktiv.bg/ ADVE|https://advance.bg/ BDT|https://www.biodit.bg/ BLRN|https://www.boleron.bg/ IHB|https://www.ihb.bg/ SPH|https://www.sphold.com/finansovi-otcheti HSI|https://www.silaholding.com/ ALCM|https://www.alcomet.eu/ CHSB|https://www.chimsnab.com/ ATOM|https://www.aer.bg/ TIB|https://www.tib.bg/ SKEH|https://www.constantine-helena.com/ IBG|https://www.investor.bg/ 11C|https://www.elevencapital.bg/ TPLR|https://www.tec-ruse.com/ BACB|https://www.bacb.bg/ KBG|https://www.korado.bg/ 2>&1 | cut -c1-330
