@@ -4,10 +4,11 @@ permissions: { contents: write }
 jobs:
   t:
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with: { node-version: 22 }
-      - run: npm i --no-save --legacy-peer-deps playwright@1.65.2 >/dev/null 2>&1 && npx playwright install --with-deps chromium >/dev/null 2>&1
-      - run: node probe/egovc.mjs $(cat probe/egovu.txt) 2>&1 | cut -c1-300
+      - run: sudo apt-get install -y -qq poppler-utils >/dev/null
+      - run: |
+          UA="osaznatost-bot/1.0 (+https://osaznatost.pavlin140.workers.dev)"
+          curl -sL -A "$UA" -o a.pdf "https://www.ms-hydraulic.com/en/component/edocman/consolidated-annual-report-for-year-2025-719/download.html"; file a.pdf; ls -la a.pdf
+          pdftotext -layout a.pdf a.txt; wc -c a.txt; grep -n -i -E "total assets|total equity|total liabil|revenue|sales|profit for|общо|актив|приходи от" a.txt | head -30 | cut -c1-170
+          curl -sL -A "$UA" -o h.pdf "https://holdingvarna.com/финансова-информация/финансови-отчети.html" ; file h.pdf
