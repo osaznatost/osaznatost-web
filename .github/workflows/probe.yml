@@ -7,4 +7,4 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
-      - run: node probe/anyl.mjs "zased|засед|реш|pdf|docx?|page_id|year|20(2[3-6])" "https://m.velingrad.bg/?page_id=2224"
+      - run: node probe/anyl.mjs "засед|202[3-6]|протокол|решени" "https://m.velingrad.bg/?page_id=2224" && node probe/files.mjs "https://m.velingrad.bg/?page_id=2224"
