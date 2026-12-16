@@ -37,5 +37,5 @@ jobs:
           git config user.name "osaznatost-bot"
           git config user.email "osaznatost-bot@users.noreply.github.com"
           git commit -m "Цени на едро (ДКСБТ): обновяване"
-          git pull --rebase -X theirs
+          git pull --rebase --autostash -X theirs
           git push

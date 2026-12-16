@@ -36,4 +36,4 @@ jobs:
           git add data/council
           git diff --cached --quiet && exit 0
           git commit -qm "Общински съвети от портала egov.bg (Mac)"
-          for i in 1 2 3; do git pull -q --rebase origin main && git push -q && exit 0; sleep 5; done; exit 1
+          for i in 1 2 3; do git pull -q --rebase --autostash origin main && git push -q && exit 0; sleep 5; done; exit 1
