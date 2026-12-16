@@ -128,6 +128,24 @@ def deed(uic):
     DEEDS[uic] = rec
     return rec
 
+def merge_remote():
+    """Друго пускане може да е записало по-нови данни, докато това вървеше (двата потока се застъпваха и
+    по-старото копие изтриваше по-новото — напр. фирмата на депутат). Преди запис сливаме с последната версия в main:
+    за всеки ключ остава по-новият запис."""
+    try:
+        subprocess.run(["git", "fetch", "-q", "origin", "main"], timeout=120)
+        for name, mem, newer in (("search", SEARCH, lambda a, b: (a.get("v", 1), a.get("at", "")) > (b.get("v", 1), b.get("at", ""))),
+                                 ("deeds", DEEDS, lambda a, b: (a.get("v", 1), a.get("at", "")) > (b.get("v", 1), b.get("at", ""))),
+                                 ("done", DONE, lambda a, b: a > b)):
+            r = subprocess.run(["git", "show", f"origin/main:{DIR}/{name}.json"], capture_output=True, timeout=120)
+            if r.returncode: continue
+            remote = json.loads(r.stdout.decode("utf-8"))
+            for k, v in remote.items():
+                if k not in mem or newer(v, mem[k]): mem[k] = v
+        print("Слети с последната версия в main.")
+    except Exception as e:
+        print("Сливането не стана:", e)
+
 def save():
     json.dump(SEARCH, open(f"{DIR}/search.json", "w"), ensure_ascii=False)
     json.dump(DEEDS, open(f"{DIR}/deeds.json", "w"), ensure_ascii=False)
@@ -196,6 +214,7 @@ save()
 print("Фирми с история:", fd, "остават:", len(fq) - fd)
 print(f"Обработени: {n}, заявки: {calls}, минути: {(time.time() - start) / 60:.1f}, отговори: {CODES}")
 
+merge_remote(); save()
 # Изход за сайта: по община.
 by = {}
 for slug, (code, name, role) in PEOPLE.items():
