@@ -7,4 +7,4 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
-      - run: node probe/grepr.mjs "РЕШЕНИЕ|entry-content|post-content|<article|ОТНОСНО" "https://m.velingrad.bg/?p=76892"
+      - run: node probe/after.mjs "https://m.velingrad.bg/?p=76892" "<h1 class=\"title\">"
