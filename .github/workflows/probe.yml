@@ -4,9 +4,9 @@ permissions: { contents: write }
 jobs:
   t:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with: { node-version: 22 }
-      - run: node probe/docs.mjs "https://www.devin.bg/index.php?option=com_content&view=article&id=9759:resheniya-ot-142-do-164-na-obshtinski-savet-devin-prieti-na-redovno-zasedanie-provedeno-na-30112026-godina-i-protokol-ot-zasedanieto&catid=39:2008-11-04-19-29-50&Itemid=59" "https://www.devin.bg/index.php?view=category&id=39%3A2008-11-04-19-29-50&option=com_content&Itemid=59" https://www.lom.bg/section-254-content.html https://pirdop.bg/bg/resheniya.html https://www.karlovo.bg/section-97-content.html https://www.chirpan.bg/bg/bg/protokoli-2026-g https://pravets.bg/obs https://panagyurishte.bg/obsthinski-savet/ 2>&1 | cut -c1-330
+      - run: sudo apt-get install -y -qq poppler-utils >/dev/null
+      - run: |
+          for u in "https://www.ms-hydraulic.com/en/component/edocman/consolidated-annual-report-for-year-2025-719/download.html" "https://elevencapital.bg/wp-content/uploads/2026/02/IFRS-FS-2024-Eleven-Capital-AD_2024_AR_Final.pdf"; do echo "=== $u"; bash probe/pdfl.sh "$u"; grep -n -i -E "актив|пасив|капитал|приход|печалба|assets|equity" a.txt | head -40 | cut -c1-170; done
