@@ -189,20 +189,20 @@ function years(facts) {
 }
 // Самостоятелните отчети нямат подробни iXBRL етикети (изисква се само XHTML) — четем таблиците по имената на редовете.
 const LBL = [
-  ["revenue", /^(нетни )?приходи от продажби|^приходи от договори с клиенти|^приходи от дейността|^revenue\b/i],
+  ["revenue", /^(нетни )?приходи от продажби|^приходи от договори с клиенти|^приходи от дейността|^(sales |net sales |total )?revenues?\b|^sales revenue/i],
   ["ebit", /^(оперативна печалба|печалба от оперативна дейност|резултат от оперативна дейност)|^operating profit/i],
-  ["pretax", /^(печалба|резултат|финансов резултат)[^а-я]*(\/ ?\(?загуба\)? )?преди (облагане|данъ)|^profit before tax/i],
+  ["pretax", /^(печалба|резултат|финансов резултат)[^а-я]*(\/ ?\(?загуба\)? )?преди (облагане|данъ)|^(profit|loss|result)[^a-z]*(\/ ?\(?loss\)? )?before (income )?tax/i],
   ["tax", /^разход(и)? за данъ(ци|к)( върху| от)? (печалба|доход)|^income tax expense/i],
-  ["netIncome", /^(нетна )?(печалба|резултат)[^а-я]*(\/ ?\(?загуба\)? )?за (годината|периода)|^нетна печалба|^profit for the year/i],
-  ["assets", /^(общо |сума на )?активи(те)?$|^общо активи|^total assets/i],
-  ["currentAssets", /^(общо |сума на )текущи(те)? активи|^текущи активи$|^total current assets/i],
+  ["netIncome", /^(нетна )?(печалба|резултат)[^а-я]*(\/ ?\(?загуба\)? )?за (годината|периода)|^нетна печалба|^(net )?(profit|loss)[^a-z]*(\/ ?\(?loss\)? )?for the (year|period)|^net profit$/i],
+  ["assets", /^(общо |сума на )?активи(те)?$|^общо активи|^total (of )?assets$/i],
+  ["currentAssets", /^(общо |сума на )текущи(те)? активи|^текущи активи$|^total (of )?current assets/i],
   ["cash", /^пари( и парични еквиваленти)?$|^парични средства( и парични еквиваленти)?$|^cash and cash equivalents/i],
   ["inventories", /^материални запаси$|^inventories$/i],
   ["receivables", /^търговски (и други )?вземания$|^trade (and other )?receivables$/i],
-  ["equity", /^(общо |сума на )?собствен(ия)? капитал$|^total equity$/i],
-  ["liabilities", /^(общо |сума на )?(задължения|пасиви)(те)?$|^total liabilities$/i],
-  ["currentLiabilities", /^(общо |сума на )текущи(те)? (задължения|пасиви)|^текущи (задължения|пасиви)$|^total current liabilities/i],
-  ["opCashFlow", /^нетн(и|о) парични? потоци? от (основна|оперативна)|^net cash (from|generated|used).*operating/i],
+  ["equity", /^(общо |сума на )?собствен(ия)? капитал$|^total (of )?equity$/i],
+  ["liabilities", /^(общо |сума на )?(задължения|пасиви)(те)?$|^total (of )?liabilities$/i],
+  ["currentLiabilities", /^(общо |сума на )текущи(те)? (задължения|пасиви)|^текущи (задължения|пасиви)$|^total (of )?current liabilities/i],
+  ["opCashFlow", /^нетн(и|о) парични? потоци? от (основна|оперативна)|^net cash (flows? )?(from|generated|used).*operating/i],
   ["dividends", /^(изплатени|платени) дивиденти|^dividends paid/i],
 ];
 const cellNum = (t) => {
@@ -292,6 +292,7 @@ function pdfYears(buf, fy) {
 }
 
 // ---------- главно ----------
+const PV = 2; // 2: английски етикети (Total of Assets, Sales revenue)
 const byEik = new Map();
 for (const c of companies) if (c.eik && c.lei && !byEik.has(c.eik)) byEik.set(c.eik, c);
 const targets = [...new Set([...Object.keys(sites), ...Object.keys(direct)])].filter((e) => !ONLY.length || ONLY.includes(e) || ONLY.includes(byEik.get(e)?.ticker));
@@ -332,11 +333,12 @@ for (const eik of targets) {
     // най-новите първо; по-малко от 6 файла на дружество
     const pdfs = [...PDFS].map(([u, t]) => ({ u, t, y: Number((t.match(/20(2[0-5])/g) ?? []).sort().at(-1) ?? 0) })).filter((x) => x.y).sort((a, b) => b.y - a.y || Number(/консолид|consolid/i.test(b.t)) - Number(/консолид|consolid/i.test(a.t))).filter((x, i, a) => a.findIndex((z) => z.y === x.y && /консолид|consolid/i.test(z.t) === /консолид|consolid/i.test(x.t)) === i).slice(0, 6);
     for (const { u, y } of pdfs) {
-      if (done[u]?.years || done[u]?.err) { for (const yy of done[u]?.years ?? []) void yy; continue; }
+      // PV — версия на четеца; празните опити от по-стара версия се повтарят
+      if (done[u]?.err || (done[u]?.years && (done[u].years.length || (done[u].pv ?? 1) >= PV))) continue;
       try {
         const buf = await get(u, true); await sleep(700);
         const r = pdfYears(buf, String(y)); if (/консолид|consolid/i.test(PDFS.get(u) ?? "")) r.kind = "con"; const ys = r.ys ?? {};
-        done[u] = { eik, kind: r.kind ?? "sep", years: Object.keys(ys), pdf: true, at: new Date().toISOString().slice(0, 10) };
+        done[u] = { eik, kind: r.kind ?? "sep", years: Object.keys(ys), pdf: true, pv: PV, at: new Date().toISOString().slice(0, 10) };
         for (const [yy, v] of Object.entries(ys)) per[r.kind][yy] = { ...(per[r.kind][yy] ?? {}), ...v };
         console.log(`${c.ticker} PDF ${r.kind ?? ""} ${Object.keys(ys).join(",") || "без данни"} ← ${u}`);
       } catch (e) { done[u] = { eik, err: e.message, at: new Date().toISOString().slice(0, 10) }; }
