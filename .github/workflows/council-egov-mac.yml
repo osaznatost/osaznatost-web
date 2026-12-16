@@ -18,7 +18,7 @@ jobs:
         run: for d in "$RUNNER_TOOL_CACHE"/node/*/*; do [ -x "$d/bin/node" ] || rm -rf "$(dirname "$d")"; done; true
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
-      - run: npm i --no-save --no-package-lock --ignore-scripts playwright@1 >/dev/null 2>&1 && npx playwright install chromium >/dev/null 2>&1
+      - run: npm i --no-save --no-package-lock --ignore-scripts playwright@1.65.2 >/dev/null 2>&1 && npx playwright install chromium >/dev/null 2>&1
       - name: Четене
         env: { LIST: "${{ inputs.list }}" }
         run: |
