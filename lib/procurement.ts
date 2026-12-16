@@ -58,7 +58,7 @@ export const supplierContracts = (eik: string, limit = 200) =>
 export const supplierAnnexes = (eik: string) => q<Annex>(`proc_annexes?supplier_eiks=cs.{${eik}}&order=published_at.desc&limit=100`);
 /** Брой договори и обща сума на фирмата в цялата страна — от готовите файлове (бързо), иначе от базата. */
 export async function supplierTotal(eik: string): Promise<{ contracts: number; total_eur: number } | null> {
-  const sh = await data<Record<string, [number, number]>>(`proc/supplier-totals/${eik.slice(0, 2).padEnd(2, "_")}.json`);
+  const sh = await data<Record<string, [number, number]>>(`proc/supplier-totals/${eik.slice(0, 2).toUpperCase().padEnd(2, "_")}.json`);
   const x = sh?.[eik];
   if (x) return { contracts: x[0], total_eur: x[1] };
   if (sh) return null;
@@ -67,7 +67,7 @@ export async function supplierTotal(eik: string): Promise<{ contracts: number; t
 }
 /** Справка по фирма: от готовите файлове (нощна задача от общото копие), иначе от изгледа в базата, който е бавен. */
 export const supplierStats = async (eik: string): Promise<SupplierStats | undefined> => {
-  const sh = await data<Record<string, [number, number, number, number, string | null, string | null, string]>>(`proc/supplier-stats/${eik.slice(0, 2).padEnd(2, "_")}.json`);
+  const sh = await data<Record<string, [number, number, number, number, string | null, string | null, string]>>(`proc/supplier-stats/${eik.slice(0, 2).toUpperCase().padEnd(2, "_")}.json`);
   const x = sh?.[eik];
   if (x) return { eik, contracts: x[0], total_eur: x[1], buyers: x[2], single_offer: x[3], first_date: x[4] ?? "", last_date: x[5] ?? "", name: x[6] };
   if (sh) return undefined; // файлът го има, фирмата я няма — няма договори
