@@ -4,9 +4,9 @@ permissions: { contents: write }
 jobs:
   t:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
-      - run: node probe/irfind.mjs $(cat probe/irl.txt) 2>&1 | cut -c1-330
+      - run: node probe/clink.mjs https://www.devin.bg/ https://www.karlovo.bg/ https://www.sopot-municipality.com/ https://levski.bg/ https://www.lom.bg/ https://www.chirpan.bg/ https://pirdop.bg/bg/ https://www.pravets.bg/ https://panagyurishte.bg/ 2>&1 | cut -c1-400
