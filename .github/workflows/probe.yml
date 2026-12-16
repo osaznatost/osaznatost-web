@@ -7,4 +7,4 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
-      - run: node probe/wp.mjs "https://m.velingrad.bg/wp-json/wp/v2/posts?categories=86&per_page=5" "https://m.velingrad.bg/wp-json/wp/v2/posts?categories=281&per_page=5"
+      - run: node probe/wp.mjs "https://m.velingrad.bg/?rest_route=/wp/v2/posts&categories=86&per_page=5" && node probe/anyl.mjs "p=[0-9]" "https://m.velingrad.bg/?cat=86&paged=2"
