@@ -209,7 +209,9 @@ const cellNum = (t) => {
   t = t.replace(/&nbsp;|&#160;| | /g, " ").trim();
   if (/^[-–—]$/.test(t)) return 0;
   const neg = /^\(.*\)$/.test(t) || /^[-–]\s*\d/.test(t);
-  const d = t.replace(/[()\-–\s]/g, "").replace(/\.(?=\d{3}\b)/g, "").replace(",", ".");
+  let d = t.replace(/[()\-–\s]/g, "");
+  // „50,025“ / „1,234,567“ — запетая за хиляди (английски формат); иначе запетаята е десетична
+  d = /^\d{1,3}(,\d{3})+$/.test(d) ? d.replace(/,/g, "") : d.replace(/\.(?=\d{3}\b)/g, "").replace(",", ".");
   if (!/^\d+(\.\d+)?$/.test(d)) return null;
   return neg ? -Number(d) : Number(d);
 };
@@ -292,7 +294,7 @@ function pdfYears(buf, fy) {
 }
 
 // ---------- главно ----------
-const PV = 2; // 2: английски етикети (Total of Assets, Sales revenue)
+const PV = 3; // 2: английски етикети (Total of Assets, Sales revenue); 3: запетая за хиляди
 const byEik = new Map();
 for (const c of companies) if (c.eik && c.lei && !byEik.has(c.eik)) byEik.set(c.eik, c);
 const targets = [...new Set([...Object.keys(sites), ...Object.keys(direct)])].filter((e) => !ONLY.length || ONLY.includes(e) || ONLY.includes(byEik.get(e)?.ticker));
