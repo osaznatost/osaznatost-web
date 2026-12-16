@@ -9,4 +9,4 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
-      - run: node probe/clink.mjs https://www.devin.bg/ https://www.karlovo.bg/ https://www.sopot-municipality.com/ https://levski.bg/ https://www.lom.bg/ https://www.chirpan.bg/ https://pirdop.bg/bg/ https://www.pravets.bg/ https://panagyurishte.bg/ 2>&1 | cut -c1-400
+      - run: node probe/docs.mjs "https://www.devin.bg/index.php?option=com_content&view=article&id=9759:resheniya-ot-142-do-164-na-obshtinski-savet-devin-prieti-na-redovno-zasedanie-provedeno-na-30112026-godina-i-protokol-ot-zasedanieto&catid=39:2008-11-04-19-29-50&Itemid=59" "https://www.devin.bg/index.php?view=category&id=39%3A2008-11-04-19-29-50&option=com_content&Itemid=59" https://www.lom.bg/section-254-content.html https://pirdop.bg/bg/resheniya.html https://www.karlovo.bg/section-97-content.html https://www.chirpan.bg/bg/bg/protokoli-2026-g https://pravets.bg/obs https://panagyurishte.bg/obsthinski-savet/ 2>&1 | cut -c1-330
