@@ -26,7 +26,7 @@ jobs:
           }
           process.exit(0);
           JS
-          mkdir -p shots; H=$H node s.mjs /borsa/CHIM "/borsa?sort=pe"
+          mkdir -p shots; H=$H node s.mjs /borsa/CHIM /borsa/NEOH
       - run: |
           git config user.name bot; git config user.email bot@example.com
           git fetch -q origin probe && git checkout -q -B probe origin/probe
