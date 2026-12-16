@@ -8,7 +8,7 @@ import { existsSync, readFileSync } from "node:fs";
 
 const MAX_DROP = Number(process.env.GUARD_MAX_DROP ?? 0.3); // спираме при спад над 30%
 const MIN = 50;
-const QUEUE = /^data\/tr\/priority-[^/]*\.json$|^data\/bse\/(book|today)\.json$/; // + снимки на борсата за деня (книгата и сделките на деня естествено се свиват) // опашки за четене: естествено намаляват, когато фирмите вече са прочетени // малките файлове не ги пазим (естествено се менят много)
+const QUEUE = /^data\/tr\/priority(-[^/]*)?\.json$|^data\/bse\/(book|today)\.json$/; // + снимки на борсата за деня (книгата и сделките на деня естествено се свиват) // опашки за четене: естествено намаляват, когато фирмите вече са прочетени // малките файлове не ги пазим (естествено се менят много)
 if (process.env.GUARD_OK === "1") { console.log("Пазач: изключен ръчно (GUARD_OK=1)"); process.exit(0); }
 
 const sh = (args) => { try { return execFileSync("git", args, { maxBuffer: 1 << 30 }).toString(); } catch { return null; } };
