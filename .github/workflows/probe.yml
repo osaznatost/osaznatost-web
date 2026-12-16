@@ -6,8 +6,28 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm i --no-save playwright@1.65.2 >/dev/null 2>&1 && npx playwright install --with-deps chromium >/dev/null 2>&1
+      - env: { PW: "${{ secrets.SITE_PASSWORD }}" }
+        run: |
+          H=$(printf %s "$PW" | sha256sum | cut -d' ' -f1)
+          cat > s.mjs <<'JS'
+          const { chromium } = await import("playwright");
+          const br = await chromium.launch();
+          for (const [name, w, h] of [["d", 1280, 900], ["m", 390, 844]]) {
+            const ctx = await br.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 1 });
+            await ctx.addCookies([{ name: "osz_auth", value: process.env.H, domain: "osaznatost.pavlin140.workers.dev", path: "/" }]);
+            for (const p of process.argv.slice(2)) {
+              const pg = await ctx.newPage(); await pg.goto("https://osaznatost.pavlin140.workers.dev" + p, { waitUntil: "networkidle", timeout: 90000 });
+              await pg.screenshot({ path: `shots/${name}${p.replace(/\W+/g, "_")}.png`, fullPage: true }); await pg.close();
+            }
+          }
+          process.exit(0);
+          JS
+          mkdir -p shots; H=$H node s.mjs /parlament/firmi-deklaracii /parlament/deputat/5174
       - run: |
-          UA="osaznatost-bot/1.0 (+https://osaznatost.pavlin140.workers.dev)"
-          curl -s -A "$UA" "https://www.devin.bg/index.php?view=category&id=39%3A2008-11-04-19-29-50&option=com_content&Itemid=59" | grep -o -i -E 'href="[^"]*(limitstart|start=)[^"]*"[^<]{0,40}' | head -10
-          curl -s -A "$UA" "https://www.karlovo.bg/section-97-content.html" | grep -o -i -E 'href="[^"]*(page|p=|pg)[^"]*"[^<]{0,30}' | head -10
-          curl -s -A "$UA" -o /dev/null -w "%{http_code}\n" "https://m.velingrad.bg/?cat=86&paged=60"
+          git config user.name bot; git config user.email bot@example.com
+          git fetch -q origin probe && git checkout -q -B probe origin/probe
+          git add -f shots && git commit -qm shots && git push -q origin probe
