@@ -203,6 +203,7 @@ const LBL = [
   ["liabilities", /^(общо |сума на )?(задължения|пасиви)(те)?$|^total (of )?liabilities$/i],
   ["currentLiabilities", /^(общо |сума на )текущи(те)? (задължения|пасиви)|^текущи (задължения|пасиви)$|^total (of )?current liabilities/i],
   ["noncurrentLiabilities", /^(общо |сума на )?нетекущи(те)? (задължения|пасиви)$|^total (of )?non-?current liabilities$/i],
+  ["_totalIncome", /^общо приходи( от дейността)?$|^total (income|revenues?)$/i],
   ["opCashFlow", /^нетн(и|о) парични? потоци? от (основна|оперативна)|^net cash (flows? )?(from|generated|used).*operating/i],
   ["dividends", /^(изплатени|платени) дивиденти|^dividends paid/i],
 ];
@@ -243,6 +244,8 @@ function tableYears(x, fy) {
     for (const [k, re] of LBL) if (cur[k] == null && re.test(lab)) { cur[k] = vals[0] * mult; if (vals[1] != null) prev[k] = vals[1] * mult; }
   }
   // Приемаме годината само ако балансът се връзва: активи = капитал + задължения (до 2%), и сумите са реалистични.
+  // „Приходи от продажби“ може да е само подред (напр. продажби на стоки) — ако е под 30% от общите приходи, не го показваме.
+  for (const y of [cur, prev]) { if (y.revenue != null && y._totalIncome > 0 && y.revenue < 0.3 * y._totalIncome) delete y.revenue; delete y._totalIncome; }
   // Без ред „Общо пасиви“ (Трейс груп): текущи + нетекущи
   for (const y of [cur, prev]) { if (y.liabilities == null && y.currentLiabilities != null && y.noncurrentLiabilities != null) y.liabilities = y.currentLiabilities + y.noncurrentLiabilities; delete y.noncurrentLiabilities; }
   const ok = (y) => y.assets > 1e5 && y.equity != null && y.liabilities != null && y.liabilities >= 0 && Math.abs(y.assets - y.equity - y.liabilities) / y.assets < 0.02;
@@ -297,7 +300,7 @@ function pdfYears(buf, fy) {
 }
 
 // ---------- главно ----------
-const PV = 4; // 2: английски етикети (Total of Assets, Sales revenue); 3: запетая за хиляди
+const PV = 5; // 2: английски етикети (Total of Assets, Sales revenue); 3: запетая за хиляди
 const byEik = new Map();
 for (const c of companies) if (c.eik && c.lei && !byEik.has(c.eik)) byEik.set(c.eik, c);
 const targets = [...new Set([...Object.keys(sites), ...Object.keys(direct)])].filter((e) => !ONLY.length || ONLY.includes(e) || ONLY.includes(byEik.get(e)?.ticker));
