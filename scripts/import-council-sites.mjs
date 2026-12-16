@@ -158,7 +158,7 @@ const SITES = {
   VTR20: { name: "Лясковец", pages: () => [2023, 2024, 2025, 2026].map((y) => `https://www.lyaskovets.bg/d5_mc3_resolutions.php?RYear=${y}`), whole: true, fileRe: /(?!)/, listRe: /<div id="(?<id>\d{8}_\d+)" class="BT NewsBlock">\s*<p class="NBlockDate">[\s\S]{0,80}?Решение №<\/span>(?:&nbsp;|\s)*(?<num>\d+)(?:&nbsp;|\s)*\/(?:&nbsp;|\s)*(?<date>\d{1,2}\.\d{1,2}\.\d{4})<\/p>\s*<p class="NBlockText">\s*<span class="BRemark">Относно:<\/span>(?<title>[\s\S]{3,1500}?)<\/p>/g, listUrl: (pu, m) => `${pu}#${m.groups.id}`, base: "https://www.lyaskovets.bg/", from: "2023-11-01" },
   PAZ14: { name: "Лесичово", pages: () => Array.from({ length: 53 }, (_, i) => `https://www.lesichovo.bg/index.php/obs/reshenia-2019-2023${i ? `?start=${i * 10}` : ""}`), sub: /href="(\/index\.php\/obs\/reshenia-2019-2023\/\d+-(?:решение|reshenie|%d1%80%d0%b5%d1%88%d0%b5%d0%bd%d0%b8%d0%b5)[^"]*)"/gi, whole: true, inline: true, fileRe: /(?!)/, base: "https://www.lesichovo.bg/", from: "2023-11-01" },
   VTR26: { name: "Полски Тръмбеш", pages: () => ["https://www.trambesh.eu/obshtinski_savet/reshenia/reshenia.php"], whole: true, pageBase: true, fileRe: /\.pdf\b/i, base: "https://www.trambesh.eu/obshtinski_savet/reshenia/", from: "2023-11-01" },
-  PAZ08: { name: "Велинград", pages: () => Array.from({ length: 110 }, (_, i) => `https://m.velingrad.bg/?cat=86${i ? `&paged=${i + 1}` : ""}`), sub: /href="(https:\/\/m\.velingrad\.bg\/\?p=\d+)"/g, inline: true, fileRe: /(?!)/, base: "https://m.velingrad.bg/", yearNum: true, from: "2023-11-01" },
+  PAZ08: { name: "Велинград", pages: () => Array.from({ length: 110 }, (_, i) => `https://m.velingrad.bg/?cat=86${i ? `&paged=${i + 1}` : ""}`), sub: /href="(https:\/\/m\.velingrad\.bg\/\?p=\d+)"/g, post: true, fileRe: /(?!)/, base: "https://m.velingrad.bg/", yearNum: true, from: "2023-11-01" },
   KNL31: { name: "Невестино", pages: () => ["https://www.nevestino.bg/menu-styles"], whole: true, fileRe: /(?!)/, rawFileRe: /\/images\/nevestino\/obs20(?:2[3-6])\/Resh[^"]*?\.pdf/gi, base: "https://www.nevestino.bg/", from: "2023-11-01" },
   SZR38: { name: "Николаево", pages: () => ["https://nikolaevo.bg/news/c/resheniya-9", ...[2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map((n) => `https://nikolaevo.bg/news/c/resheniya-9?page=${n}`)], sub: /href="(https:\/\/nikolaevo\.bg\/news\/resheniya-na-obs-nikolaevo-[^"]+)"/g, whole: true, fileRe: /\/uploads\/[^ ]*\/protokol-\d+-ot-/i, base: "https://nikolaevo.bg/", from: "2023-11-01", auto: true },
   PDV37: { name: "Хисаря", pages: () => [2023, 2024, 2025, 2026].map((y) => `https://hisarya.bg/obshtinski-savet/zasedaniya-na-obshtinski-savet/zasedaniya-na-obshtinski-savet-${y}/`), sub: /href="(https:\/\/hisarya\.bg\/zasedanie\/[^"]+)"/g, whole: true, fileRe: /протокол|protokol/i, base: "https://hisarya.bg/", from: "2023-11-01", auto: true },
@@ -1336,6 +1336,24 @@ async function filesGeneric(code, S, prev) {
       take(ds); prev.files[pu] = ds.length;
     }
     const main = S.whole ? html : html.match(/<main[\s\S]*?<\/main>/i)?.[0] ?? html.match(/<article[\s\S]*?<\/article>/i)?.[0] ?? html;
+    // Решение като публикация (WordPress, Велинград): заглавие „РЕШЕНИЕ № N/ДД.ММ.ГГГГ“, „ОТНОСНО: …“ и таблица с гласовете.
+    if (S.post && isSub) {
+      const h1 = htmlText2(html.match(/<h1[^>]*class="title"[^>]*>([\s\S]*?)<\/h1>/i)?.[1] ?? "");
+      const m = h1.match(/РЕШЕНИЕ\s*№\s*(\d+)\s*\/\s*(\d{1,2}\.\d{1,2}\.\d{4})/i);
+      const body = html.match(/<div class="entry">([\s\S]*?)(?:<div class="post-footer|<div id="comments|<\/article>)/i)?.[1] ?? "";
+      const tx = htmlText2(body);
+      if (m) {
+        const date = dateOf(m[2]);
+        const title = (tx.match(/ОТНОСНО:?\s*([\s\S]{5,600}?)(?:На основание|$)/i)?.[1] ?? tx.slice(0, 300)).replace(/\s+/g, " ").trim().slice(0, 400);
+        const nums = [...body.replace(/<[^>]+>/g, " ").matchAll(/\b(\d{1,2})\b/g)].map((x) => Number(x[1]));
+        const ti = body.search(/«за»|„за“|"за"/i);
+        let tally = null;
+        if (ti >= 0) { const after = [...body.slice(ti).replace(/<[^>]+>/g, " ").matchAll(/(?<![\d.])(\d{1,2})(?![\d.])/g)].map((x) => Number(x[1])); if (after.length >= 3) tally = { for: after[0], against: after[1], abstain: after[2], method: /поименно/i.test(tx) ? "roll-call" : "open" }; }
+        void nums;
+        if (date && date >= (S.from ?? "2023-11-01")) take([{ number: S.yearNum ? `${date.slice(0, 4)}-${m[1]}` : m[1], date, url: pu, title, session: "", rapporteur: null, proposedBy: null, tally, result: tally && tally.for <= tally.against + tally.abstain ? "rejected" : "adopted", tags: TAGS.filter(([, re]) => re.test(title)).map(([k]) => k).slice(0, 2), text: tx.slice(0, 4000) }]);
+      }
+      prev.files[pu] = m ? 1 : 0;
+    }
     if (S.inline && isSub) { const tx = htmlText2(main); take(splitDecisions(tx, pu, dateOf(tx.slice(0, 600)))); prev.files[pu] = 1; }
     if (S.pagePdf && isSub) { const buf = await get(`${pu}?pdf=1`, true, 2); if (buf) { const ds = splitDecisions(pdfText(buf), pu, null); take(ds); prev.files[pu] = ds.length; } }
     const files = [...main.matchAll(/href="([^"]+(?:\.(?:pdf|docx?|odt|rar|zip|7z)(?:[?#][^"]*)?|download-file\.php[^"]*|\/api\/file-download\/[\w-]+))"[^>]*>([\s\S]{0,200}?)<\/a>/gi)]
