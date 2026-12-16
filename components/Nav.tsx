@@ -68,15 +68,15 @@ function Header({ path }: { path: string }) {
   }, [open]);
 
   return (
-    <header className="bg-deep text-white border-b border-white/10 sticky top-0 z-40 lg:static">
-      <div className="mx-auto max-w-[88rem] px-4 sm:px-6 flex items-center gap-x-8 h-14 lg:h-auto lg:py-4">
+    <header className="bg-deep text-white border-b border-white/10 sticky top-0 z-40 xl:static">
+      <div className="mx-auto max-w-[88rem] px-4 sm:px-6 flex items-center gap-x-8 h-14 xl:h-auto xl:py-4">
         <Link href="/" className="no-underline text-white hover:text-white flex items-center gap-2 shrink-0">
           <span aria-hidden className="inline-block w-3 h-3 bg-red" />
-          <span className="text-[1.35rem] lg:text-[1.6rem] font-bold tracking-tight">Осъзнатост</span>
+          <span className="text-[1.35rem] xl:text-[1.6rem] font-bold tracking-tight">Осъзнатост</span>
         </Link>
 
         {/* Компютър: всички раздели на един ред, с тънка граница между групите. */}
-        <nav aria-label="Основно меню" className="hidden lg:flex items-center gap-x-4 text-[15px] flex-1 min-w-0">
+        <nav aria-label="Основно меню" className="hidden xl:flex items-center gap-x-4 text-[15px] flex-1 min-w-0">
           {DESKTOP.map((i, k) => (
             <span key={i.href} className="flex items-center gap-x-4 whitespace-nowrap">
               {k > 0 && DESKTOP[k - 1].group !== i.group && <span aria-hidden className="w-px h-4 bg-white/20" />}
@@ -104,7 +104,7 @@ function Header({ path }: { path: string }) {
         <div className="ml-auto flex items-center gap-1">
           <Link href="/tarsene" aria-label="Търсене" className="no-underline text-white hover:text-white p-2 rounded hover:bg-white/10"><SearchIcon /></Link>
           <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-controls="mobile-menu"
-            className="lg:hidden flex items-center gap-2 px-3 py-2 rounded bg-white/10 text-[15px] font-semibold">
+            className="xl:hidden flex items-center gap-2 px-3 py-2 rounded bg-white/10 text-[15px] font-semibold">
             <span aria-hidden className="relative w-4 h-3">
               <span className={`absolute left-0 w-4 h-0.5 bg-white transition ${open ? "top-1.5 rotate-45" : "top-0"}`} />
               <span className={`absolute left-0 top-1.5 w-4 h-0.5 bg-white ${open ? "opacity-0" : ""}`} />
@@ -117,7 +117,7 @@ function Header({ path }: { path: string }) {
 
       {/* Телефон: менюто е групирано и всеки раздел казва с едно изречение какво има в него. */}
       {open && (
-        <nav id="mobile-menu" aria-label="Основно меню" className="lg:hidden fixed inset-x-0 top-14 bottom-0 overflow-y-auto bg-deep border-t border-white/10 px-4 pb-10">
+        <nav id="mobile-menu" aria-label="Основно меню" className="xl:hidden fixed inset-x-0 top-14 bottom-0 overflow-y-auto bg-deep border-t border-white/10 px-4 pb-10">
           <form action="/tarsene" className="flex gap-2 py-4">
             <input name="q" placeholder="Търси: фирма, закон, депутат, село…" className="flex-1 min-w-0 rounded px-3 py-2.5 text-ink bg-white text-[16px]" />
             <button className="px-4 rounded bg-red font-semibold">Търси</button>
