@@ -48,7 +48,8 @@ export function ratios(price: number | null, shares: number | null, fin: BseFin 
   const n = y?.sharesOut ?? shares ?? undefined;
   const cap = price != null && n ? price * n : null;
   const eps = div(y?.netIncome, n), bvps = div(y?.equity, n);
-  const ev = cap != null ? cap + (y?.debt ?? 0) - (y?.cash ?? 0) : null;
+  // EV само при известен дълг: без ред за заеми в отчета не приемаме, че дългът е нула.
+  const ev = cap != null && y?.debt != null ? cap + y.debt - (y.cash ?? 0) : null;
   // Пиотроски F-score (0–9): печалба, паричен поток, ръст на ROA, качество на печалбата, дълг, ликвидност, без разводняване, марж, обръщаемост.
   let f: number | null = null;
   if (y && p) {
@@ -67,7 +68,7 @@ export function ratios(price: number | null, shares: number | null, fin: BseFin 
     pe: mult(cap ?? undefined, y?.netIncome), pb: mult(cap ?? undefined, y?.equity), ps: div(cap ?? undefined, y?.revenue),
     evEbit: mult(ev ?? undefined, y?.ebit), roe: div(y?.netIncome, y?.equity), roa: div(y?.netIncome, y?.assets),
     margin: div(y?.netIncome, y?.revenue), de: div(y?.debt, y?.equity), current: div(y?.currentAssets, y?.currentLiabilities),
-    fcfYield: div(y?.opCashFlow != null ? y.opCashFlow - Math.abs(y.capex ?? 0) : undefined, cap ?? undefined),
+    fcfYield: div(y?.opCashFlow != null && y.capex != null ? y.opCashFlow - Math.abs(y.capex) : undefined, cap ?? undefined),
     divYield: div(y?.dividends != null && Math.abs(y.dividends) >= 1e4 ? Math.abs(y.dividends) : undefined, cap ?? undefined),
     graham: eps != null && bvps != null && eps > 0 && bvps > 0 ? Math.sqrt(22.5 * eps * bvps) : null,
     fscore: f,
@@ -135,12 +136,13 @@ export function fullStats(points: BsePrices["points"], shares: number | null, fi
   const cap = last != null && n ? last * n : null;
   const ab = (v?: number) => (v == null ? undefined : Math.abs(v));
   const ebitda = y?.ebit != null && y.depreciation != null ? y.ebit + Math.abs(y.depreciation) : undefined;
-  const fcf = y?.opCashFlow != null ? y.opCashFlow - Math.abs(y.capex ?? 0) : undefined;
-  const ev = cap != null && !isBank ? cap + (y?.debt ?? 0) - (y?.cash ?? 0) : null;
+  // Свободен паричен поток само при известни капиталови разходи
+  const fcf = y?.opCashFlow != null && y.capex != null ? y.opCashFlow - Math.abs(y.capex) : undefined;
+  const ev = cap != null && !isBank && y?.debt != null ? cap + y.debt - (y.cash ?? 0) : null;
   const evu = ev ?? undefined, capu = cap ?? undefined;
   const taxRate = y?.tax != null && y.pretax ? Math.abs(y.tax) / y.pretax : null;
   const invested = (y?.debt ?? 0) + (y?.equity ?? 0);
-  const roic = !isBank && y?.ebit != null && invested > 0 ? (y.ebit * (1 - (taxRate != null && taxRate >= 0 && taxRate < 0.5 ? taxRate : 0.1))) / invested : null;
+  const roic = !isBank && y?.ebit != null && y.debt != null && invested > 0 ? (y.ebit * (1 - (taxRate != null && taxRate >= 0 && taxRate < 0.5 ? taxRate : 0.1))) / invested : null;
   const nb = (v: number | null) => (isBank ? null : v);
   const g = (a?: number, b?: number) => (a == null || b == null || b <= 0 ? null : a / b - 1);
   const cagr = (a?: number, b?: number, k = 3) => (a == null || b == null || a <= 0 || b <= 0 ? null : (a / b) ** (1 / k) - 1);
@@ -173,7 +175,7 @@ export function fullStats(points: BsePrices["points"], shares: number | null, fi
       ["Бърза ликвидност", nb(y?.currentAssets != null ? div(y.currentAssets - (y.inventories ?? 0), y.currentLiabilities) : null), "x"],
       ["Дълг / капитал", nb(div(y?.debt, y?.equity)), "x"], ["Дълг / EBITDA", nb(div(y?.debt, ebitda)), "x"], ["Дълг / свободен паричен поток", nb(div(y?.debt, fcf)), "x"],
       ["Покритие на лихвите (EBIT / разходи за лихви)", nb(div(y?.ebit, ab(y?.financeCosts))), "x"],
-      ["Нетни пари (пари − дълг)", nb(y?.cash != null ? y.cash - (y.debt ?? 0) : null), "e"],
+      ["Нетни пари (пари − дълг)", nb(y?.cash != null && y.debt != null ? y.cash - y.debt : null), "e"],
       ["Балансова стойност на акция", div(y?.equity, n ?? undefined), "e"], ["Оборотен капитал", nb(y?.currentAssets != null && y.currentLiabilities != null ? y.currentAssets - y.currentLiabilities : null), "e"],
     ] },
     { t: "Ефективност", rows: [
