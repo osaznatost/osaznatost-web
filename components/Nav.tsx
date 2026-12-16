@@ -87,7 +87,7 @@ function Header({ path }: { path: string }) {
             </span>
           ))}
           <details key={path} className="relative group">
-            <summary className={"list-none cursor-pointer pb-1 border-b-2 [&::-webkit-details-marker]:hidden " + (DESKTOP_MORE.some((i) => isActive(path, i.href)) ? "text-white border-red" : "text-white/75 border-transparent hover:text-white")}>Още ▾</summary>
+            <summary className={"list-none cursor-pointer whitespace-nowrap pb-1 border-b-2 [&::-webkit-details-marker]:hidden " + (DESKTOP_MORE.some((i) => isActive(path, i.href)) ? "text-white border-red" : "text-white/75 border-transparent hover:text-white")}>Още ▾</summary>
             <ul className="absolute right-0 mt-2 w-72 bg-deep ring-1 ring-white/15 rounded-sm shadow-lg z-50 py-1">
               {DESKTOP_MORE.map((i) => (
                 <li key={i.href}>
