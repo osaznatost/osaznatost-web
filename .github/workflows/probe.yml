@@ -9,4 +9,4 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
-      - run: node probe/irfind.mjs SFT|https://www.sopharmatrading.bg/bg/investors SFI|https://www.sopharmaproperties.bg/ GR6|https://www.gradus.bg/ AGH|https://www.agriagroup.bg/ BREF|https://www.bref.bg/ ATER|https://www.terafund.bg/ EAC|https://www.agrocredit.bg/ MONB|https://www.monbat.com/ ALB|https://www.albena.bg/ SPDY|https://www.speedy.bg/ T57|https://www.trace.bg/ MSH|https://www.ms-hydraulic.com/ AKTV|https://aktiv.bg/ ADVE|https://advance.bg/ BDT|https://www.biodit.bg/ BLRN|https://www.boleron.bg/ IHB|https://www.ihb.bg/ SPH|https://www.sphold.com/finansovi-otcheti HSI|https://www.silaholding.com/ ALCM|https://www.alcomet.eu/ CHSB|https://www.chimsnab.com/ ATOM|https://www.aer.bg/ TIB|https://www.tib.bg/ SKEH|https://www.constantine-helena.com/ IBG|https://www.investor.bg/ 11C|https://www.elevencapital.bg/ TPLR|https://www.tec-ruse.com/ BACB|https://www.bacb.bg/ KBG|https://www.korado.bg/ 2>&1 | cut -c1-330
+      - run: node probe/irfind.mjs $(cat probe/irl.txt) 2>&1 | cut -c1-330
