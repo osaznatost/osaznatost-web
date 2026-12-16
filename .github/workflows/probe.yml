@@ -5,6 +5,5 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with: { node-version: 22 }
-      - run: node probe/wp.mjs "https://m.velingrad.bg/?rest_route=/wp/v2/posts&categories=86&per_page=5" && node probe/anyl.mjs "p=[0-9]" "https://m.velingrad.bg/?cat=86&paged=2"
+      - run: sudo apt-get install -y -qq poppler-utils >/dev/null
+      - run: bash probe/pdfl.sh https://tchaikapharma.com/wp-content/uploads/2026/04/7TH-2025-annual-report-cons.pdf

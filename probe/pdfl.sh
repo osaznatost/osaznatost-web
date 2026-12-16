@@ -1,0 +1,1 @@
+curl -s -m 120 -A "osaznatost-bot/1.0 (+https://osaznatost.pavlin140.workers.dev)" -o a.pdf "$1"; ls -la a.pdf; pdftotext -layout a.pdf a.txt; wc -c a.txt; grep -n -i -E "total assets|total equity|total liabilit|revenue|profit for the|profit before|cash and cash|BGN|thousand|current assets|31 december|average number" a.txt | head -50 | cut -c1-200
