@@ -18,6 +18,7 @@ const MAX_PAGES = Number(process.env.MAX_PAGES || 80);
 const companies = J("data/bse/companies.json", { companies: [] }).companies;
 const sites = J("data/bse/ir-sites.json", {});
 const direct = J("data/bse/esef-files.json", {}); // ЕИК → [адреси на файлове], намерени на ръка
+const pdfDirect = J("data/bse/pdf-files.json", {}); // ЕИК → [{url, year, con}] годишни отчети в PDF, намерени на ръка (официалният сайт на дружеството)
 const done = J("data/bse/esef-done.json", {}); // адрес → { eik, years, kind, at } или { err }
 mkdirSync("data/bse/fin", { recursive: true });
 
@@ -326,6 +327,7 @@ for (const eik of targets) {
       console.log(`${c.ticker} ${kind} ${Object.keys(ys).join(",") || "без данни"} ← ${f}`);
     } catch (e) { done[f] = { eik, err: e.message, at: new Date().toISOString().slice(0, 10) }; console.log(`${c.ticker}: ${f} — ${e.message}`); }
   }
+  for (const f of pdfDirect[eik] ?? []) PDFS.set(f.url, `годишен ${f.con ? "консолидиран " : ""}финансов отчет ${f.year}`);
   if (!Object.keys(per.con).length && !Object.keys(per.sep).length && PDFS.size) {
     // най-новите първо; по-малко от 6 файла на дружество
     const pdfs = [...PDFS].map(([u, t]) => ({ u, t, y: Number((t.match(/20(2[0-5])/g) ?? []).sort().at(-1) ?? 0) })).filter((x) => x.y).sort((a, b) => b.y - a.y || Number(/консолид|consolid/i.test(b.t)) - Number(/консолид|consolid/i.test(a.t))).filter((x, i, a) => a.findIndex((z) => z.y === x.y && /консолид|consolid/i.test(z.t) === /консолид|consolid/i.test(x.t)) === i).slice(0, 6);
