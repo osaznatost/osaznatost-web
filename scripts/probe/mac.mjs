@@ -6,6 +6,18 @@ const lat = (s) => s.toLowerCase().split("").map((c) => TR[c] ?? (c === " " ? "-
 const names = (process.env.NAMES ?? "").split(",").map((s) => s.trim()).filter(Boolean);
 const { chromium } = await import("playwright");
 const ctx = await (await chromium.launch()).newContext({ userAgent: UA });
+// Режим „адреси“: отваря дадените страници и показва връзките и текста около „Решение“.
+for (const u of (process.env.URLS ?? "").split(/\s+/).filter(Boolean)) {
+  const pg = await ctx.newPage();
+  try {
+    const r = await pg.goto(u, { waitUntil: "networkidle", timeout: 90000 }); const h = await pg.content();
+    const t = h.replace(/<script[\s\S]*?<\/script>/gi, " ").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
+    console.log(`URL ${r?.status()} ${u} дължина ${h.length}, „Решение“: ${(t.match(/Решение/g) ?? []).length}`);
+    const as = [...h.matchAll(/<a[^>]+href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/gi)].map((m) => `${m[1].slice(0, 140)} | ${m[2].replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim().slice(0, 80)}`).filter((x) => /решени|reshen|decision|\.pdf/i.test(x));
+    for (const l of [...new Set(as)].slice(-25)) console.log("   ", l);
+    const i = t.search(/Решение\s*№/); if (i >= 0) console.log("   ТЕКСТ:", t.slice(i, i + 400));
+  } catch (e) { console.log(`URL ERR ${u} ${e.message.slice(0, 100)}`); } finally { await pg.close(); }
+}
 for (const n of names) {
   const variants = [...new Set([lat(n), lat(n).replace(/-/g, "")])];
   let ok = false;
