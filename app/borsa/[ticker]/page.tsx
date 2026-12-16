@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { MultiLine } from "@/components/Charts";
 import { Page, SectionTitle, Title } from "@/components/ui";
-import { bseBook, bseFin, bseLinks, bseList, bseMarket, bsePrices, bseToday, fullStats, perf, ratios, type FinYear } from "@/lib/bse";
+import { bseBook, bseFin, bseLinks, bseList, bseMarket, bsePrices, bseToday, fullStats, okEmployees, perf, ratios, type FinYear } from "@/lib/bse";
 import { fmt } from "@/lib/stats";
 import { trFor } from "@/lib/tr";
 import { data } from "@/lib/data";
@@ -341,7 +341,7 @@ export default async function Stock({ params }: { params: Promise<{ ticker: stri
           <div><dt className="text-xs text-muted">Основано</dt><dd className="num">{tr?.founded ? bgd(tr.founded) : tr?.firstEntry ? `в регистъра от ${bgd(tr.firstEntry)}` : "–"}</dd></div>
           <div><dt className="text-xs text-muted">Капитал по регистрация</dt><dd className="num">{(() => { const cp = tr?.capital ?? l?.tr?.capital; const n = cp ? Number(cp.replace(/[^\d.]/g, "")) : NaN; return cp ? (Number.isFinite(n) && n > 0 ? `${fmt(n, 0)} ${/€|EUR|евро/i.test(cp) ? "€" : "лв."}` : cp) : "–"; })()}</dd></div>
           <div><dt className="text-xs text-muted">На борсата от</dt><dd className="num">{c.since ? bgd(c.since) : "–"} · {c.segment}</dd></div>
-          {ly?.employees != null && <div><dt className="text-xs text-muted">Служители</dt><dd className="num">{fmt(ly.employees, 0)} (средносписъчен брой, {years.at(-1)} г.)</dd></div>}
+          {okEmployees(ly) != null && <div><dt className="text-xs text-muted">Служители</dt><dd className="num">{fmt(okEmployees(ly)!, 0)} (средносписъчен брой, {years.at(-1)} г.)</dd></div>}
           {c.eik && sites?.[c.eik]?.[0] && <div><dt className="text-xs text-muted">Сайт</dt><dd><a href={sites[c.eik][0]} target="_blank" rel="noreferrer">{new URL(sites[c.eik][0]).host.replace(/^www\./, "")}</a></dd></div>}
           {c.nameEn && <div><dt className="text-xs text-muted">Име на латиница</dt><dd>{c.nameEn}</dd></div>}
           {siblings.length > 0 && <div><dt className="text-xs text-muted">Други емисии</dt><dd>{siblings.map((s, i) => <span key={s.isin}>{i > 0 && ", "}<Link href={`/borsa/${s.ticker}`}>{s.ticker}</Link></span>)}</dd></div>}

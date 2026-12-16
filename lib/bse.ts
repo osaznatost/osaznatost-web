@@ -122,6 +122,8 @@ export const bseBook = () => data<BseBook>("bse/book.json");
 
 /** Подробна статистика като при инвестиционен посредник: групи от редове [етикет, стойност, вид].
  *  Вид: "x" множител, "p" процент, "e" евро, "n" число. null = няма данни или не се смята (напр. при банки). */
+/** Броят служители от текста на отчета понякога хваща бележка или номер — приемаме го само ако приходите на човек са правдоподобни. */
+export const okEmployees = (y?: FinYear | null) => (y?.employees != null && y.employees >= 3 && (y.revenue == null || y.revenue / y.employees < 3e6) ? y.employees : null);
 export type StatRow = [string, number | null, "x" | "p" | "e" | "n" | "s", string?];
 export function fullStats(points: BsePrices["points"], shares: number | null, fin: BseFin | null, isBank: boolean) {
   const ys = fin ? Object.keys(fin.years).sort().filter((k) => fin.years[k].assets != null || fin.years[k].revenue != null || fin.years[k].netIncome != null) : [];
@@ -177,7 +179,7 @@ export function fullStats(points: BsePrices["points"], shares: number | null, fi
       ["Възвръщаемост на вложения капитал (ROIC)", roic, "p"], ["Обръщаемост на активите", nb(div(y?.revenue, y?.assets)), "x"],
       ["Обръщаемост на материалните запаси", nb(div(ab(y?.costOfSales), y?.inventories)), "x"],
     ] },
-    { t: "Служители", rows: [["Средносписъчен брой", y?.employees ?? null, "n"], ["Приходи на служител", div(y?.revenue, y?.employees), "e"], ["Нетна печалба на служител", div(y?.netIncome, y?.employees), "e"]] },
+    { t: "Служители", rows: [["Средносписъчен брой", okEmployees(y), "n"], ["Приходи на служител", div(y?.revenue, okEmployees(y) ?? undefined), "e"], ["Нетна печалба на служител", div(y?.netIncome, okEmployees(y) ?? undefined), "e"]] },
     { t: "Данъци", rows: [["Данък върху печалбата", y?.tax != null ? Math.abs(y.tax) : null, "e"], ["Ефективна данъчна ставка", taxRate, "p"]] },
     { t: "Маржове", rows: [
       ["Брутен марж", nb(div(y?.grossProfit, y?.revenue)), "p"], ["Оперативен марж (EBIT)", nb(div(y?.ebit, y?.revenue)), "p"], ["Марж преди данъци", div(y?.pretax, y?.revenue), "p"],
