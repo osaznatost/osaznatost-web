@@ -26,6 +26,6 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: npm i --no-save playwright@1 >/dev/null 2>&1 && npx playwright install chromium >/dev/null 2>&1
+      - run: npm i --no-save playwright@1.65.2 >/dev/null 2>&1 && npx playwright install chromium >/dev/null 2>&1
       - run: node scripts/probe/mac.mjs
         env: { NAMES: "${{ inputs.names }}", URLS: "${{ inputs.urls }}" }
