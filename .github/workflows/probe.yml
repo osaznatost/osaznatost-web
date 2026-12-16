@@ -6,7 +6,6 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
-      - run: sudo apt-get install -y -qq poppler-utils >/dev/null
-      - run: |
-          for u in "https://www.trace.bg/sites/default/files/TGH%20CONS%202024%20lite%20%2B%20auditor%27s%20report%202025.pdf"; do bash probe/pdfl.sh "$u" >/dev/null; grep -n -i -E "^\s*(нетни )?приходи|общо приходи|печалба за|разходи" a.txt | head -30 | cut -c1-170; done
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm i --no-save --no-package-lock --ignore-scripts playwright@1.65.2 2>&1 | tail -20; echo "rc=$?"; npx playwright install --with-deps chromium 2>&1 | tail -20
