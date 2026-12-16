@@ -83,7 +83,7 @@ const BALANCE: Row[] = [
 const CASH: Row[] = [
   { label: "Паричен поток от дейността", get: g("opCashFlow"), strong: true },
   { label: "Капиталови разходи", get: g("capex") },
-  { label: "Свободен паричен поток", get: (y) => (y.opCashFlow != null ? y.opCashFlow - Math.abs(y.capex ?? 0) : null), strong: true },
+  { label: "Свободен паричен поток", get: (y) => (y.opCashFlow != null && y.capex != null ? y.opCashFlow - Math.abs(y.capex) : null), strong: true },
   { label: "Паричен поток от инвестиции", get: g("investCashFlow") },
   { label: "Паричен поток от финансиране", get: g("finCashFlow") },
   { label: "Платени дивиденти", get: g("dividends") },
@@ -92,7 +92,7 @@ const MARGINS: Row[] = [
   { label: "Брутен марж", get: (y) => div(y.grossProfit, y.revenue), kind: "pct" },
   { label: "Оперативен марж", get: (y) => div(y.ebit, y.revenue), kind: "pct" },
   { label: "Нетен марж", get: (y) => div(y.netIncome, y.revenue), kind: "pct" },
-  { label: "Марж на свободния паричен поток", get: (y) => (y.opCashFlow != null ? div(y.opCashFlow - Math.abs(y.capex ?? 0), y.revenue) : null), kind: "pct" },
+  { label: "Марж на свободния паричен поток", get: (y) => (y.opCashFlow != null && y.capex != null ? div(y.opCashFlow - Math.abs(y.capex), y.revenue) : null), kind: "pct" },
   { label: "Възвръщаемост на капитала (ROE)", get: (y) => div(y.netIncome, y.equity), kind: "pct" },
   { label: "Възвръщаемост на активите (ROA)", get: (y) => div(y.netIncome, y.assets), kind: "pct" },
   { label: "Дълг / собствен капитал", get: (y) => div(y.debt, y.equity), kind: "ratio" },
@@ -110,11 +110,11 @@ function FinTable({ title, rows, F, years }: { title: string; rows: Row[]; F: Re
       <h3 className="font-semibold mb-1">{title}{money && <span className="text-xs text-muted font-normal"> · млн. €</span>}</h3>
       <div className="overflow-x-auto">
         <table data-nostack className="w-full text-[14px] border-collapse num min-w-[480px]">
-          <thead><tr className="border-b border-rule text-left"><th className="py-1 pr-3 font-normal text-muted">Година</th>{years.map((y) => <th key={y} className="py-1 px-2 text-right">{y}</th>)}</tr></thead>
+          <thead><tr className="border-b border-rule text-left"><th className="py-1 pr-3 font-normal text-muted">Година</th>{[...years].reverse().map((y) => <th key={y} className="py-1 px-2 text-right">{y}</th>)}</tr></thead>
           <tbody>{shown.map((r, i) => (
             <tr key={i} className={`border-b border-rule ${r.strong ? "font-semibold" : ""} ${r.sub ? "text-muted text-[13px]" : ""}`}>
               <td className="py-1 pr-3 whitespace-pre">{r.label}</td>
-              {years.map((y) => { const v = r.get(F[y], F[String(Number(y) - 1)]); return <td key={y} className={`py-1 px-2 text-right ${r.kind === "pct" && r.sub ? tone(v) : ""}`}>{r.kind === "pct" ? (r.sub ? pct(v) : pctPlain(v)) : r.kind === "ratio" ? x(v, 2) : r.kind === "eps" ? x(v, 3) : mln(v)}</td>; })}
+              {[...years].reverse().map((y) => { const v = r.get(F[y], F[String(Number(y) - 1)]); return <td key={y} className={`py-1 px-2 text-right ${r.kind === "pct" && r.sub ? tone(v) : ""}`}>{r.kind === "pct" ? (r.sub ? pct(v) : pctPlain(v)) : r.kind === "ratio" ? x(v, 2) : r.kind === "eps" ? x(v, 3) : mln(v)}</td>; })}
             </tr>
           ))}</tbody>
         </table>
@@ -149,7 +149,7 @@ export default async function Stock({ params }: { params: Promise<{ ticker: stri
   // При банките парите са на вложителите: EV и свободният паричен поток нямат смисъл.
   // Финансови групи (холдинг с банка/застраховател): баланс без смислено деление на текущи/нетекущи — същото третиране.
   const isBank = ly?.deposits != null || /\bбанка\b/i.test(c.name) || (ly?.assets != null && ly.liabilities != null && ly.liabilities / ly.assets > 0.75 && (ly.currentAssets ?? 0) < 0.1 * ly.assets);
-  const ev = !isBank && r.cap != null && ly ? r.cap + (ly.debt ?? 0) - (ly.cash ?? 0) : null;
+  const ev = !isBank && r.cap != null && ly && ly.debt != null ? r.cap + ly.debt - (ly.cash ?? 0) : null;
   const dayChg = pf?.prev && last ? last.close / pf.prev.close - 1 : null;
   // SOFIX за същия период (седмични стойности): от най-близката седмица до първата сделка до последната
   const sofix = (() => {
