@@ -42,6 +42,7 @@ jobs:
       - name: Четене
         env:
           MINUTES: ${{ inputs.minutes }}
+          CODE_MINUTES: ${{ inputs.minutes }}
           REPARSE: ${{ inputs.reparse }}
           ONLY: ${{ matrix.code }}
         run: node scripts/import-council-sites.mjs
