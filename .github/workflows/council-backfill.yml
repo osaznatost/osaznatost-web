@@ -38,7 +38,10 @@ jobs:
         with: { node-version: 22 }
       - run: sudo apt-get install -y -qq poppler-utils antiword tesseract-ocr-bul p7zip-full >/dev/null && (sudo apt-get install -y -qq 7zip unrar >/dev/null 2>&1 || true)
       - name: Браузър без екран (за сайтове, които зареждат списъка с JavaScript)
-        run: npm i --no-save --no-package-lock --ignore-scripts playwright@1 >/dev/null 2>&1 && npx playwright install --with-deps chromium >/dev/null 2>&1
+        run: |
+          npm i --no-save --no-package-lock --ignore-scripts playwright@1 >/dev/null 2>&1
+          # apt понякога е зает или огледалото не отговаря — до 3 опита
+          for i in 1 2 3; do npx playwright install --with-deps chromium >/dev/null 2>&1 && exit 0; sleep 30; done; exit 1
       - name: Четене
         env:
           MINUTES: ${{ inputs.minutes }}
