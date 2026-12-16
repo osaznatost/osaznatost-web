@@ -1,17 +1,3 @@
-SFT|https://www.sopharmatrading.bg/bg/investors
-SFI|https://www.sopharmaproperties.bg/
-GR6|https://www.gradus.bg/
-AGH|https://www.agriagroup.bg/
-BREF|https://www.bref.bg/
-ATER|https://www.terafund.bg/
-EAC|https://www.agrocredit.bg/
-MONB|https://www.monbat.com/
-ALB|https://www.albena.bg/
-SPDY|https://www.speedy.bg/
-T57|https://www.trace.bg/
-MSH|https://www.ms-hydraulic.com/
-AKTV|https://aktiv.bg/
-ADVE|https://advance.bg/
 BDT|https://www.biodit.bg/
 BLRN|https://www.boleron.bg/
 IHB|https://www.ihb.bg/
