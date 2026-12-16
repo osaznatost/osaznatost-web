@@ -6,6 +6,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/setup-node@v4
-        with: { node-version: 22 }
-      - run: npm i --no-save --no-package-lock --ignore-scripts playwright@1.65.2 2>&1 | tail -20; echo "rc=$?"; npx playwright install --with-deps chromium 2>&1 | tail -20
+      - run: |
+          UA="osaznatost-bot/1.0 (+https://osaznatost.pavlin140.workers.dev)"
+          curl -s -A "$UA" https://download.bse-sofia.bg/robots.txt | head -20; echo ---
+          for u in "https://download.bse-sofia.bg/" "https://download.bse-sofia.bg/finance/" "https://download.bse-sofia.bg/finance/2026/" "https://download.bse-sofia.bg/finance/2026/2%20-%2030.06.2026/"; do echo "== $u"; curl -s -A "$UA" -o p.html -w "%{http_code} %{size_download}\n" "$u"; sed 's/<[^>]*>/ /g' p.html | tr -s ' \n' | head -c 1500; echo; done
