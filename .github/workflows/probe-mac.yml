@@ -2,12 +2,14 @@ name: Проба от България (Mac)
 # Ръчна проба на сайтове, които приемат само български IP адреси. Върви на Mac-а на Павлин.
 on:
   workflow_dispatch:
+    inputs:
+      names: { description: "Общини, разделени със запетая", required: false, default: "" }
 permissions:
   contents: read
 jobs:
   probe:
     runs-on: [self-hosted, macOS, ARM64]
-    timeout-minutes: 15
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
         id: co1
@@ -23,4 +25,6 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - run: npm i --no-save playwright@1 >/dev/null 2>&1 && npx playwright install chromium >/dev/null 2>&1
       - run: node scripts/probe/mac.mjs
+        env: { NAMES: "${{ inputs.names }}" }
