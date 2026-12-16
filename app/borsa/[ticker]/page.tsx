@@ -334,6 +334,14 @@ export default async function Stock({ params }: { params: Promise<{ ticker: stri
       {/* Профил */}
       <section id="profil" className="mb-12 scroll-mt-32">
         <SectionTitle>Профил</SectionTitle>
+        {tr?.activity && (() => {
+          // Предметът на дейност е вписан с главни букви и понякога с латински букви, които приличат на кирилски.
+          const L: Record<string, string> = { A: "А", B: "В", C: "С", E: "Е", H: "Н", K: "К", M: "М", O: "О", P: "Р", T: "Т", X: "Х", Y: "У" };
+          let t = String(tr.activity); for (let k = 0; k < 20; k++) { const n2 = t.replace(/[ABCEHKMOPTXY](?=[А-ЯЁ])|(?<=[А-ЯЁ])[ABCEHKMOPTXY]/g, (ch) => L[ch] ?? ch); if (n2 === t) break; t = n2; }
+          if ((t.match(/[А-ЯЁ]/g) ?? []).length > (t.match(/[A-Z]/g) ?? []).length * 3) t = t.replace(/(?<![A-Z])[ABCEHKMOPTXY]+(?![A-Z])/g, (w) => w.split("").map((ch) => L[ch] ?? ch).join(""));
+          t = t.toLowerCase().replace(/\s+/g, " ").trim();
+          return <p className="text-[15px] max-w-3xl mb-4"><b>Предмет на дейност</b> (Търговски регистър): {t.charAt(0).toUpperCase() + t.slice(1)}{/[.]$/.test(t) ? "" : "."}</p>;
+        })()}
         <dl className="grid gap-x-6 gap-y-2 sm:grid-cols-2 text-[15px] max-w-4xl">
           <div><dt className="text-xs text-muted">ЕИК</dt><dd className="num">{c.eik ? <Link href={`/porachki/firma/${c.eik}`}>{c.eik}</Link> : "–"}</dd></div>
           <div><dt className="text-xs text-muted">LEI</dt><dd className="num">{c.lei ?? "–"}</dd></div>
