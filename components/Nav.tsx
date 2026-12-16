@@ -41,7 +41,7 @@ const groups: { title: string; items: { href: string; label: string; about: stri
     ],
   },
 ];
-const MORE = ["/parlament/zakoni", "/rechnik", "/metodologiya"];
+const MORE = ["/parlament/zakoni", "/kalkulatori", "/novini", "/rechnik", "/metodologiya"];
 const DESKTOP = groups.flatMap((g) => g.items.filter((i) => !MORE.includes(i.href)).map((i) => ({ ...i, group: g.title })));
 // На компютър редът е тесен: тези раздели са в „Още“, но са същите като в менюто на телефона.
 const DESKTOP_MORE = groups.flatMap((g) => g.items).filter((i) => MORE.includes(i.href));
@@ -76,9 +76,9 @@ function Header({ path }: { path: string }) {
         </Link>
 
         {/* Компютър: всички раздели на един ред, с тънка граница между групите. */}
-        <nav aria-label="Основно меню" className="hidden lg:flex items-center gap-x-5 text-[15px] flex-1">
+        <nav aria-label="Основно меню" className="hidden lg:flex items-center gap-x-4 text-[15px] flex-1 min-w-0">
           {DESKTOP.map((i, k) => (
-            <span key={i.href} className="flex items-center gap-x-5">
+            <span key={i.href} className="flex items-center gap-x-4 whitespace-nowrap">
               {k > 0 && DESKTOP[k - 1].group !== i.group && <span aria-hidden className="w-px h-4 bg-white/20" />}
               <Link href={i.href} title={i.about} aria-current={isActive(path, i.href) ? "page" : undefined}
                 className={"no-underline pb-1 border-b-2 " + (isActive(path, i.href) ? "text-white border-red" : "text-white/75 border-transparent hover:text-white")}>
