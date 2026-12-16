@@ -7,4 +7,4 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
-      - run: node probe/grepr.mjs "service-download|\.pdf|\.docx?" "https://www.karlovo.bg/section-493-content.html"
+      - run: node probe/grepr.mjs "РЕШЕНИЕ|entry-content|post-content|<article|ОТНОСНО" "https://m.velingrad.bg/?p=76892"
