@@ -43,10 +43,11 @@ jobs:
           YEARS: ${{ inputs.years || '2026,2025,2025y,2024,2024y,2024f1,2023,2023y,2023y2,2023y3,2023y4,2023f1,2022,2022y,2022f1,2021_nc,2021_nonc,2021y,2021f1,2020,2020y,2020f1' }}
           MINUTES: "280"
         run: caffeinate -i -s node scripts/import-declarations.mjs   # Mac-ът да не заспи по време на четенето
+      - run: node scripts/build-undeclared.mjs || true
       - name: Запис
         if: always()
         run: |
-          git add data/declarations
+          git add data/declarations data/declarations/undeclared.json
           node scripts/guard-data.mjs || { git reset -q; exit 1; }
           if git diff --cached --quiet; then exit 0; fi
           git config user.name "osaznatost-bot"
