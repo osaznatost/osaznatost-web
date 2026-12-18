@@ -1,0 +1,26 @@
+name: Търсене на решенията на общинските съвети (Mac)
+# Обхожда сайтовете на общините без решения от български IP (много сайтове не отговарят на GitHub).
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: council-hunt-mac
+  cancel-in-progress: false
+jobs:
+  run:
+    runs-on: [self-hosted, macOS, ARM64]
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - name: Почистване на развален кеш на Node
+        run: for d in "$RUNNER_TOOL_CACHE"/node/*/*; do [ -x "$d/bin/node" ] || rm -rf "$(dirname "$d")"; done; true
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm i --no-save --legacy-peer-deps --no-package-lock --ignore-scripts playwright@1.65.2 >/dev/null 2>&1 && npx playwright install chromium >/dev/null 2>&1
+      - name: Търсене
+        env:
+          EXTRA: '{"PDV23":["https://www.parvomai.bg/"],"PVN23":["https://iskarbg.bg/"],"SML38":["http://chepelare.org/"],"VAR13":["https://dolnichiflik.bg/"],"PDV41":["https://stamboliyski.egov.bg/"],"SFO24":["https://koprivshtitsa-bg.com/"],"KNL41":["https://saparevabanya.bg/"],"PAZ03":["https://batak.egov.bg/"],"VRC20":["https://kozloduy.bg/"],"BLG37":["https://razlog.bg/"],"BGS09":["https://karnobat.bg/"],"VTR22":["https://pavlikeni.bg/"],"SFO55":["https://pirdop.bg/bg/"]}'
+        run: caffeinate -i -s node scripts/probe/hunt.mjs scripts/probe/hunt-in.json 2>&1 | cut -c1-400
+      - uses: actions/upload-artifact@v4
+        with: { name: hunt, path: hunt.json, retention-days: 5 }
