@@ -306,7 +306,16 @@ const T0 = Date.now(), BUDGET = Number(process.env.MINUTES ?? 20) * 60e3; // в�
 let codeT0 = Date.now();
 const CODE_BUDGET = Number(process.env.CODE_MINUTES ?? 15) * 60e3;
 const timeUp = () => Date.now() - T0 > BUDGET || Date.now() - codeT0 > CODE_BUDGET;
+// Кеш на заявките: на Mac-а (български IP) FETCH_SAVE=папка записва всичко свалено; в GitHub FETCH_LOAD=папка го чете първо.
+import { createHash } from "node:crypto";
+const cacheKey = (u) => createHash("sha1").update(u).digest("hex");
+const cacheGet = (u) => { const d = process.env.FETCH_LOAD; if (!d) return null; try { return readFileSync(`${d}/${cacheKey(u)}`); } catch { return null; } };
+const cachePut = (u, buf) => { const d = process.env.FETCH_SAVE; if (!d || !buf) return; try { mkdirSync(d, { recursive: true }); writeFileSync(`${d}/${cacheKey(u)}`, buf); } catch {} };
 const get = async (u, bin = false, tries = 3) => {
+  const hit = cacheGet(u); if (hit) return bin ? hit : hit.toString("utf8");
+  const r = await get0(u, bin, tries); if (r != null) cachePut(u, bin ? r : Buffer.from(r, "utf8")); return r;
+};
+const get0 = async (u, bin = false, tries = 3) => {
   if (blocked) return null;
   for (let i = 0; i < tries; i++) {
     await new Promise((s) => setTimeout(s, 2500));
@@ -328,6 +337,10 @@ const get = async (u, bin = false, tries = 3) => {
 // със същия честен User-Agent, и взимаме готовия HTML. Само за обекти с render: true.
 let browser = null;
 const render = async (u) => {
+  const hit = cacheGet("render:" + u); if (hit) return hit.toString("utf8");
+  const r = await render0(u); if (r) cachePut("render:" + u, Buffer.from(r, "utf8")); return r;
+};
+const render0 = async (u) => {
   if (blocked) return null;
   try {
     if (!browser) { const { chromium } = await import("playwright"); browser = await (await chromium.launch()).newContext({ userAgent: UA["User-Agent"] }); }
