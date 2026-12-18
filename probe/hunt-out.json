@@ -1,0 +1,676 @@
+{
+ "BLG52": {
+  "name": "Хаджидимово",
+  "err": "няма сайт"
+ },
+ "BGS09": {
+  "name": "Карнобат",
+  "err": "няма сайт"
+ },
+ "BLG28": {
+  "name": "Кресна",
+  "home": "https://kresna.org/",
+  "found": []
+ },
+ "BGS23": {
+  "name": "Сунгурларе",
+  "home": "https://www.sungurlare.bg/",
+  "found": []
+ },
+ "VAR13": {
+  "name": "Долни чифлик",
+  "err": "няма сайт"
+ },
+ "BGS18": {
+  "name": "Руен",
+  "home": "https://ruen.bg/",
+  "found": []
+ },
+ "BLG01": {
+  "name": "Банско",
+  "home": "https://bansko.bg/",
+  "found": []
+ },
+ "BLG37": {
+  "name": "Разлог",
+  "err": "няма сайт"
+ },
+ "VTR31": {
+  "name": "Стражица",
+  "err": "няма сайт"
+ },
+ "VTR14": {
+  "name": "Златарица",
+  "err": "няма сайт"
+ },
+ "VTR22": {
+  "name": "Павликени",
+  "err": "няма сайт"
+ },
+ "VID30": {
+  "name": "Ново село",
+  "err": "няма сайт"
+ },
+ "VID37": {
+  "name": "Чупрене",
+  "err": "няма сайт"
+ },
+ "VID01": {
+  "name": "Белоградчик",
+  "err": "няма сайт"
+ },
+ "VRC21": {
+  "name": "Криводол",
+  "err": "няма сайт"
+ },
+ "VID15": {
+  "name": "Грамада",
+  "home": "https://gramada.org/",
+  "found": []
+ },
+ "VTR32": {
+  "name": "Сухиндол",
+  "err": "няма сайт"
+ },
+ "VRC35": {
+  "name": "Хайредин",
+  "err": "няма сайт"
+ },
+ "DOB15": {
+  "name": "Добрич-селска",
+  "err": "няма сайт"
+ },
+ "KNL04": {
+  "name": "Бобов дол",
+  "err": "няма сайт"
+ },
+ "KNL41": {
+  "name": "Сапарева баня",
+  "err": "няма сайт"
+ },
+ "KNL50": {
+  "name": "Трекляно",
+  "err": "няма сайт"
+ },
+ "VRC31": {
+  "name": "Оряхово",
+  "err": "няма сайт"
+ },
+ "VRC20": {
+  "name": "Козлодуй",
+  "err": "няма сайт"
+ },
+ "MON11": {
+  "name": "Вълчедръм",
+  "err": "няма сайт"
+ },
+ "VRC32": {
+  "name": "Роман",
+  "err": "няма сайт"
+ },
+ "MON38": {
+  "name": "Якимово",
+  "err": "няма сайт"
+ },
+ "LOV17": {
+  "name": "Летница",
+  "home": "https://www.letnitsa.bg/bg",
+  "found": []
+ },
+ "PAZ03": {
+  "name": "Батак",
+  "err": "няма сайт"
+ },
+ "PAZ21": {
+  "name": "Пещера",
+  "home": "https://www.peshtera.bg/",
+  "found": []
+ },
+ "PAZ20": {
+  "name": "Панагюрище",
+  "home": "https://panagyurishte.bg/",
+  "found": []
+ },
+ "MON24": {
+  "name": "Лом",
+  "home": "https://www.lom.bg/",
+  "found": [
+   {
+    "url": "https://www.lom.bg/section-254-content.html",
+    "docs": 76,
+    "nres": 0,
+    "d": 1
+   }
+  ]
+ },
+ "PAZ24": {
+  "name": "Ракитово",
+  "err": "няма сайт"
+ },
+ "PAZ32": {
+  "name": "Стрелча",
+  "home": "https://strelcha.bg/",
+  "found": [
+   {
+    "url": "https://strelcha.bg/?page_id=312",
+    "docs": 528,
+    "nres": 0,
+    "d": 1
+   },
+   {
+    "url": "https://strelcha.bg/?page_id=3636",
+    "docs": 155,
+    "nres": 4,
+    "d": 1
+   },
+   {
+    "url": "https://strelcha.bg/?page_id=329",
+    "docs": 20,
+    "nres": 5,
+    "d": 1
+   },
+   {
+    "url": "https://strelcha.bg/?page_id=333",
+    "docs": 1,
+    "nres": 12,
+    "d": 1
+   },
+   {
+    "url": "https://strelcha.bg/?page_id=324",
+    "docs": 7,
+    "nres": 1,
+    "d": 2
+   }
+  ]
+ },
+ "PER08": {
+  "name": "Брезник",
+  "err": "няма сайт"
+ },
+ "MON36": {
+  "name": "Чипровци",
+  "home": "https://www.chiprovtsi.bg/",
+  "found": []
+ },
+ "PVN10": {
+  "name": "Долна Митрополия",
+  "err": "няма сайт"
+ },
+ "PVN11": {
+  "name": "Долни Дъбник",
+  "err": "няма сайт"
+ },
+ "PVN23": {
+  "name": "Искър",
+  "err": "няма сайт"
+ },
+ "PER51": {
+  "name": "Трън",
+  "home": "http://tran.bg/site/news.php",
+  "found": [
+   {
+    "url": "http://tran.bg/site/page.php?38",
+    "docs": 20,
+    "nres": 1,
+    "d": 2
+   },
+   {
+    "url": "http://tran.bg/site/page.php?14",
+    "docs": 19,
+    "nres": 0,
+    "d": 2
+   },
+   {
+    "url": "http://tran.bg/site/page.php?13",
+    "docs": 17,
+    "nres": 0,
+    "d": 2
+   },
+   {
+    "url": "http://tran.bg/site/page.php?10",
+    "docs": 16,
+    "nres": 0,
+    "d": 2
+   },
+   {
+    "url": "http://tran.bg/site/page.php?12",
+    "docs": 16,
+    "nres": 0,
+    "d": 2
+   },
+   {
+    "url": "http://tran.bg/site/page.php?122",
+    "docs": 15,
+    "nres": 0,
+    "d": 2
+   }
+  ]
+ },
+ "PER22": {
+  "name": "Ковачевци",
+  "err": "няма сайт"
+ },
+ "PVN21": {
+  "name": "Никопол",
+  "err": "няма сайт"
+ },
+ "PVN16": {
+  "name": "Левски",
+  "home": "https://levski.bg/",
+  "found": []
+ },
+ "PVN37": {
+  "name": "Червен бряг",
+  "home": "https://www.chervenbryag.bg/",
+  "found": [
+   {
+    "url": "https://www.chervenbryag.bg/bg/1598947515.html",
+    "docs": 129,
+    "nres": 0,
+    "d": 2
+   },
+   {
+    "url": "https://www.chervenbryag.bg/bg/obshchinski-svet?type=session",
+    "docs": 36,
+    "nres": 0,
+    "d": 2
+   },
+   {
+    "url": "https://www.chervenbryag.bg/bg/obshchinski-svet?type=meeting",
+    "docs": 18,
+    "nres": 0,
+    "d": 2
+   }
+  ]
+ },
+ "PVN39": {
+  "name": "Кнежа",
+  "home": "https://www.knezha.bg/",
+  "found": [
+   {
+    "url": "https://www.knezha.bg/section-237-content.html",
+    "docs": 31,
+    "nres": 31,
+    "d": 1
+   },
+   {
+    "url": "https://www.knezha.bg/section-238-content.html",
+    "docs": 28,
+    "nres": 28,
+    "d": 1
+   },
+   {
+    "url": "https://www.knezha.bg/",
+    "docs": 34,
+    "nres": 3,
+    "d": 0
+   },
+   {
+    "url": "https://www.knezha.bg/section-185-content.html",
+    "docs": 25,
+    "nres": 0,
+    "d": 1
+   }
+  ]
+ },
+ "PDV12": {
+  "name": "Калояново",
+  "home": "https://www.kaloyanovo.org/",
+  "found": []
+ },
+ "PDV39": {
+  "name": "Кричим",
+  "home": "https://www.krichim.bg/",
+  "found": [
+   {
+    "url": "https://www.krichim.bg/%D0%BE%D0%B1%D1%89%D0%B8%D0%BD%D1%81%D0%BA%D0%B8-%D1%81%D1%8A%D0%B2%D0%B5%D1%82/%D0%BF%D1%80%D0%BE%D1%82%D0%BE%D0%BA%D0%BE%D0%BB%D0%B8-%D0%BE%D1%82-%D0%B7%D0%B0%D1%81%D0%B5%D0%B4%D0%B0%D0%BD%D0%B8%D1%8F-%D0%BF%D0%BA",
+    "docs": 153,
+    "nres": 0,
+    "d": 1
+   },
+   {
+    "url": "https://www.krichim.bg/%D0%BE%D0%B1%D1%89%D0%B8%D0%BD%D1%81%D0%BA%D0%B8-%D1%81%D1%8A%D0%B2%D0%B5%D1%82/%D0%BD%D0%BE%D1%80%D0%BC%D0%B0%D1%82%D0%B8%D0%B2%D0%BD%D0%B0-%D0%B1%D0%B0%D0%B7%D0%B0/%D1%80%D0%B5%D1%88%D0%B5%D0%BD%D0%B8%D1%8F?start=1",
+    "docs": 60,
+    "nres": 60,
+    "d": 2
+   },
+   {
+    "url": "https://www.krichim.bg/%D0%BE%D0%B1%D1%89%D0%B8%D0%BD%D1%81%D0%BA%D0%B8-%D1%81%D1%8A%D0%B2%D0%B5%D1%82/%D0%BD%D0%BE%D1%80%D0%BC%D0%B0%D1%82%D0%B8%D0%B2%D0%BD%D0%B0-%D0%B1%D0%B0%D0%B7%D0%B0/%D1%80%D0%B5%D1%88%D0%B5%D0%BD%D0%B8%D1%8F?start=2",
+    "docs": 42,
+    "nres": 45,
+    "d": 2
+   },
+   {
+    "url": "https://www.krichim.bg/%D0%BE%D0%B1%D1%89%D0%B8%D0%BD%D1%81%D0%BA%D0%B8-%D1%81%D1%8A%D0%B2%D0%B5%D1%82/%D0%BD%D0%BE%D1%80%D0%BC%D0%B0%D1%82%D0%B8%D0%B2%D0%BD%D0%B0-%D0%B1%D0%B0%D0%B7%D0%B0/%D1%80%D0%B5%D1%88%D0%B5%D0%BD%D0%B8%D1%8F?start=135",
+    "docs": 30,
+    "nres": 27,
+    "d": 2
+   },
+   {
+    "url": "https://www.krichim.bg/%D0%BE%D0%B1%D1%89%D0%B8%D0%BD%D1%81%D0%BA%D0%B8-%D1%81%D1%8A%D0%B2%D0%B5%D1%82/%D0%BD%D0%BE%D1%80%D0%BC%D0%B0%D1%82%D0%B8%D0%B2%D0%BD%D0%B0-%D0%B1%D0%B0%D0%B7%D0%B0/%D1%80%D0%B5%D1%88%D0%B5%D0%BD%D0%B8%D1%8F?start=6",
+    "docs": 23,
+    "nres": 24,
+    "d": 2
+   },
+   {
+    "url": "https://www.krichim.bg/%D0%BE%D0%B1%D1%89%D0%B8%D0%BD%D1%81%D0%BA%D0%B8-%D1%81%D1%8A%D0%B2%D0%B5%D1%82/%D0%BD%D0%BE%D1%80%D0%BC%D0%B0%D1%82%D0%B8%D0%B2%D0%BD%D0%B0-%D0%B1%D0%B0%D0%B7%D0%B0/%D1%80%D0%B5%D1%88%D0%B5%D0%BD%D0%B8%D1%8F?start=9",
+    "docs": 21,
+    "nres": 24,
+    "d": 2
+   }
+  ]
+ },
+ "PER36": {
+  "name": "Радомир",
+  "home": "https://radomir.bg/",
+  "found": []
+ },
+ "PDV40": {
+  "name": "Перущица",
+  "err": "няма сайт"
+ },
+ "PDV23": {
+  "name": "Първомай",
+  "err": "няма сайт"
+ },
+ "PDV07": {
+  "name": "Брезово",
+  "err": "няма сайт"
+ },
+ "PDV42": {
+  "name": "Куклен",
+  "home": "https://kuklen.org/",
+  "found": [
+   {
+    "url": "https://kuklen.org/municipality/meetings-projects/",
+    "docs": 230,
+    "nres": 0,
+    "d": 2
+   },
+   {
+    "url": "https://kuklen.org/municipality/decisions-and-protocols/",
+    "docs": 82,
+    "nres": 0,
+    "d": 2
+   },
+   {
+    "url": "https://kuklen.org/",
+    "docs": 0,
+    "nres": 7,
+    "d": 0
+   }
+  ]
+ },
+ "PDV17": {
+  "name": "Марица",
+  "home": "https://maritsa.bg/",
+  "found": []
+ },
+ "RAZ16": {
+  "name": "Кубрат",
+  "err": "няма сайт"
+ },
+ "RSE08": {
+  "name": "Две могили",
+  "err": "няма сайт"
+ },
+ "PDV41": {
+  "name": "Стамболийски",
+  "err": "няма сайт"
+ },
+ "RSE13": {
+  "name": "Иваново",
+  "home": "https://www.ivanovo.bg/",
+  "found": [
+   {
+    "url": "https://www.ivanovo.bg/bg/1584107314.html",
+    "docs": 39,
+    "nres": 0,
+    "d": 1
+   },
+   {
+    "url": "https://www.ivanovo.bg/bg/1584107314.html",
+    "docs": 39,
+    "nres": 0,
+    "d": 2
+   }
+  ]
+ },
+ "SLS07": {
+  "name": "Главиница",
+  "err": "няма сайт"
+ },
+ "SLS15": {
+  "name": "Кайнарджа",
+  "home": "https://kaynardzha.bg/",
+  "found": []
+ },
+ "SLS01": {
+  "name": "Алфатар",
+  "home": "https://www.alfatar.bg/",
+  "found": []
+ },
+ "SLS34": {
+  "name": "Тутракан",
+  "home": "https://www.tutrakan.org/",
+  "found": []
+ },
+ "PDV43": {
+  "name": "Сопот",
+  "home": "https://sopot-municipality.com/joomla/index.php",
+  "found": []
+ },
+ "SLV11": {
+  "name": "Котел",
+  "home": "https://kotel.bg/",
+  "found": [
+   {
+    "url": "https://kotel.bg/targove-i-konkursi/targove/prodajba-obshtinski-nedvijimi-imoti-i-veshti/prodajba-imoti-veshti-arhiv/",
+    "docs": 157,
+    "nres": 6,
+    "d": 2
+   },
+   {
+    "url": "https://kotel.bg/targove-i-konkursi/targove/otdavane-pod-naem-obshtinski-nedvijimi-imoti-i-tereni/naem-imoti-tereni-arhiv/",
+    "docs": 61,
+    "nres": 1,
+    "d": 2
+   }
+  ]
+ },
+ "SLS32": {
+  "name": "Ситово",
+  "err": "няма сайт"
+ },
+ "PDV25": {
+  "name": "Раковски",
+  "home": "https://www.rakovski.bg/news.php",
+  "found": [
+   {
+    "url": "https://www.rakovski.bg/page.php?98",
+    "docs": 13,
+    "nres": 0,
+    "d": 2
+   },
+   {
+    "url": "https://www.rakovski.bg/page.php?25",
+    "docs": 10,
+    "nres": 0,
+    "d": 2
+   }
+  ]
+ },
+ "SML05": {
+  "name": "Борино",
+  "home": "https://www.borino.bg/HomePage.aspx",
+  "found": []
+ },
+ "SML02": {
+  "name": "Баните",
+  "err": "няма сайт"
+ },
+ "SML10": {
+  "name": "Доспат",
+  "err": "няма сайт"
+ },
+ "SFO59": {
+  "name": "Долна баня",
+  "err": "няма сайт"
+ },
+ "SML38": {
+  "name": "Чепеларе",
+  "err": "няма сайт"
+ },
+ "SFO24": {
+  "name": "Копривщица",
+  "err": "няма сайт"
+ },
+ "SFO47": {
+  "name": "Златица",
+  "err": "няма сайт"
+ },
+ "SFO09": {
+  "name": "Годеч",
+  "home": "https://www.godech.bg/",
+  "found": [
+   {
+    "url": "https://www.godech.bg/obshtinski-savet/aktualni-saobshteniya",
+    "docs": 6,
+    "nres": 2,
+    "d": 1
+   }
+  ]
+ },
+ "SFO58": {
+  "name": "Челопеч",
+  "err": "няма сайт"
+ },
+ "SML11": {
+  "name": "Златоград",
+  "home": "https://www.zlatograd.bg/",
+  "found": []
+ },
+ "SFO55": {
+  "name": "Пирдоп",
+  "home": "https://pirdop.bg/bg/",
+  "found": [
+   {
+    "url": "https://pirdop.bg/bg/proekti-na-normativni-aktove-prieti-ot-obs-pirdop.html",
+    "docs": 8,
+    "nres": 33,
+    "d": 1
+   }
+  ]
+ },
+ "SFO34": {
+  "name": "Правец",
+  "home": "https://www.pravets.bg/",
+  "found": []
+ },
+ "SZR04": {
+  "name": "Братя Даскалови",
+  "home": "https://www.bratya-daskalovi.bg/",
+  "found": [
+   {
+    "url": "https://www.bratya-daskalovi.bg/protokoli",
+    "docs": 84,
+    "nres": 0,
+    "d": 1
+   },
+   {
+    "url": "https://www.bratya-daskalovi.bg/proekti-za-reshenia",
+    "docs": 22,
+    "nres": 6,
+    "d": 1
+   },
+   {
+    "url": "https://www.bratya-daskalovi.bg/zasedania-obs",
+    "docs": 11,
+    "nres": 0,
+    "d": 1
+   }
+  ]
+ },
+ "SZR23": {
+  "name": "Опан",
+  "home": "https://www.opan.bg/",
+  "found": []
+ },
+ "SZR24": {
+  "name": "Павел баня",
+  "home": "https://pavelbanya.bg/",
+  "found": [
+   {
+    "url": "https://pavelbanya.bg/ods_cats/%d1%80%d0%b5%d1%88%d0%b5%d0%bd%d0%b8%d1%8f-%d0%bd%d0%b0-%d0%be%d0%b1%d1%89%d0%b8%d0%bd%d1%81%d0%ba%d0%b8%d1%8f-%d1%81%d1%8a%d0%b2%d0%b5%d1%82/",
+    "docs": 0,
+    "nres": 16,
+    "d": 2
+   }
+  ]
+ },
+ "SZR07": {
+  "name": "Гълъбово",
+  "home": "https://galabovo.bg/",
+  "found": []
+ },
+ "SZR36": {
+  "name": "Чирпан",
+  "home": "https://www.chirpan.bg/",
+  "found": []
+ },
+ "HKV29": {
+  "name": "Симеоновград",
+  "home": "https://www.simeonovgrad.bg/",
+  "found": [
+   {
+    "url": "https://www.simeonovgrad.bg/article/id_main/27/type_id/5",
+    "docs": 7,
+    "nres": 0,
+    "d": 1
+   }
+  ]
+ },
+ "SHU19": {
+  "name": "Каспичан",
+  "err": "няма сайт"
+ },
+ "SHU22": {
+  "name": "Нови пазар",
+  "err": "няма сайт"
+ },
+ "HKV18": {
+  "name": "Маджарово",
+  "err": "няма сайт"
+ },
+ "TGV02": {
+  "name": "Антоново",
+  "home": "https://antonovo.bg/",
+  "found": [
+   {
+    "url": "https://antonovo.bg/?page_id=419",
+    "docs": 23,
+    "nres": 0,
+    "d": 1
+   }
+  ]
+ },
+ "JAM03": {
+  "name": "Болярово",
+  "home": "https://www.bolyarovo.bg/",
+  "found": []
+ },
+ "HKV30": {
+  "name": "Стамболово",
+  "home": "https://www.stambolovo.bg/",
+  "found": []
+ },
+ "SHU25": {
+  "name": "Смядово",
+  "err": "няма сайт"
+ },
+ "JAM07": {
+  "name": "Елхово",
+  "home": "https://elhovo.bg/",
+  "found": []
+ }
+}
