@@ -1,0 +1,45 @@
+name: Общински съвети от Mac (сайтове само за български IP)
+# Някои сайтове и портали egov.bg не отговарят на GitHub (чужд IP). Mac-ът в България ги чете със същия четец.
+on:
+  workflow_dispatch:
+    inputs:
+      codes: { description: "Кодове на общини, разделени с интервал", required: true }
+      minutes: { description: "Минути на община", required: false, default: "25" }
+permissions:
+  contents: write
+concurrency:
+  group: council-sites-mac
+  cancel-in-progress: false
+jobs:
+  run:
+    runs-on: [self-hosted, macOS, ARM64]
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - name: Почистване на развален кеш на Node
+        run: for d in "$RUNNER_TOOL_CACHE"/node/*/*; do [ -x "$d/bin/node" ] || rm -rf "$(dirname "$d")"; done; true
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Инструменти
+        run: |
+          export PATH="/opt/homebrew/bin:$PATH"
+          for t in pdftotext antiword tesseract unrar 7z; do printf "%s: " $t; command -v $t || echo липсва; done
+          npm i --no-save --legacy-peer-deps --no-package-lock --ignore-scripts playwright@1.65.2 >/dev/null 2>&1
+          npx playwright install chromium >/dev/null 2>&1
+      - name: Четене
+        run: |
+          export PATH="/opt/homebrew/bin:$PATH"
+          for c in ${{ inputs.codes }}; do
+            echo "== $c"
+            ONLY=$c CODE_MINUTES=${{ inputs.minutes }} caffeinate -i -s node scripts/import-council-sites.mjs || true
+          done
+      - name: Запис
+        run: |
+          git add data/council
+          node scripts/guard-data.mjs || { git reset -q; exit 1; }
+          if git diff --cached --quiet; then exit 0; fi
+          git config user.name "osaznatost-bot"
+          git config user.email "osaznatost-bot@users.noreply.github.com"
+          git commit -m "Общински съвети (Mac): ${{ inputs.codes }}"
+          git reset -q --hard HEAD
+          for i in 1 2 3 4 5; do git pull --rebase -X theirs && git push && break; sleep 15; done
