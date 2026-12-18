@@ -12,7 +12,7 @@ from datetime import date, timedelta
 API = "https://portal.registryagency.bg/CR/api/Deeds"
 UA = "osaznatost-bot/1.0 (+https://osaznatost.pavlin140.workers.dev)"
 MINUTES = float(os.environ.get("MINUTES", "45"))
-PACE = float(os.environ.get("PACE", "4"))
+PACE = float(os.environ.get("PACE", "3"))
 REFRESH = int(os.environ.get("REFRESH_DAYS", "60"))
 FIRST = [c.strip() for c in os.environ.get("CODES", "SFO07").split(",") if c.strip()]
 DIR, OUT = "scripts/tr-links", "data/tr-links"
@@ -69,9 +69,11 @@ def VALID(n, eik=None):
     return ":" not in n and len(re.findall(r"[А-Яа-яA-Za-z]{2,}", n)) >= 2 and not re.match(r"^(по |заедно|поотделно|и |или )", n, re.I)
 
 CODES = {}
-def search(name):
+def search(name, cached_ok=False):
     k = norm(name)
     c = SEARCH.get(k)
+    # Съдружниците и управителите на фирмите на лицето: стига и по-старото търсене (спестява ~80% от заявките при прегледа наново).
+    if c and cached_ok: return c["hits"]
     if c and c.get("v") == 2 and c["at"] >= (date.today() - timedelta(days=REFRESH)).isoformat(): return c["hits"]
     # Търсенето в регистъра различава главни и малки букви: „МИЛЕВА ДИМИТРОВА ВЛАДКОВА“ и „Милева Димитрова Владкова“
     # връщат различни фирми (според това как е вписано името). Търсим и в двата вида и обединяваме.
@@ -191,8 +193,8 @@ for slug, (code, name, role) in todo:
             if p.get("eik"):  # съдружник е фирма: четем и нейните хора
                 sub = deed(p["eik"][:9])
                 for sp in (sub or {}).get("people", []):
-                    if not sp.get("eik") and norm(sp["n"]) != norm(name) and not officials_time_up(): search(sp["n"])
-            elif norm(p["n"]) != norm(name): search(p["n"])
+                    if not sp.get("eik") and norm(sp["n"]) != norm(name) and not officials_time_up(): search(sp["n"], cached_ok=True)
+            elif norm(p["n"]) != norm(name): search(p["n"], cached_ok=True)
     if not officials_time_up():
         DONE[slug] = date.today().isoformat(); n += 1
     if n % 5 == 0: save()
