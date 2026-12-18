@@ -4,11 +4,9 @@ permissions: { contents: write }
 jobs:
   t:
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
-      - run: npm i --no-save --legacy-peer-deps playwright@1.65.2 >/dev/null 2>&1 && npx playwright install --with-deps chromium >/dev/null 2>&1
-      - run: node probe/hunt.mjs probe/hunt-in.json 2>&1 | cut -c1-400
-      - run: git config user.name bot && git config user.email bot@x && cp hunt.json probe/hunt-out.json && git add probe/hunt-out.json && git commit -qm hunt && git push -q
+      - run: node probe/docs.mjs https://www.lom.bg/section-254-content.html "https://strelcha.bg/?page_id=312" "http://tran.bg/site/page.php?38" https://www.chervenbryag.bg/bg/1598947515.html https://www.knezha.bg/section-237-content.html https://kuklen.org/municipality/decisions-and-protocols/ https://kuklen.org/municipality/meetings-projects/ https://www.ivanovo.bg/bg/1584107314.html https://www.bratya-daskalovi.bg/protokoli "https://pavelbanya.bg/ods_cats/%d1%80%d0%b5%d1%88%d0%b5%d0%bd%d0%b8%d1%8f-%d0%bd%d0%b0-%d0%be%d0%b1%d1%89%d0%b8%d0%bd%d1%81%d0%ba%d0%b8%d1%8f-%d1%81%d1%8a%d0%b2%d0%b5%d1%82/" "https://antonovo.bg/?page_id=419" "https://www.rakovski.bg/page.php?98" 2>&1 | cut -c1-260
