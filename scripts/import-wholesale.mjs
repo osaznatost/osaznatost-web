@@ -4,8 +4,13 @@
 // Пише data/prices/wholesale.json: последните цени и история по седмици.
 import { readFileSync, writeFileSync, existsSync } from "node:fs";
 const URL_ = "http://dksbt.bg/?a=" + encodeURIComponent("ЦЕНИ и АНАЛИЗИ") + "&p=204";
-const r = await fetch(URL_, { headers: { "user-agent": "Mozilla/5.0 (osaznatost.bg; open data)" } });
-if (!r.ok) { console.log("ДКСБТ не отговаря", r.status); process.exit(1); }
+// Mac-ът понякога още няма мрежа веднага след събуждане (ENOTFOUND): 3 опита през минута; ако сайтът пак не отговаря, задачата завършва без промени.
+let r = null;
+for (let i = 0; i < 3 && !r?.ok; i++) {
+  if (i) await new Promise((ok) => setTimeout(ok, 60000));
+  try { r = await fetch(URL_, { headers: { "user-agent": "osaznatost-bot/1.0 (+https://osaznatost.pavlin140.workers.dev)" }, signal: AbortSignal.timeout(60000) }); } catch (e) { console.log("ДКСБТ: опит", i + 1, e.cause?.code ?? e.message); }
+}
+if (!r?.ok) { console.log("ДКСБТ не отговаря", r?.status ?? "няма връзка", "— данните остават от предишната седмица"); process.exit(0); }
 const html = await r.text();
 const txt = html.replace(/<script[\s\S]*?<\/script>/g, "").replace(/<[^>]+>/g, " ").replace(/&nbsp;/g, " ").replace(/&quot;/g, '"').replace(/\s+/g, " ");
 const MON = { януари: 1, февруари: 2, март: 3, април: 4, май: 5, юни: 6, юли: 7, август: 8, септември: 9, октомври: 10, ноември: 11, декември: 12 };
