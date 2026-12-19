@@ -6,11 +6,10 @@ on:
     inputs:
       codes: { description: "Кодове на общини, разделени с интервал", required: true }
       minutes: { description: "Минути на община", required: false, default: "25" }
+      debug: { description: "1 = подробен изход при разчитането", required: false, default: "" }
 permissions:
   contents: write
-concurrency:
-  group: council-sites-mac
-  cancel-in-progress: false
+# Без concurrency: група с едно „чакащо“ място отменя по-ранните пуснати задачи; Mac-ът така или иначе ги изпълнява една по една.
 jobs:
   fetch:
     runs-on: [self-hosted, macOS, ARM64]
@@ -27,7 +26,9 @@ jobs:
           rm -rf fcache
           for c in ${{ inputs.codes }}; do
             echo "== $c"
+            n0=$(ls fcache 2>/dev/null | wc -l)
             FETCH_SAVE=fcache ONLY=$c CODE_MINUTES=${{ inputs.minutes }} MINUTES=600 caffeinate -i -s node scripts/import-council-sites.mjs > /dev/null 2>&1 || true
+            echo "   свалени: $(( $(ls fcache 2>/dev/null | wc -l) - n0 ))"
           done
           ls fcache | wc -l
       - uses: actions/upload-artifact@v4
@@ -47,7 +48,7 @@ jobs:
         run: |
           for c in ${{ inputs.codes }}; do
             echo "== $c"
-            FETCH_LOAD=fcache ONLY=$c CODE_MINUTES=${{ inputs.minutes }} MINUTES=600 node scripts/import-council-sites.mjs 2>&1 | tail -3 || true
+            DEBUG=${{ inputs.debug }} FETCH_LOAD=fcache ONLY=$c CODE_MINUTES=${{ inputs.minutes }} MINUTES=600 node scripts/import-council-sites.mjs 2>&1 | cut -c1-600 | tail -${{ inputs.debug && '80' || '3' }} || true
           done
       - name: Запис
         run: |
