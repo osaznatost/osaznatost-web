@@ -5,6 +5,7 @@ on:
     inputs:
       names: { description: "Общини, разделени със запетая", required: false, default: "" }
       urls: { description: "Адреси за преглед, разделени с интервал", required: false, default: "" }
+      pat: { description: "Регулярен израз за връзките (по подразбиране решения/pdf)", required: false, default: "" }
 permissions:
   contents: read
 jobs:
@@ -28,4 +29,4 @@ jobs:
           node-version: 22
       - run: npm i --no-save --legacy-peer-deps playwright@1.65.2 >/dev/null 2>&1 && npx playwright install chromium >/dev/null 2>&1
       - run: node scripts/probe/mac.mjs
-        env: { NAMES: "${{ inputs.names }}", URLS: "${{ inputs.urls }}" }
+        env: { NAMES: "${{ inputs.names }}", URLS: "${{ inputs.urls }}", PAT: "${{ inputs.pat }}" }
