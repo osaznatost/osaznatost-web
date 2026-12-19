@@ -176,7 +176,7 @@ const SITES = {
   BLG01: { name: "Банско", pages: () => ["https://bansko.bg/administratsiya/obsthinski-savet/protokoli-i-resheniya/protokoli-i-resheniya-na-obs/"], whole: true, sub: /href="(https:\/\/bansko\.bg\/administratsiya\/obsthinski-savet\/protokoli-i-resheniya\/protokoli-i-resheniya-na-obs\/[^"#?]+\/)"/g, fileRe: /реш|resh|протокол|protok|\.pdf/i, base: "https://bansko.bg/", from: "2023-11-01" },
   BLG37: { name: "Разлог", render: true, pages: () => ["https://razlog.bg/wps/portal/municipality-razlog/municipal-council/protocols-and-decisions/decisions"], whole: true, base: "https://razlog.bg/", from: "2023-11-01" },
   MON36: { name: "Чипровци", pages: () => ["https://www.chiprovtsi.bg/section-360-content.html"], whole: true, rawFileRe: /inc\/service\/service-download-file\.php\?(?:identifier=[\w-]+[^"'\s]*|fid=\d+)/g, base: "https://www.chiprovtsi.bg/", from: "2023-11-01" },
-  PAZ32: { name: "Стрелча", pages: () => ["https://strelcha.bg/?page_id=3636"], whole: true, fileRe: /Reshenie-\d+/i, rawFileRe: /https:\\?\/\\?\/strelcha\.bg\\?\/wp-content\\?\/uploads\\?\/[^"'\s<>]*Reshenie-\d+[^"'\s<>]*\.docx?/g, base: "https://strelcha.bg/", from: "2023-11-01" },
+  PAZ32: { name: "Стрелча", render: true, pages: () => ["https://strelcha.bg/?page_id=3636"], whole: true, fileRe: /Reshenie-\d+/i, rawFileRe: /https:\\?\/\\?\/strelcha\.bg\\?\/wp-content\\?\/uploads\\?\/[^"'\s<>]*Reshenie-\d+[^"'\s<>]*\.docx?/g, base: "https://strelcha.bg/", from: "2023-11-01" },
   PDV39: { name: "Кричим", pages: () => Array.from({ length: 90 }, (_, i) => `https://www.krichim.bg/общински-съвет/нормативна-база/решения${i ? `?start=${i}` : ""}`), whole: true, fileRe: /reshenie_\d+\.pdf/i, base: "https://www.krichim.bg/", from: "2023-11-01" },
   PDV43: { name: "Сопот", pages: () => ["https://sopot-municipality.com/joomla/index.php?option=com_content&view=article&id=274&Itemid=61"], whole: true, sub: /href="([^"]*option=com_content[^"]*id=(?:199\d|2\d{3})%3A[^"]*catid=57[^"]*)"/g, base: "https://sopot-municipality.com/joomla/", from: "2023-11-01" },
   SML05: { name: "Борино", pages: () => ["https://www.borino.bg/HomePage/HorizontalMenu/MunicipalCouncil/Decisions.aspx"], whole: true, rawFileRe: /\/Libraries\/[^"'\s]*\.sflb\.ashx/g, base: "https://www.borino.bg/", from: "2023-11-01" },
@@ -1414,6 +1414,7 @@ async function filesGeneric(code, S, prev) {
       if (kind === "pdf" && (tx.replace(/\s/g, "").length < 200 * Math.max(1, (tx.match(/\f/g) ?? []).length) / 4 || lat > 2 * cyr)) { writeFileSync("/tmp/s.pdf", buf); tx = ocrPdf("/tmp/s.pdf") || tx; }
       // Разпознатият текст понякога смесва латиница и кирилица в заглавието („PEШEHИE“, „Ns 331“), а „№“ става „Хе“/„Жо“.
       tx = tx.replace(/(^|\n)\s*[РP]\s*[ЕE]\s*[ШW]\s*[ЕE]\s*[НH]\s*[ИI]\s*[ЕE]\s*(?:[№N][!2sоo°Qq]?|No|[ХЖМ][еоaа]?)\s*(?=\d)/g, "$1РЕШЕНИЕ № ");
+      if (process.env.DEBUG && !tx.trim()) console.log("DBG empty", f.u.slice(0, 120), buf.length, JSON.stringify(buf.subarray(0, 160).toString("latin1")));
       if (S.pre) tx = S.pre(tx);
       const ds = S.reshi ? splitReshi(tx, f.u) : splitDecisions(tx, f.u, dateOf(f.t));
       if (process.env.DEBUG) { const hs = [...tx.matchAll(/[^\n]{0,30}Р\s*Е\s*Ш\s*Е\s*Н\s*И\s*Е[^\n]{0,40}/gi)]; console.log("DBG heads", hs.length, ds.length, JSON.stringify(hs.slice(0, 40).map((m) => m[0]))); }
