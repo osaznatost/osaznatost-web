@@ -183,13 +183,18 @@ n = 0
 for slug, (code, name, role) in todo:
     if officials_time_up(): break
     own = [h for h in search(name) if h["field"] in ROLE]
+    if len({h["uic"] for h in own}) > 25: print("Много фирми:", name, len({h["uic"] for h in own}))
     firms = sorted({h["uic"] for h in own})
+    # 20.12: човек с много фирми (обикновено често срещано име) блокираше цели пускания — 600 заявки, 0 обработени.
+    # Над 25 фирми четем само самите фирми, без търсене на съдружниците им.
+    wide = len(firms) > 25
     for uic in firms:
         if officials_time_up(): break
         rec = deed(uic)
         if not rec or NGO.search(rec.get("name") or ""): continue
         for p in rec["people"]:
             if officials_time_up(): break
+            if wide: break
             if p.get("eik"):  # съдружник е фирма: четем и нейните хора
                 sub = deed(p["eik"][:9])
                 for sp in (sub or {}).get("people", []):
