@@ -38,9 +38,9 @@ function turns(text) {
 }
 
 const TOPIC = /((?:законопроект|проект(?:ът)? на решение|проект за решение|проект на закон|проект на декларация|решение за|ратификация на|доклад(?:а)? (?:на|за))[^.;\n]{12,240})/gi;
-const NEG = /(няма да (го |я |ги )?подкреп|не (го |я |ги )?подкрепя|не можем да (го |я |ги )?подкреп|не бихме могли да подкреп|не ще подкреп)/i;
+const NEG = /(няма да (го |я |ги )?подкреп(им|я)\b|не (го |я |ги )?подкрепя(ме|м)\b|не можем да (го |я |ги )?подкрепим|не ще подкрепим)/i;
 const ST = [
-  ["против", /(ще гласува(ме|м) против|гласува(ме|м) против|ще бъдем против|ще гласува(ме|м) „?не“?|няма да (го |я |ги )?подкреп(им|я)|не (го |я |ги )?подкрепяме|не можем да (го |я |ги )?подкрепим)/i],
+  ["против", /(ще гласува(ме|м) против|гласува(ме|м) против|ще бъдем против|ще гласува(ме|м) „?не“?|няма да (го |я |ги )?подкреп(им|я)\b|не (го |я |ги )?подкрепяме|не можем да (го |я |ги )?подкрепим)/i],
   ["въздържал", /(ще се въздърж(им|а)|въздържаме се)/i],
   ["за", /(ще (го |я |ги )?подкреп(им|я)|ще гласува(ме|м) „?за“?|подкрепяме (този|законопроекта|предложението|проекта|решението|доклада))/i],
 ];
@@ -103,6 +103,8 @@ for (const it of S.items) {
   let best = null;
   for (const d of days) for (const v of byDate[d] ?? []) {
     if (/процедур|програма за работата|отлагане|прекратяване на разискванията|предложение от/i.test(v.title)) continue;
+    // На второ четене се гласува по параграфи: изказването рядко може да се свърже с точния параграф — не ги ползваме.
+    if (/параграф|§|член|наименование|предложение|редакция|прегласуване/i.test(v.title)) continue;
     const s = score(it.topic, v.title);
     if (s >= 0.6 && (!best || s > best.s || (s === best.s && v.date < best.v.date))) best = { s, v };
     if (best && d !== it.date) break;
@@ -111,7 +113,8 @@ for (const it of S.items) {
   const code = best.v.v[i];
   if (!code || code === "-") continue;
   const vote = VOTE[code] ?? "отсъства";
-  const match = vote === "отсъства" ? "отсъства" : vote === it.stance ? "съвпада" : "различно";
+  // „различно“ само при за ↔ против; въздържал срещу заявено „за“/„против“ е „частично“.
+  const match = vote === "отсъства" ? "отсъства" : vote === it.stance ? "съвпада" : vote === "въздържал" || it.stance === "въздържал" ? "частично" : "различно";
   out.push({ ...it, mp: P.mps[i].id, name: P.mps[i].name, party: P.mps[i].party, vote, voteId: best.v.id, voteTitle: best.v.title, voteDate: best.v.date, match, conf: Math.round(best.s * 100) / 100 });
 }
 // Промяна на позицията: един и същ депутат, една и съща тема (законопроект), различни заявления или гласове в различни дни.
@@ -126,5 +129,5 @@ for (const list of Object.values(byKey)) {
 }
 writeFileSync("data/say-vote.json", JSON.stringify({ updatedAt: new Date().toISOString().slice(0, 10), total: out.length, diff: out.filter((o) => o.match === "различно").length, items: out, shift }));
 console.log(`Свързани с гласуване: ${out.length}; различно: ${out.filter((o) => o.match === "различно").length}; отсъства: ${out.filter((o) => o.match === "отсъства").length}; промени на позицията: ${shift.length}`);
-for (const o of out.filter((o) => o.match === "различно").slice(0, 12)) console.log("РАЗЛИЧНО", o.date, o.name, "каза", o.stance, "гласува", o.vote, "|", o.conf, "|", o.topic.slice(0, 70), "|", o.voteTitle.slice(0, 70), "|", o.text.slice(0, 160));
+for (const o of out.filter((o) => o.match === "различно").slice(0, 12)) console.log("РАЗЛИЧНО", o.date, o.name, "каза", o.stance, "гласува", o.vote, "|", o.conf, "|", o.topic.slice(0, 70), "|", o.voteTitle.slice(0, 70), "|", o.text);
 for (const o of out.filter((o) => o.match === "съвпада").slice(0, 5)) console.log("СЪВПАДА", o.date, o.name, o.stance, "|", o.topic.slice(0, 60), "|", o.voteTitle.slice(0, 60));
