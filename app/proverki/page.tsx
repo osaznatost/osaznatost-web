@@ -41,6 +41,10 @@ export default function Proverki() {
       </section>
 
       <section className="mb-12">
+          <Link href="/proverki/dumi-i-dela" className="block ring-2 ring-green rounded-sm p-4 mb-4 bg-white no-underline text-ink hover:ring-4">
+            <p className="font-semibold text-lg">Думи и дела: казано срещу документите →</p>
+            <p className="text-[15px] text-muted">Пет автоматични проверки на едно място: числата от трибуната срещу официалните данни, заявеното в залата срещу поименното гласуване, обещанията срещу изпълнението, промените на позицията и фирмите, които липсват в декларациите.</p>
+          </Link>
           <Link href="/proverki/sankcii" className="block ring-2 ring-red rounded-sm p-4 bg-white no-underline text-ink hover:ring-4">
             <p className="font-semibold text-lg">Корупция: санкции, обвинения, присъди →</p>
             <p className="text-[15px] text-muted">Българите в списъка „Магнитски“ и в британските санкции: кой, кога, за какво, по официалните документи. Ясно разграничение между сигнал, обвинение, присъда и санкция.</p>
