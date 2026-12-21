@@ -124,6 +124,45 @@ function ruleTable(t) {
   return out.length ? out : null;
 }
 
+// 7) отмяна на член/алинея/точка
+function ruleRepeal(t) {
+  const c = clean(t).replace(/^§\s*\d+[а-я]?\.\s*/, "");
+  const m = c.match(/^(?:В\s+(чл\.\s*\d+[а-я]?)\s+)?((?:[Аа]линея|[Тт]очка|[Чч]лен|[Аа]линеи|[Тт]очки|[Чч]ленове)\s+[\d\sа-яи,–-]{1,30}?)\s+се\s+отменя(?:т)?\.?$/);
+  return m ? `${m[2].trim().replace(/^./, (x) => x.toLowerCase())}${m[1] ? ` на ${m[1]}` : ""}` : null;
+}
+// 8) разлика между предложението и текста на комисията (дума по дума), когато е малка
+const norm = (t) => clean(t).replace(/^[„"]+/, "").replace(/^(§\s*\d+[а-я]?\.|Чл\.\s*\d+[а-я]?\.)\s*/, "").replace(/\s*[–—-]\s*/g, " – ").replace(/[„“”"]/g, "").replace(/\s+/g, " ").trim();
+function wordDiff(a, b) {
+  const A = norm(a).split(" "), B = norm(b).split(" ");
+  if (A.length > 700 || B.length > 700) return null;
+  const n = A.length, m = B.length, dp = Array.from({ length: n + 1 }, () => new Uint16Array(m + 1));
+  for (let i = n - 1; i >= 0; i--) for (let j = m - 1; j >= 0; j--) dp[i][j] = A[i] === B[j] ? dp[i + 1][j + 1] + 1 : Math.max(dp[i + 1][j], dp[i][j + 1]);
+  const spans = []; let i = 0, j = 0, cur = null;
+  const flush = () => { if (cur && (cur.a.length || cur.b.length)) spans.push(cur); cur = null; };
+  while (i < n || j < m) {
+    if (i < n && j < m && A[i] === B[j]) { flush(); i++; j++; }
+    else { cur ??= { a: [], b: [] }; if (j < m && (i >= n || dp[i][j + 1] >= dp[i + 1][j])) cur.b.push(B[j++]); else cur.a.push(A[i++]); }
+  }
+  flush();
+  return spans;
+}
+function ruleDiff(prop, com) {
+  const body = clean(prop).replace(/^.*?(?:се изменя|да се измени|се изменя и допълва)\s+(?:както следва|така)\s*:\s*/i, "");
+  if (body === clean(prop)) return null; // не е пълна редакция на текста
+  const ref = clean(com).replace(/^.*?(?:се изменя|се изменя и допълва)\s+(?:както следва|така)\s*:\s*/i, "");
+  const d = wordDiff(ref, body);
+  if (!d || !d.length || d.length > 3) return null;
+  const strip = (w) => w.join(" ").replace(/[„“”",]{2,}|[„“”"]/g, "").replace(/^§\s*\d+[а-я]?\.?$/, "").trim();
+  const dd = d.map((x) => ({ a: strip(x.a), b: strip(x.b) })).filter((x) => x.a || x.b);
+  if (!dd.length || dd.some((x) => x.a.length > 90 || x.b.length > 90 || /^[\s.,;:–-]*$/.test(x.a + x.b))) return null;
+  return dd.map((x) => {
+    const na = num(x.a), nb = num(x.b);
+    const k = na && nb ? na / nb : 0;
+    const note = Math.abs(k - RATE) < 0.01 ? " (точно по курса, ако „лв.“ стане „евро“)" : "";
+    return x.a && x.b ? `вместо „${x.a}“ — „${x.b}“${note}` : x.b ? `добавя „${x.b}“` : `премахва „${x.a}“`;
+  });
+}
+
 // --- процедурни гласувания по заглавие ---
 function ruleTitle(title) {
   const t = title.split(/гласуване\s*-\s*/).pop();
@@ -132,7 +171,11 @@ function ruleTitle(title) {
   if (/процедура.*пряко предаване/i.test(t)) return { what: "Процедурно гласуване: обсъждането да се предава пряко по Българската национална телевизия или радио.", ifPassed: "Обсъждането се излъчва пряко.", ifRejected: "Не се излъчва пряко." };
   if (/процедура.*отлагане/i.test(t)) return { what: "Процедурно гласуване: гласуването да се отложи за по-късно.", ifPassed: "Гласуването се отлага.", ifRejected: "Гласуването продължава веднага." };
   if (/допустимост/i.test(t)) return { what: "Процедурно гласуване: дали предложенията са допустими на второ четене, тоест дали не излизат извън обхвата на приетото на първо четене.", ifPassed: "Предложенията се гласуват по същество.", ifRejected: "Предложенията не се разглеждат." };
-  if (/^наименование\s*$/i.test(t.trim())) return { what: "Гласува се заглавието на закона. Това е първото гласуване на второ четене.", ifPassed: "Гласуването продължава по параграфите.", ifRejected: "Законът не може да продължи." };
+  if (/^(параграф|член)\s*\d+[а-я]?\s*(до|-|–)\s*(параграф|член)?\s*\d+/i.test(t.trim()) && !/предложение/i.test(t)) return { rule: "анблок", what: `Гласуват се заедно (анблок) ${t.trim().replace(/параграф/gi, "§").replace(/член/gi, "чл.")}. Това са текстове, по които няма спорни предложения, затова се гласуват наведнъж. Какво съдържат се вижда в доклада на комисията.`, ifPassed: "Всички тези текстове влизат в закона.", ifRejected: "Всички тези текстове отпадат от закона." };
+  if (/^Преходни и заключителни разпоредби\s*$/i.test(t.trim())) return { rule: "заглавие на раздел", what: "Гласува се заглавието на раздела „Преходни и заключителни разпоредби“. Това е последната част на закона: правилата за прехода, датата на влизане в сила и промените в други закони.", ifPassed: "Разделът е приет и се гласуват текстовете в него.", ifRejected: "Разделът нямаше да влезе в закона." };
+  if (/^(Допълнителн[аи] разпоредб[аи]|Заключителн[аи] разпоредб[аи])\s*$/i.test(t.trim())) return { rule: "заглавие на раздел", what: `Гласува се заглавието на раздела „${t.trim()}“: определенията на понятията в закона или промените в други закони.`, ifPassed: "Разделът е приет.", ifRejected: "Разделът нямаше да влезе в закона." };
+  if (/^Глава\s+\S+\s*$/i.test(t.trim())) return { rule: "заглавие на раздел", what: `Гласува се заглавието на „${t.trim()}“ от закона.`, ifPassed: "Главата е приета и се гласуват членовете в нея.", ifRejected: "Главата нямаше да влезе в закона." };
+  if (/^наименование\s*$/i.test(t.trim())) return { rule: "заглавие на закона", what: "Гласува се заглавието на закона. Това е първото гласуване на второ четене.", ifPassed: "Гласуването продължава по параграфите.", ifRejected: "Законът не може да продължи." };
   return null;
 }
 
@@ -140,7 +183,8 @@ const out = {};
 const stat = {};
 for (const v of P.votes) {
   if (!/второ гласуване/.test(v.title)) continue;
-  let r = ruleTitle(v.title), rule = r ? "процедура" : null;
+  let r = ruleTitle(v.title), rule = r ? (r.rule ?? "процедура") : null;
+  if (r) delete r.rule;
   const link = LINK[v.id];
   if (!r && link) {
     const b = bill(link.bill);
@@ -154,13 +198,18 @@ for (const v of P.votes) {
       const cur = !del && ruleCurrency(prop.text);
       const tab = !del && !cur && ruleTable(prop.text);
       const val = !del && !cur && !tab && ruleValue(prop.text);
+      const dif = !del && !cur && !tab && !val && com && ruleDiff(prop.text, com);
       if (del) { rule = "отпадане"; r = { what: `${by} ${verb} ${del.obj} да отпадне от закона.`, ifPassed: `${del.obj} не влиза в закона.`, ifRejected: `Предложението отпада и се гласува текстът на комисията за ${sn}.` }; }
       else if (cur) { rule = "левове→евро"; const c = currencyText(cur); r = { what: `${by} ${verb} за ${sn}: ${c.what.charAt(0).toLowerCase() + c.what.slice(1)}`, ifPassed: c.effect, ifRejected: `Предложението отпада и се гласува текстът на комисията за ${sn}.` }; }
       else if (tab) { rule = "таблица"; r = { what: `${by} ${verb} промени в сумите на ${sn}: ${tab.join("; ")}.`, ifPassed: "Сумите в закона се променят, както е посочено.", ifRejected: "Предложението отпада и сумите остават според текста на комисията." }; }
+      else if (dif) { rule = "разлика с комисията"; r = { what: `${by} ${verb} своя редакция на ${sn}. Разликата с текста на комисията е: ${dif.join("; ")}.`, ifPassed: "Влиза редакцията на вносителите на предложението.", ifRejected: `Предложението отпада и се гласува текстът на комисията за ${sn}.` }; }
       else if (val) { rule = "стойност"; r = { what: `${by} ${verb} в ${sn}: ${val.join("; ")}.`, ifPassed: "Стойността в закона се променя, както е посочено.", ifRejected: `Предложението отпада и се гласува текстът на комисията за ${sn}.` }; }
     } else if (com && !/предложение от/i.test(v.title)) {
-      const cur = ruleCurrency(com), ren = !cur && ruleRename(com), val = !cur && !ren && ruleValue(com), force = !cur && !ren && !val && ruleForce(com), tab = !cur && !ren && !val && !force && ruleTable(com);
-      if (cur) { rule = "левове→евро"; const c = currencyText(cur); r = { what: `${sn}: ${c.what}`, ifPassed: c.effect, ifRejected: "Сумите остават в левове, както са сега." }; }
+      const rep = ruleRepeal(com);
+      if (rep) { rule = "отмяна"; r = { what: `${sn} отменя ${rep}: този текст изчезва от закона.`, ifPassed: `${rep[0].toUpperCase() + rep.slice(1)} се отменя.`, ifRejected: `${rep[0].toUpperCase() + rep.slice(1)} остава в сила.` }; }
+      const cur = !rep && ruleCurrency(com), ren = !rep && !cur && ruleRename(com), val = !cur && !ren && ruleValue(com), force = !cur && !ren && !val && ruleForce(com), tab = !cur && !ren && !val && !force && ruleTable(com);
+      if (rep) {}
+      else if (cur) { rule = "левове→евро"; const c = currencyText(cur); r = { what: `${sn}: ${c.what}`, ifPassed: c.effect, ifRejected: "Сумите остават в левове, както са сега." }; }
       else if (ren) { rule = "смяна на думи"; r = { what: `${sn} сменя думи в текста на закона: ${ren.map((x) => `„${x.a}“ става „${x.b}“`).join("; ")}. Други промени в този текст няма.`, ifPassed: "В закона вече пише новият израз.", ifRejected: "В този текст остава досегашният израз." }; }
       else if (val) { rule = "стойност"; r = { what: `${sn}: ${val.join("; ")}.`, ifPassed: "Новата стойност влиза в закона.", ifRejected: "Остава досегашната стойност." }; }
       else if (force) { rule = "влизане в сила"; r = { what: `${sn} определя кога законът влиза в сила: ${force.from}${force.rest ? `, ${force.rest}` : ""}.`, ifPassed: `Законът се прилага ${force.from}.`, ifRejected: "Законът нямаше да има определена дата на влизане в сила." }; }
