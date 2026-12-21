@@ -1,0 +1,80 @@
+// Докладите за второ гласуване (data/bills-src/r2/*.txt) → по параграфи: текстът на вносителя, предложенията на
+// депутатите (кой, какво, позиция на комисията) и окончателната редакция на комисията. После всяко гласуване
+// „… второ гласуване – параграф N – предложение от X“ се свързва с точното предложение.
+// Изход: data/proposals/{billId}.json и data/proposals/votes.json ({ voteId: { bill, n, p } }).
+import { mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
+
+const DIR = "data/bills-src/r2";
+const OUT = "data/proposals";
+mkdirSync(OUT, { recursive: true });
+const clip = (s, n) => (s.length > n ? s.slice(0, n).replace(/\s+\S*$/, "") + " …" : s);
+
+function parse(text) {
+  const lines = text.split("\n").map((l) => l.trim()).filter(Boolean);
+  const secs = [];
+  let cur = null, prop = null, mode = "orig", redN = null;
+  const start = (n) => { cur = { n, orig: [], props: [], committee: null, redaction: [] }; secs.push(cur); prop = null; mode = "orig"; };
+  for (const l of lines) {
+    const m = l.match(/^§\s*(\d+[а-я]?)\.\s/);
+    const red = l.match(/Комисията (подкрепя по принцип[^.]*?и )?предлага (следната редакция|да се създад[еа] нов|да се създаде)[^§]*§\s*(\d+[а-я]?)/i);
+    if (red) { if (!cur || cur.n !== red[3]) start(red[3]); cur.committee = "редакция"; mode = "red"; redN = red[3]; prop = null; continue; }
+    if (m && !(mode === "red" && m[1] === redN)) { if (!cur || mode !== "orig" || cur.n !== m[1]) start(m[1]); cur.orig.push(l); continue; }
+    if (m && mode === "red") { cur.redaction.push(l); continue; }
+    const pm = l.match(/^Предложение от (?:нар\. ?пр\.|народн(?:ия|ите) представител[и]?) ([^:]+?):?$/i);
+    if (pm && cur) { prop = { by: pm[1].replace(/\s+и група народни представители/, " и група н.п.").trim(), text: [], stance: null }; cur.props.push(prop); mode = "prop"; continue; }
+    const st = l.match(/^Комисията (не подкрепя|подкрепя по принцип|подкрепя|оттегля)[^.]*предложението/i);
+    if (st && prop) { prop.stance = /не подкрепя/i.test(st[1]) ? "не подкрепя" : /по принцип/i.test(st[1]) ? "подкрепя по принцип" : "подкрепя"; prop.note = l; prop = null; mode = "after"; continue; }
+    const ok = l.match(/^Комисията подкрепя текста на вносителя за § ?(\d+[а-я]?)/i);
+    if (ok && cur) { cur.committee = "вносител"; mode = "after"; prop = null; continue; }
+    if (/^Комисията (предлага|не подкрепя текста)/i.test(l) && cur) { cur.committee ??= l; mode = "after"; continue; }
+    if (mode === "prop" && prop) prop.text.push(l);
+    else if (mode === "red" && cur) cur.redaction.push(l);
+    else if (mode === "orig" && cur) cur.orig.push(l);
+  }
+  return secs.map((s) => ({ n: s.n, orig: clip(s.orig.join("\n"), 6000), committee: s.committee, redaction: clip(s.redaction.join("\n"), 6000),
+    props: s.props.map((p) => ({ by: p.by, text: clip(p.text.join("\n"), 4000), stance: p.stance })) }));
+}
+
+// Законите и гласуванията
+const P = JSON.parse(readFileSync("data/parliament-ns52.json", "utf8"));
+const key = (t) => t.toLowerCase().replace(/законопроект за изменение и допълнение на|законопроект за изменение на|законопроект за допълнение на|общ законопроект за изменение и допълнение на|законопроект за|зид на|зи на|зд на|закон за/g, " ")
+  .replace(/закона за|кодекса|кодекс/g, " ").replace(/[^а-я ]/g, " ").split(/\s+/).filter((w) => w.length > 3).map((w) => w.slice(0, 6)).join(" ");
+const bills = {};
+for (const f of readdirSync(DIR)) {
+  const id = f.split("-")[0];
+  const meta = JSON.parse(readFileSync(`data/bills-src/${id}.json`, "utf8"));
+  const secs = parse(readFileSync(`${DIR}/${f}`, "utf8"));
+  if (!secs.length) continue;
+  // при няколко доклада за един законопроект — по-дългият (обикновено водещата комисия)
+  if (bills[id] && bills[id].secs.length >= secs.length) continue;
+  bills[id] = { id: Number(id), title: meta.title, url: meta.url, k: key(meta.title), secs };
+}
+const votes = {};
+const seenP = {};
+P.votes.sort((a, b) => a.date.localeCompare(b.date) || a.item - b.item);
+let linked = 0, tried = 0;
+for (const v of P.votes) {
+  const m = v.title.match(/^(.*?)\s+[-–]\s+второ гласуване\s+[-–]\s+(?:параграф|§)\s*(\d+[а-я]?)(?:\s+[-–]\s+(нов))?(?:\s+[-–]\s+предложение от (.+))?$/i);
+  if (!m) continue;
+  tried++;
+  const k = key(m[1]);
+  const b = Object.values(bills).find((x) => x.k === k) ?? Object.values(bills).find((x) => x.k.startsWith(k) || k.startsWith(x.k));
+  if (!b) continue;
+  const s = b.secs.find((x) => x.n === m[2]);
+  if (!s) continue;
+  let pi = -1;
+  if (m[4]) {
+    const sur = m[4].replace(/\s+и група.*$/i, "").trim().split(/\s+/).pop().toLowerCase();
+    // едно и също лице може да има няколко предложения по един параграф: гласуват се поред
+    const ck = `${b.id}|${s.n}|${sur}`;
+    const nth = (seenP[ck] = (seenP[ck] ?? -1) + 1);
+    const idx = s.props.map((p, i) => (p.by.toLowerCase().includes(sur) ? i : -1)).filter((i) => i >= 0);
+    pi = idx[Math.min(nth, idx.length - 1)] ?? -1;
+  }
+  votes[v.id] = { bill: b.id, n: s.n, p: pi };
+  linked++;
+}
+for (const b of Object.values(bills)) { delete b.k; writeFileSync(`${OUT}/${b.id}.json`, JSON.stringify(b)); }
+writeFileSync(`${OUT}/votes.json`, JSON.stringify(votes));
+const props = Object.values(bills).reduce((a, b) => a + b.secs.reduce((x, s) => x + s.props.length, 0), 0);
+console.log(`Доклади: ${Object.keys(bills).length}; параграфи: ${Object.values(bills).reduce((a, b) => a + b.secs.length, 0)}; предложения: ${props}; гласувания по параграф: ${tried}, свързани: ${linked}; с намерено предложение: ${Object.values(votes).filter((x) => x.p >= 0).length}`);

@@ -5,6 +5,8 @@ import { Page, SectionTitle, Title } from "@/components/ui";
 import { explain } from "@/lib/voteExplain";
 import { getLaw, paragraphKey, type ParagraphNote } from "@/lib/laws";
 import { LawAnalysis, OutcomeList } from "@/components/LawAnalysis";
+import { data } from "@/lib/data";
+import PLAIN from "@/content/vote-plain.json";
 import { MPS, PARLIAMENT_SOURCE, PARTIES, VOTES, VOTE_LABEL, type VoteCode, formatDate, getVote, partyBreakdown, partyName, partyPosition } from "@/lib/parliament";
 
 export function generateStaticParams() {
@@ -40,6 +42,15 @@ export default async function Glasuvane({ params }: { params: Promise<{ id: stri
   const matches = parObj && ((parObj.kind === "proposal") === isAmendment);
   const eff = whole ? law?.effects : matches ? { ifPassed: parObj.ifPassed, ifRejected: parObj.ifRejected } : undefined;
   const lawEff = law?.effects;
+  // Текстовете от доклада на комисията за второ гласуване (scripts/build-proposals.mjs) и обяснението на прост език (content/vote-plain.json).
+  type Sec = { n: string; orig: string; committee: string | null; redaction: string; props: { by: string; text: string; stance: string | null }[] };
+  const link = (await data<Record<string, { bill: number; n: string; p: number }>>("proposals/votes.json"))?.[v.id];
+  const bill = link ? await data<{ id: number; title: string; url: string; secs: Sec[] }>(`proposals/${link.bill}.json`) : null;
+  const sec = bill?.secs.find((x) => x.n === link?.n);
+  const prop = sec && link && link.p >= 0 ? sec.props[link.p] : undefined;
+  const comText = sec ? (sec.redaction || sec.orig) : "";
+  const plain = (PLAIN as Record<string, { what: string; ifPassed?: string; ifRejected?: string; who?: string }>)[v.id];
+  const short = (t: string, n = 260) => (t.length > n ? t.slice(0, n).replace(/\s+\S*$/, "") + " …" : t);
 
   return (
     <Page>
@@ -60,7 +71,11 @@ export default async function Glasuvane({ params }: { params: Promise<{ id: stri
       <section className="grid gap-5 lg:grid-cols-3 mb-12">
         <div className="lg:col-span-3 bg-surface rounded-xl p-6">
           <h2 className="display text-[2rem] mb-3">За какво е това гласуване</h2>
-          <p className="text-[18px] max-w-3xl">{ex.what}</p>
+          {plain ? <>
+            <p className="text-[18px] max-w-3xl">{plain.what}</p>
+            {plain.who && <p className="text-[16px] max-w-3xl mt-3"><b>Кого засяга:</b> {plain.who}</p>}
+            <p className="text-sm text-muted max-w-3xl mt-3">{ex.what}</p>
+          </> : <p className="text-[18px] max-w-3xl">{ex.what}</p>}
           {parNote && (
             <div className="mt-4 border-l-4 border-red pl-4 max-w-3xl">
               <p className="text-sm font-semibold mb-1">Какво пише в § {par}</p>
@@ -73,12 +88,16 @@ export default async function Glasuvane({ params }: { params: Promise<{ id: stri
         </div>
         <div className={`rounded-xl p-5 ${passed ? "bg-[#2f9e6a] text-white" : "bg-white ring-1 ring-rule"}`}>
           <p className="font-semibold mb-1">Ако се приеме{passed && ": това се случи"}</p>
-          {eff ? <p className="text-xs opacity-80">Процедурно: {ex.ifYes}</p> : <p className="text-[15px]">{ex.ifYes}</p>}
+          {plain?.ifPassed ? <p className="text-[15px]">{plain.ifPassed}</p>
+            : prop ? <p className="text-[15px]">Влиза предложението на {prop.by.replace(/ и група н\.п\.$/, "")}: „{short(prop.text)}“</p>
+            : eff ? <p className="text-xs opacity-80">Процедурно: {ex.ifYes}</p> : <p className="text-[15px]">{ex.ifYes}</p>}
           {eff && <OutcomeList o={eff.ifPassed} onDark={passed} />}
         </div>
         <div className={`rounded-xl p-5 ${!passed ? "bg-[#d2353f] text-white" : "bg-white ring-1 ring-rule"}`}>
           <p className="font-semibold mb-1">Ако се отхвърли{!passed && ": това се случи"}</p>
-          {eff ? <p className="text-xs opacity-80">Процедурно: {ex.ifNo}</p> : <p className="text-[15px]">{ex.ifNo}</p>}
+          {plain?.ifRejected ? <p className="text-[15px]">{plain.ifRejected}</p>
+            : prop && comText ? <p className="text-[15px]">Предложението отпада. Остава текстът на комисията за § {sec!.n}: „{short(comText)}“</p>
+            : eff ? <p className="text-xs opacity-80">Процедурно: {ex.ifNo}</p> : <p className="text-[15px]">{ex.ifNo}</p>}
           {eff && <OutcomeList o={eff.ifRejected} onDark={!passed} />}
         </div>
         <div className="rounded-xl p-5 bg-white ring-1 ring-rule">
@@ -95,6 +114,35 @@ export default async function Glasuvane({ params }: { params: Promise<{ id: stri
           )}
         </div>
       </section>
+
+      {sec && (
+        <section className="mb-12 max-w-6xl">
+          <SectionTitle>Текстовете, за които се гласува</SectionTitle>
+          <p className="text-sm text-muted mb-3">От <a href={bill!.url} target="_blank" rel="noreferrer">доклада на комисията за второ гласуване</a>, § {sec.n}. Номерацията е по доклада.</p>
+          <div className={`grid gap-4 ${prop ? "lg:grid-cols-2" : ""}`}>
+            {prop && (
+              <div className="ring-1 ring-rule rounded-sm p-4 bg-white border-t-4 border-t-[#d2353f]">
+                <p className="font-semibold">Предложението на {prop.by}</p>
+                {prop.stance && <p className="text-sm text-muted">Комисията: {prop.stance} предложението.</p>}
+                <p className="text-[15px] mt-2 whitespace-pre-line">{prop.text}</p>
+              </div>
+            )}
+            <div className="ring-1 ring-rule rounded-sm p-4 bg-white border-t-4 border-t-green">
+              <p className="font-semibold">{sec.redaction ? "Текстът, предложен от комисията" : "Текстът на вносителя, подкрепен от комисията"}</p>
+              <details className="mt-2" open={comText.length < 900}>
+                <summary className="cursor-pointer text-sm text-muted">{comText.length < 900 ? "Текст" : "Покажи целия текст"}</summary>
+                <p className="text-[15px] mt-2 whitespace-pre-line">{comText}</p>
+              </details>
+            </div>
+          </div>
+          {sec.props.length > (prop ? 1 : 0) && (
+            <details className="mt-4">
+              <summary className="cursor-pointer text-sm font-semibold">Всички предложения по § {sec.n} ({sec.props.length})</summary>
+              <ul className="mt-2 space-y-3">{sec.props.map((p, i) => <li key={i} className="text-[15px]"><b>{p.by}</b>{p.stance ? ` (комисията ${p.stance})` : ""}: <span className="whitespace-pre-line">{short(p.text, 600)}</span></li>)}</ul>
+            </details>
+          )}
+        </section>
+      )}
 
       {law && (
         <section className="mb-12 max-w-4xl">
