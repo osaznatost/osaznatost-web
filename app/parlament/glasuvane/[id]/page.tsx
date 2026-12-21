@@ -9,6 +9,8 @@ import { data } from "@/lib/data";
 import PLAIN from "@/content/vote-plain.json";
 import { MPS, PARLIAMENT_SOURCE, PARTIES, VOTES, VOTE_LABEL, type VoteCode, formatDate, getVote, partyBreakdown, partyName, partyPosition } from "@/lib/parliament";
 
+const TITLE_RULES = new Set(["процедура", "ратификация", "инвестиционен проект", "избор", "процедурни правила", "одит", "пълномощия", "делегация", "комисия", "програма", "анблок"]);
+
 export function generateStaticParams() {
   return VOTES.map((v) => ({ id: v.id }));
 }
@@ -79,10 +81,10 @@ export default async function Glasuvane({ params }: { params: Promise<{ id: stri
           <h2 className="display text-[2rem] mb-3">За какво е това гласуване</h2>
           {plain ? <>
             <p className="text-[18px] max-w-3xl">{plain.what}</p>
-            {rules && <p className="text-xs text-muted max-w-3xl mt-2">{rules.src && rules.rule === "мотиви" ? <>Обяснено автоматично, без AI: дословен цитат от <a className="underline" href={rules.src}>мотивите на вносителя</a>. Това е позицията на вносителя, не проверен факт.</> : rules.src ? <>Обяснено автоматично, без AI: цитат от <a className="underline" href={rules.src}>стенограмата на заседанието</a> (думите на председателя преди гласуването; резултатът съвпада с поименното гласуване).</> : <>Обяснено автоматично от текста на доклада на комисията, без AI (правило „{rules.rule}“).</>}</p>}
+            {rules && <p className="text-xs text-muted max-w-3xl mt-2">{rules.src && rules.rule === "мотиви" ? <>Обяснено автоматично, без AI: дословен цитат от <a className="underline" href={rules.src}>мотивите на вносителя</a>. Това е позицията на вносителя, не проверен факт.</> : rules.src ? <>Обяснено автоматично, без AI: цитат от <a className="underline" href={rules.src}>стенограмата на заседанието</a> (резултатът в стенограмата съвпада с поименното гласуване).</> : TITLE_RULES.has(rules.rule) ? <>Обяснено автоматично, без AI, по официалното заглавие на гласуването (правило „{rules.rule}“).</> : <>Обяснено автоматично от текста на доклада на комисията, без AI (правило „{rules.rule}“).</>}</p>}
             {rules && aiPlain && <p className="text-[16px] max-w-3xl mt-3"><b>По-подробно:</b> {aiPlain.what}</p>}
             {plain.who && <p className="text-[16px] max-w-3xl mt-3"><b>Кого засяга:</b> {plain.who}</p>}
-            {aiPlain && <p className="text-xs text-muted max-w-3xl mt-2">{rules ? "„По-подробно“ и „Кого засяга“ са преразказ" : "Преразказ"} с помощта на AI по доклада на комисията. {check?.ok ? "Всички числа и партии в него са проверени автоматично срещу доклада и списъка на депутатите." : check ? `Не открихме в доклада: ${check.unverified?.join(", ")}. Сверете с текстовете по-долу.` : ""}</p>}
+            {aiPlain && <p className="text-xs text-muted max-w-3xl mt-2">{rules ? "„По-подробно“ и „Кого засяга“ са преразказ" : "Преразказ"} с помощта на AI по официалните документи (доклад на комисията, законопроект или стенограма). {check?.ok ? "Всички числа и партии в него са проверени автоматично срещу доклада и списъка на депутатите." : check ? `Не открихме в доклада: ${check.unverified?.join(", ")}. Сверете с текстовете по-долу.` : ""}</p>}
             <p className="text-sm text-muted max-w-3xl mt-3">{ex.what}</p>
           </> : <p className="text-[18px] max-w-3xl">{ex.what}</p>}
           {parNote && (
