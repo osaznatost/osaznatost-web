@@ -27,7 +27,8 @@ function parse(text) {
     const pm = l.match(/^Предложение (?:от|на) (?:нар\.\s?пр\.|н\.\s?п\.|народн(?:ия|ите) представител(?:и)?)\s*(.+?)\s*:?\s*$/i);
     if (pm && cur) {
       const by = pm[1].replace(/,?\s*направено.*$/i, "").replace(/\s*\(№[^)]*\)/g, "").replace(/\s+и\s+гр\.\s?н\.\s?пр\.?/i, " и група н.п.").replace(/:$/, "").replace(/\s+и група народни представители/, " и група н.п.").trim();
-      prop = { by, text: [], stance: null }; cur.props.push(prop); mode = "prop"; continue;
+      const no = pm[1].match(/№\s*[\d-]*?(\d{3})\s*\)/)?.[1];
+      prop = { by, no, text: [], stance: null }; cur.props.push(prop); mode = "prop"; continue;
     }
     const st = l.match(/^Комисията (не подкрепя|подкрепя по принцип|подкрепя|оттегля)[^.]*предложението/i);
     if (st && prop) { prop.stance = /не подкрепя/i.test(st[1]) ? "не подкрепя" : /по принцип/i.test(st[1]) ? "подкрепя по принцип" : "подкрепя"; prop.note = l; prop = null; mode = "after"; continue; }
@@ -49,7 +50,7 @@ function parse(text) {
     if (s.committee) m.committee = s.committee;
   }
   return merged.map((s) => ({ n: s.n, orig: clip(s.orig.join("\n"), 6000), committee: s.committee, redaction: clip(s.redaction.join("\n"), 6000),
-    props: s.props.map((p) => ({ by: p.by, text: clip(p.text.join("\n"), 4000), stance: p.stance })) }));
+    props: s.props.map((p) => ({ by: p.by, ...(p.no ? { no: p.no } : {}), text: clip(p.text.join("\n"), 4000), stance: p.stance })) }));
 }
 
 // Законите и гласуванията
@@ -87,12 +88,14 @@ for (const v of P.votes) {
   if (!s) continue;
   let pi = -1;
   if (m[5]) {
-    const sur = m[5].replace(/\s+и група.*$/i, "").trim().split(/\s+/).pop().toLowerCase();
+    const nos = [...m[5].matchAll(/(?:№|\.\.\.|-\s*)\s*(\d{3})\b/g)].map((x) => x[1]);
+    const sur = m[5].replace(/\s*\(№.*$/, "").replace(/\s+(?:и група|за редакция|т\.|ал\.).*$/i, "").trim().split(/\s+/).pop().toLowerCase();
+    const byNo = nos.length ? s.props.findIndex((p) => p.no && nos.includes(p.no)) : -1;
     // едно и също лице може да има няколко предложения по един параграф: гласуват се поред
     const ck = `${b.id}|${s.n}|${sur}`;
     const nth = (seenP[ck] = (seenP[ck] ?? -1) + 1);
     const idx = s.props.map((p, i) => (p.by.toLowerCase().includes(sur) ? i : -1)).filter((i) => i >= 0);
-    pi = idx[Math.min(nth, idx.length - 1)] ?? -1;
+    pi = byNo >= 0 ? byNo : (idx[Math.min(nth, idx.length - 1)] ?? -1);
   }
   votes[v.id] = { bill: b.id, n: s.n, p: pi };
   linked++;
