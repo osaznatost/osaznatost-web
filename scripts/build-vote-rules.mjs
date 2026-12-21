@@ -1,0 +1,174 @@
+// Обяснения на гласуванията БЕЗ AI: само правила върху текста от доклада на комисията за второ гласуване.
+// Всичко в изхода идва дословно или чрез пресмятане от: заглавието на гласуването, текста на предложението,
+// текста на комисията и списъка на депутатите. Когато текстът не попада в нито едно правило, обяснение няма.
+// Изход: data/vote-rules.json { voteId: { rule, what, ifPassed, ifRejected } }.
+import { readFileSync, writeFileSync, existsSync } from "node:fs";
+
+const P = JSON.parse(readFileSync("data/parliament-ns52.json", "utf8"));
+const LINK = JSON.parse(readFileSync("data/proposals/votes.json", "utf8"));
+const RATE = 1.95583;
+const bills = {};
+const bill = (id) => (bills[id] ??= existsSync(`data/proposals/${id}.json`) ? JSON.parse(readFileSync(`data/proposals/${id}.json`, "utf8")) : null);
+
+const PARTY = { "ГЕРБ - СДС": "ГЕРБ–СДС", "ВЪЗРАЖДАНЕ": "Възраждане" };
+function party(name) {
+  const parts = name.trim().split(/\s+/);
+  if (parts.length < 2) return null;
+  const f = parts[0], l = parts.at(-1);
+  const ps = new Set(P.mps.filter((m) => m.name.startsWith(f + " ") && m.name.endsWith(" " + l)).map((m) => PARTY[m.party] ?? m.party));
+  return ps.size === 1 ? [...ps][0] : null;
+}
+function who(by) {
+  const main = by.replace(/\s+и група н\.п\.?$/i, "").trim();
+  const names = main.split(/,\s*|\s+и\s+/).filter((x) => /^[А-Я]/.test(x));
+  const ps = names.map(party);
+  const group = /и група/i.test(by) ? " и група народни представители" : "";
+  const uniq = [...new Set(ps.filter(Boolean))];
+  const label = uniq.length === 1 ? `${main}${group} (${uniq[0]})` : names.map((n, i) => (ps[i] ? `${n} (${ps[i]})` : n)).join(", ") + group;
+  return { text: label, many: names.length > 1 || Boolean(group) };
+}
+const num = (s) => {
+  const t = s.replace(/[\s\u00a0]/g, "").replace(/,/g, ".");
+  const v = Number(t);
+  return Number.isFinite(v) ? v : null;
+};
+const fmt = (v) => (Math.round(v * 100) / 100).toLocaleString("bg-BG");
+const clean = (t) => t.replace(/\s+/g, " ").trim();
+const secName = (n) => (String(n).startsWith("чл") ? `чл. ${String(n).slice(2)}` : `§ ${n}`);
+
+// --- правила върху текст ---
+// 1) „… да отпадне / се заличава / се отменя“ (цял параграф или член)
+function ruleDelete(t) {
+  const m = clean(t).match(/^(?:I\.\s*)?(Параграф|§|Член|Чл\.)\s*(\d+[а-я]?)(?:\s+(?:от\s+[^.]{0,60}|по вносител))?\s+(?:да\s+)?(отпадне|отпада|се заличава|се отменя|да се заличи)\.?$/i);
+  return m ? { obj: `${/член|чл/i.test(m[1]) ? "чл." : "§"} ${m[2]}` } : null;
+}
+// 2) само смяна на сумите от левове в евро
+function ruleCurrency(t) {
+  const c = clean(t);
+  const pairs = [...c.matchAll(/(?:думите|думата|числото)?\s*„(?:от\s+)?([\d\s.,]+?)(?:\s*до\s*([\d\s.,]+?))?\s*(?:хил\.\s*)?(?:лв|лева)\.?[“”"]\s*се\s+заменя(?:т)?\s+(?:съответно\s+)?(?:с|със)\s+„(?:от\s+)?([\d\s.,]+?)(?:\s*до\s*([\d\s.,]+?))?\s*(?:хил\.\s*)?евро[“”"]/gi)];
+  const same = /(навсякъде\s+)?(думата|съкращението)\s+„лв\.?[“”"]\s+се\s+заменя\s+с\s+„евро[“”"]/i.test(c);
+  if (!pairs.length && !same) return null;
+  // текстът трябва да е само това (без нови алинеи и други промени)
+  if (/създава се|се създават|се изменя така|отменя|заличава/i.test(c)) return null;
+  const rows = [];
+  for (const p of pairs) {
+    for (const [a, b] of [[p[1], p[3]], [p[2], p[4]]]) {
+      if (!a || !b) continue;
+      const x = num(a), y = num(b);
+      if (x == null || y == null || !x) continue;
+      rows.push({ x, y, k: (y * RATE) / x });
+    }
+  }
+  let kind;
+  if (same && !rows.length) kind = "same";
+  else if (rows.length && rows.every((r) => Math.abs(r.k - 1) < 0.02)) kind = "exact";
+  else if (rows.length && rows.every((r) => Math.abs(r.k - RATE) < 0.02)) kind = "same";
+  else if (rows.length) kind = "mixed";
+  else return null;
+  return { kind, rows };
+}
+function currencyText(cur) {
+  const ex = cur.rows.slice(0, 3).map((r) => `${fmt(r.x)} лв. → ${fmt(r.y)} €`).join("; ");
+  if (cur.kind === "exact") return { what: `Сумите се превръщат от левове в евро точно по официалния курс (1 € = 1,95583 лв.)${ex ? `: ${ex}` : ""}. Реално не се променят.`, effect: "Сумите остават реално същите, само са в евро." };
+  if (cur.kind === "same") return { what: `Думата „лв.“ се сменя с „евро“, а числата остават същите${ex ? ` (${ex})` : ""}. Тъй като 1 € = 1,95583 лв., сумите реално стават почти 2 пъти по-високи.`, effect: "Сумите реално се увеличават почти двойно." };
+  const r = cur.rows.map((r) => `${fmt(r.x)} лв. → ${fmt(r.y)} € (${r.k > 1 ? "+" : ""}${Math.round((r.k - 1) * 100)}% реално)`).slice(0, 4).join("; ");
+  return { what: `Сумите се записват в евро и се променят: ${r}. Сравнението е по курса 1 € = 1,95583 лв.`, effect: "Сумите се променят, както е посочено." };
+}
+// 3) само смяна на наименование („А“ се заменя с „Б“), без числа
+function ruleRename(t) {
+  const c = clean(t);
+  if (/създава се|се създават|се изменя така|отменя/i.test(c)) return null;
+  const ps = [...c.matchAll(/(?:думите|думата|абревиатурата|съкращението)\s+„([^“”"]{2,140})[“”"]\s+се\s+заменя(?:т)?\s+(?:със|с)\s+„([^“”"]{2,140})[“”"]/gi)];
+  if (!ps.length) return null;
+  if (ps.some((p) => /\d/.test(p[1] + p[2]))) return null;
+  const uniq = [...new Map(ps.map((p) => [p[1].trim() + "→" + p[2].trim(), p])).values()];
+  if (uniq.length > 3) return null;
+  return uniq.map((p) => ({ a: p[1].trim(), b: p[2].trim() }));
+}
+// 4) кратка смяна на число/срок/процент („5 на сто“ → „7 на сто“, „една година“ → „шест месеца“)
+function ruleValue(t) {
+  const c = clean(t);
+  if (c.length > 420 || /създава се|се създават|се изменя така|отменя/i.test(c)) return null;
+  const ps = [...c.matchAll(/(?:думите|думата|числото)\s+„([^“”"]{1,40})[“”"]\s+се\s+заменя(?:т)?\s+(?:със|с)\s+„([^“”"]{1,40})[“”"]/gi)];
+  if (!ps.length || ps.length > 2) return null;
+  if (!ps.every((p) => /\d|година|месец|ден|седмиц|сто/i.test(p[1] + p[2]))) return null;
+  if (ps.some((p) => /лв|евро/i.test(p[1] + p[2]))) return null;
+  return ps.map((p) => {
+    const x = num(p[1].match(/[\d.,\s]+/)?.[0] ?? ""), y = num(p[2].match(/[\d.,\s]+/)?.[0] ?? "");
+    const pct = x && y && /сто|%/.test(p[1] + p[2]) ? ` (${y > x ? "увеличение" : "намаление"} с ${fmt(Math.abs(y - x))} процентни пункта)` : "";
+    return `„${p[1]}“ става „${p[2]}“${pct}`;
+  });
+}
+// 5) влизане в сила
+function ruleForce(t) {
+  const m = clean(t).match(/^§\s*\d+[а-я]?\.\s*(?:Законът|Кодексът)\s+влиза в сила\s+(от\s+[^,.]+?г\.|от деня на обнародването[^,.]*)(.*)$/i);
+  if (!m) return null;
+  return { from: m[1].replace(/\.$/, ""), rest: m[2].replace(/^,?\s*/, "").replace(/\.$/, "") };
+}
+// 6) таблица с числа (бюджети): „числото „A“ се заменя с „B““ по редове
+function ruleTable(t) {
+  const c = clean(t);
+  const ch = [...c.matchAll(/(?:ред|т\.)\s*([\dIVX.]*)\s*(?:„([^“”"„]{2,90})[“”"])?\s*(?:в колона \d\s*)?числото\s*„([\d\s.,]+)[“”"]\s*(?:се заменя|да се замени)\s*(?:с|със)\s*„?\s*([\d\s.,]+)/gi)];
+  if (!ch.length) return null;
+  const out = [], seen = new Set();
+  for (const m of ch) {
+    const a = num(m[3]), b = num(m[4]);
+    if (a == null || b == null || Math.abs(b - a) < 0.05) continue;
+    const name = (m[2] ?? `ред ${m[1]}`).trim();
+    if (seen.has(name)) continue;
+    seen.add(name);
+    const d = b - a, abs = Math.abs(d);
+    out.push(`„${name}“ ${d > 0 ? "+" : "−"}${abs >= 1000 ? fmt(abs / 1000) + " млн. €" : fmt(abs) + " хил. €"}`);
+    if (out.length >= 5) break;
+  }
+  return out.length ? out : null;
+}
+
+// --- процедурни гласувания по заглавие ---
+function ruleTitle(title) {
+  const t = title.split(/гласуване\s*-\s*/).pop();
+  if (/процедура за допускане в зал/i.test(t)) return { what: "Процедурно гласуване: дали в пленарната зала да присъстват външни лица (експерти от министерствата и институциите), докато се обсъжда законът.", ifPassed: "Експертите присъстват в залата.", ifRejected: "Експертите не присъстват." };
+  if (/процедура.*(удължаване|до приключване|до приемане)/i.test(t)) return { what: "Процедурно гласуване: заседанието да продължи след обичайния час, докато се приеме точката.", ifPassed: "Заседанието продължава.", ifRejected: "Заседанието приключва в обичайния час." };
+  if (/процедура.*пряко предаване/i.test(t)) return { what: "Процедурно гласуване: обсъждането да се предава пряко по Българската национална телевизия или радио.", ifPassed: "Обсъждането се излъчва пряко.", ifRejected: "Не се излъчва пряко." };
+  if (/процедура.*отлагане/i.test(t)) return { what: "Процедурно гласуване: гласуването да се отложи за по-късно.", ifPassed: "Гласуването се отлага.", ifRejected: "Гласуването продължава веднага." };
+  if (/допустимост/i.test(t)) return { what: "Процедурно гласуване: дали предложенията са допустими на второ четене, тоест дали не излизат извън обхвата на приетото на първо четене.", ifPassed: "Предложенията се гласуват по същество.", ifRejected: "Предложенията не се разглеждат." };
+  if (/^наименование\s*$/i.test(t.trim())) return { what: "Гласува се заглавието на закона. Това е първото гласуване на второ четене.", ifPassed: "Гласуването продължава по параграфите.", ifRejected: "Законът не може да продължи." };
+  return null;
+}
+
+const out = {};
+const stat = {};
+for (const v of P.votes) {
+  if (!/второ гласуване/.test(v.title)) continue;
+  let r = ruleTitle(v.title), rule = r ? "процедура" : null;
+  const link = LINK[v.id];
+  if (!r && link) {
+    const b = bill(link.bill);
+    const s = b?.secs.find((x) => x.n === link.n);
+    const prop = s && link.p >= 0 ? s.props[link.p] : null;
+    const com = s ? (s.redaction || s.orig) : "";
+    const sn = s ? secName(s.n) : "";
+    if (prop) {
+      const w = who(prop.by), by = w.text, verb = w.many ? "предлагат" : "предлага";
+      const del = ruleDelete(prop.text);
+      const cur = !del && ruleCurrency(prop.text);
+      const tab = !del && !cur && ruleTable(prop.text);
+      const val = !del && !cur && !tab && ruleValue(prop.text);
+      if (del) { rule = "отпадане"; r = { what: `${by} ${verb} ${del.obj} да отпадне от закона.`, ifPassed: `${del.obj} не влиза в закона.`, ifRejected: `Предложението отпада и се гласува текстът на комисията за ${sn}.` }; }
+      else if (cur) { rule = "левове→евро"; const c = currencyText(cur); r = { what: `${by} ${verb} за ${sn}: ${c.what.charAt(0).toLowerCase() + c.what.slice(1)}`, ifPassed: c.effect, ifRejected: `Предложението отпада и се гласува текстът на комисията за ${sn}.` }; }
+      else if (tab) { rule = "таблица"; r = { what: `${by} ${verb} промени в сумите на ${sn}: ${tab.join("; ")}.`, ifPassed: "Сумите в закона се променят, както е посочено.", ifRejected: "Предложението отпада и сумите остават според текста на комисията." }; }
+      else if (val) { rule = "стойност"; r = { what: `${by} ${verb} в ${sn}: ${val.join("; ")}.`, ifPassed: "Стойността в закона се променя, както е посочено.", ifRejected: `Предложението отпада и се гласува текстът на комисията за ${sn}.` }; }
+    } else if (com && !/предложение от/i.test(v.title)) {
+      const cur = ruleCurrency(com), ren = !cur && ruleRename(com), val = !cur && !ren && ruleValue(com), force = !cur && !ren && !val && ruleForce(com), tab = !cur && !ren && !val && !force && ruleTable(com);
+      if (cur) { rule = "левове→евро"; const c = currencyText(cur); r = { what: `${sn}: ${c.what}`, ifPassed: c.effect, ifRejected: "Сумите остават в левове, както са сега." }; }
+      else if (ren) { rule = "смяна на думи"; r = { what: `${sn} сменя думи в текста на закона: ${ren.map((x) => `„${x.a}“ става „${x.b}“`).join("; ")}. Други промени в този текст няма.`, ifPassed: "В закона вече пише новият израз.", ifRejected: "В този текст остава досегашният израз." }; }
+      else if (val) { rule = "стойност"; r = { what: `${sn}: ${val.join("; ")}.`, ifPassed: "Новата стойност влиза в закона.", ifRejected: "Остава досегашната стойност." }; }
+      else if (force) { rule = "влизане в сила"; r = { what: `${sn} определя кога законът влиза в сила: ${force.from}${force.rest ? `, ${force.rest}` : ""}.`, ifPassed: `Законът се прилага ${force.from}.`, ifRejected: "Законът нямаше да има определена дата на влизане в сила." }; }
+      else if (tab) { rule = "таблица"; r = { what: `${sn} променя суми: ${tab.join("; ")}.`, ifPassed: "Сумите се променят, както е посочено.", ifRejected: "Сумите остават досегашните." }; }
+    }
+  }
+  if (r) { out[v.id] = { rule, ...r }; stat[rule] = (stat[rule] ?? 0) + 1; }
+}
+writeFileSync("data/vote-rules.json", JSON.stringify(out));
+const total = P.votes.filter((v) => /второ гласуване/.test(v.title)).length;
+console.log(`Гласувания на второ четене: ${total}; обяснени само с правила: ${Object.keys(out).length} (${Math.round((Object.keys(out).length / total) * 100)}%)`, stat);

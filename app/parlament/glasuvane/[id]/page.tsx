@@ -50,7 +50,12 @@ export default async function Glasuvane({ params }: { params: Promise<{ id: stri
   const prop = sec && link && link.p >= 0 ? sec.props[link.p] : undefined;
   const comText = sec ? (sec.redaction || sec.orig) : "";
   const secName = sec ? (sec.n.startsWith("чл") ? `чл. ${sec.n.slice(2)}` : `§ ${sec.n}`) : "";
-  const plain = (PLAIN as Record<string, { what: string; ifPassed?: string; ifRejected?: string; who?: string }>)[v.id];
+  const aiPlain = (PLAIN as Record<string, { what: string; ifPassed?: string; ifRejected?: string; who?: string }>)[v.id];
+  // Обяснение без AI: правила върху текста на доклада (scripts/build-vote-rules.mjs). Когато го има, то е основното.
+  const rules = (await data<Record<string, { rule: string; what: string; ifPassed: string; ifRejected: string }>>("vote-rules.json"))?.[v.id];
+  // Автоматична проверка на преразказа с AI: числата и партиите трябва да са в доклада (scripts/check-vote-plain.mjs).
+  const check = (await data<Record<string, { ok: boolean; unverified?: string[] }>>("vote-plain-check.json"))?.[v.id];
+  const plain = rules ? { what: rules.what, ifPassed: rules.ifPassed, ifRejected: rules.ifRejected, who: aiPlain?.who } : aiPlain;
   const short = (t: string, n = 260) => (t.length > n ? t.slice(0, n).replace(/\s+\S*$/, "") + " …" : t);
 
   return (
@@ -74,7 +79,10 @@ export default async function Glasuvane({ params }: { params: Promise<{ id: stri
           <h2 className="display text-[2rem] mb-3">За какво е това гласуване</h2>
           {plain ? <>
             <p className="text-[18px] max-w-3xl">{plain.what}</p>
+            {rules && <p className="text-xs text-muted max-w-3xl mt-2">Обяснено автоматично от текста на доклада на комисията, без AI (правило „{rules.rule}“).</p>}
+            {rules && aiPlain && <p className="text-[16px] max-w-3xl mt-3"><b>По-подробно:</b> {aiPlain.what}</p>}
             {plain.who && <p className="text-[16px] max-w-3xl mt-3"><b>Кого засяга:</b> {plain.who}</p>}
+            {aiPlain && <p className="text-xs text-muted max-w-3xl mt-2">{rules ? "„По-подробно“ и „Кого засяга“ са преразказ" : "Преразказ"} с помощта на AI по доклада на комисията. {check?.ok ? "Всички числа и партии в него са проверени автоматично срещу доклада и списъка на депутатите." : check ? `Не открихме в доклада: ${check.unverified?.join(", ")}. Сверете с текстовете по-долу.` : ""}</p>}
             <p className="text-sm text-muted max-w-3xl mt-3">{ex.what}</p>
           </> : <p className="text-[18px] max-w-3xl">{ex.what}</p>}
           {parNote && (
