@@ -196,7 +196,7 @@ for (const v of P.votes) {
       const w = who(prop.by), by = w.text, verb = w.many ? "предлагат" : "предлага";
       const del = ruleDelete(prop.text);
       const cur = !del && ruleCurrency(prop.text);
-      const tab = !del && !cur && ruleTable(prop.text);
+      const tab = !del && !cur && /хил\.\s*(евро|лв)|Сума \(хил/i.test((s?.orig ?? "") + (s?.redaction ?? "")) && ruleTable(prop.text);
       const val = !del && !cur && !tab && ruleValue(prop.text);
       const dif = !del && !cur && !tab && !val && com && ruleDiff(prop.text, com);
       if (del) { rule = "отпадане"; r = { what: `${by} ${verb} ${del.obj} да отпадне от закона.`, ifPassed: `${del.obj} не влиза в закона.`, ifRejected: `Предложението отпада и се гласува текстът на комисията за ${sn}.` }; }
@@ -207,7 +207,7 @@ for (const v of P.votes) {
     } else if (com && !/предложение от/i.test(v.title)) {
       const rep = ruleRepeal(com);
       if (rep) { rule = "отмяна"; r = { what: `${sn} отменя ${rep}: този текст изчезва от закона.`, ifPassed: `${rep[0].toUpperCase() + rep.slice(1)} се отменя.`, ifRejected: `${rep[0].toUpperCase() + rep.slice(1)} остава в сила.` }; }
-      const cur = !rep && ruleCurrency(com), ren = !rep && !cur && ruleRename(com), val = !cur && !ren && ruleValue(com), force = !cur && !ren && !val && ruleForce(com), tab = !cur && !ren && !val && !force && ruleTable(com);
+      const cur = !rep && ruleCurrency(com), ren = !rep && !cur && ruleRename(com), val = !cur && !ren && ruleValue(com), force = !cur && !ren && !val && ruleForce(com), tab = !cur && !ren && !val && !force && /хил\.\s*(евро|лв)|Сума \(хил/i.test(com) && ruleTable(com);
       if (rep) {}
       else if (cur) { rule = "левове→евро"; const c = currencyText(cur); r = { what: `${sn}: ${c.what}`, ifPassed: c.effect, ifRejected: "Сумите остават в левове, както са сега." }; }
       else if (ren) { rule = "смяна на думи"; r = { what: `${sn} сменя думи в текста на закона: ${ren.map((x) => `„${x.a}“ става „${x.b}“`).join("; ")}. Други промени в този текст няма.`, ifPassed: "В закона вече пише новият израз.", ifRejected: "В този текст остава досегашният израз." }; }
