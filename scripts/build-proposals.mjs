@@ -74,7 +74,7 @@ const seenP = {};
 P.votes.sort((a, b) => a.date.localeCompare(b.date) || a.item - b.item);
 let linked = 0, tried = 0;
 for (const v of P.votes) {
-  const m = v.title.match(/^(.*?)\s+[-–]\s+второ гласуване\s+[-–]\s+(параграф|§|член)\s*(\d+[а-я]?)(?:\s+[-–]\s+(нов))?(?:\s+[-–]\s+предложение от (.+))?$/i);
+  const m = v.title.match(/^(.*?)\s+[-–]\s+второ гласуване\s+[-–]\s+(параграф|§|член)\s*(\d+[а-я]?)(?:\s*\(става (?:параграф|§|член)[^)]*\))?(?:\s+[-–]\s+(нов))?(?:\s*\(става (?:параграф|§|член)[^)]*\))?(?:\s+[-–]\s+предложение от (.+))?$/i);
   if (!m) continue;
   tried++;
   const k = key(m[1]);
