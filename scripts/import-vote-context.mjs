@@ -43,7 +43,7 @@ for (let id = FROM; id <= TO; id++) {
   // дата: от стенограмата или от заглавието „… заседание … ДД месец ГГГГ“
   const day = String(j.Pl_Sten_date ?? "").slice(0, 10);
   const votes = P.votes.filter((v) => want.has(v.date) && v.date === day);
-  const res = [...text.matchAll(/Гласувал[и]?\s+(\d+)\s+народни\s+представители?:\s*за\s+(\d+),\s*против\s+(\d+),\s*въздържали\s+се\s+(\d+)/gi)];
+  const res = [...text.matchAll(/Гласувал[и]?\s+(\d+)\s+народни\s+представители?:\s*за\s+(\d+),\s*против\s+(\d+),\s*въздържал[и]?\s+се\s+(\d+)/gi)];
   for (const v of votes) {
     if (OUT[v.id] || !/Програма за работата/i.test(v.title) || !/предложение от/i.test(v.title) || /прегласуване/i.test(v.title)) continue;
     const t = v.tally;
@@ -100,6 +100,40 @@ for (let id = FROM; id <= TO; id++) {
     const seq = []; for (const [n, x] of pts) { if (n === seq.length + 1) seq.push(x); }
     if (seq.length < 2) continue;
     OUT[v.id] = { points: seq, url: `https://www.parliament.bg/bg/plenaryst/ns/52/ID/${id}` };
+    n++;
+  }
+}
+// решения на парламента: текстът след „Р Е Ш И:“, както е прочетен преди гласуването
+for (let id = FROM; id <= TO; id++) {
+  const f = `${CACHE}/${id}.json`;
+  if (!existsSync(f)) continue;
+  const j = JSON.parse(readFileSync(f, "utf8"));
+  const day = String(j.Pl_Sten_date ?? "").slice(0, 10);
+  const text = strip(j.Pl_Sten_body);
+  const res = [...text.matchAll(/Гласувал[и]?\s+(\d+)\s+народни\s+представители?:\s*за\s+(\d+|няма),\s*против\s+(\d+|няма),\s*въздържали\s+се\s+(\d+|няма)/gi)];
+  const nn = (x) => (x === "няма" ? 0 : +x);
+  for (const v of P.votes) {
+    if (v.date !== day || OUT[v.id] || !/^(Решение|Проект за решение|Декларация)/i.test(v.title) || /предложение|процедура|прегласуване/i.test(v.title)) continue;
+    const t = v.tally;
+    const hits = res.filter((m) => nn(m[2]) === t.yes && nn(m[3]) === t.no && nn(m[4]) === t.abstain);
+    if (hits.length !== 1) continue;
+    const k = res.indexOf(hits[0]);
+    const win = text.slice(k > 0 ? res[k - 1].index : Math.max(0, hits[0].index - 30000), hits[0].index);
+    const all = [...win.matchAll(/Р\s*Е\s*Ш\s*И\s*:/g)];
+    if (!all.length) continue;
+    const i = all.at(-1).index;
+    let dec = win.slice(i).replace(/^Р\s*Е\s*Ш\s*И\s*:\s*/, "").replace(/\s+/g, " ").trim();
+    dec = dec.split(/(?:Решението е прието|Уважаеми колеги|Моля,? (?:за )?режим|Моля, гласувайте|Подлагам|ПРЕДСЕДАТЕЛ|Благодаря|Гласувал)/)[0].trim().replace(/[“”"]+$/, "").trim();
+    if (dec.length < 30) continue;
+    // проверка: в текста трябва да има думи от заглавието на гласуването (иначе е друго решение)
+    const STOP = /^(решение|избиране|избор|приемане|народното|събрание|република|българия|комисия|комисията|относно|състав|ръководство|членове|постоянна|делегация)$/i;
+    const words = [...new Set(v.title.toLowerCase().replace(/[„“”"().,–-]/g, " ").split(/\s+/).filter((w) => w.length >= 6 && !STOP.test(w)))];
+    const low = dec.toLowerCase();
+    const hit = words.filter((w) => low.includes(w.slice(0, Math.max(5, w.length - 2)))).length;
+    const person = v.title.match(/[-–]\s*(?:избира\s+)?[А-Я][а-я]+\s+([А-Я][а-я]+(?:-[А-Я][а-я]+)?)\s*$/)?.[1];
+    if (person && !dec.includes(person)) continue;
+    if (words.length && hit / words.length < 0.5) { if (process.env.DEBUG) console.log("РЕШЕНИЕ не съвпада", v.id, hit, words.length); continue; }
+    OUT[v.id] = { decision: dec.length > 700 ? dec.slice(0, 700).replace(/\s+\S*$/, "") + " …" : dec, url: `https://www.parliament.bg/bg/plenaryst/ns/52/ID/${id}` };
     n++;
   }
 }
