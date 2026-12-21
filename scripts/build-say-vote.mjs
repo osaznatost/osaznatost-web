@@ -38,14 +38,15 @@ function turns(text) {
 }
 
 const TOPIC = /((?:законопроект|проект(?:ът)? на решение|проект за решение|проект на закон|проект на декларация|решение за|ратификация на|доклад(?:а)? (?:на|за))[^.;\n]{12,240})/gi;
-const NEG = /(няма да (го |я |ги )?подкреп(им|я)\b|не (го |я |ги )?подкрепя(ме|м)\b|не можем да (го |я |ги )?подкрепим|не ще подкрепим)/i;
+const NEG = /((?<![а-я])няма да (го |я |ги )?подкреп(им|я)(?![а-я])|(?<![а-я])не (го |я |ги )?подкрепя(ме|м)(?![а-я])|(?<![а-я])не можем да (го |я |ги )?подкрепим|(?<![а-я])не ще подкрепим)/i;
+const W = "(?![а-я])";
 const ST = [
-  ["против", /(ще гласува(ме|м) против|гласува(ме|м) против|ще бъдем против|ще гласува(ме|м) „?не“?|няма да (го |я |ги )?подкреп(им|я)\b|не (го |я |ги )?подкрепяме|не можем да (го |я |ги )?подкрепим)/i],
-  ["въздържал", /(ще се въздърж(им|а)|въздържаме се)/i],
-  ["за", /(ще (го |я |ги )?подкреп(им|я)|ще гласува(ме|м) „?за“?|подкрепяме (този|законопроекта|предложението|проекта|решението|доклада))/i],
+  ["против", /((?<![а-я])ще гласува(ме|м) против|(?<![а-я])гласува(ме|м) против|(?<![а-я])ще бъдем против|(?<![а-я])ще гласува(ме|м) „?не“?|(?<![а-я])няма да (го |я |ги )?подкреп(им|я)(?![а-я])|(?<![а-я])не (го |я |ги )?подкрепяме|(?<![а-я])не можем да (го |я |ги )?подкрепим)/i],
+  ["въздържал", /((?<![а-я])ще се въздърж(им|а)|(?<![а-я])въздържаме се)/i],
+  ["за", /((?<![а-я])ще (го |я |ги )?подкреп(им|я)(?![а-я])|(?<![а-я])ще гласува(ме|м) „?за“?|(?<![а-я])подкрепяме (този|законопроекта|предложението|проекта|решението|доклада))/i],
 ];
 // Условни и бъдещи изречения не са заявление за текущото гласуване.
-const SKIP = /(\bако\b|при условие|само ако|стига да|между първо и второ|на второ четене ще|на второ гласуване ще|в бъдеще|следващ(ия|ата) път|бихме подкрепили|бих подкрепил|бихме гласували)/i;
+const SKIP = /(предложени|чл\.|член|параграф|текст(а|ът|ове)|частта|поправк|(?<![а-я])ще подкрепят|(?<![а-я])ако(?![а-я])|при условие|само ако|стига да|между първо и второ|на второ четене ще|на второ гласуване ще|в бъдеще|следващ(ия|ата) път|бихме подкрепили|бих подкрепил|бихме гласували)/i;
 
 let miss = 0, n = 0;
 for (let id = S.last + 1; miss < 25; id++) {
@@ -127,7 +128,23 @@ for (const list of Object.values(byKey)) {
   const st = new Set(list.map((o) => o.stance).filter((s) => s !== "въздържал"));
   if (st.size > 1) shift.push({ mp: list[0].mp, name: list[0].name, party: list[0].party, topic: list[0].topic, items: list.sort((a, b) => a.date.localeCompare(b.date)).map(({ date, stance, text, url, vote }) => ({ date, stance, text, url, vote })) });
 }
-writeFileSync("data/say-vote.json", JSON.stringify({ updatedAt: new Date().toISOString().slice(0, 10), total: out.length, diff: out.filter((o) => o.match === "различно").length, items: out, shift }));
+// Промяна на гласа между първо и второ гласуване на един и същ закон (цялото гласуване, не по параграфи).
+const base = (t) => t.replace(/\s+[-–]\s+(първо|второ) гласуване.*$/i, "").trim().toLowerCase();
+const first = {}, second = {};
+for (const v of P.votes) {
+  if (/[-–]\s*първо гласуване\s*$/i.test(v.title)) first[base(v.title)] = v;
+  else if (/[-–]\s*второ гласуване\s*$/i.test(v.title)) second[base(v.title)] = v;
+}
+const flips = [];
+for (const [k, b] of Object.entries(second)) {
+  const a = first[k];
+  if (!a || a.date >= b.date) continue;
+  const ch = [];
+  P.mps.forEach((m, i) => { const x = a.v[i], y = b.v[i]; if ((x === "y" && y === "n") || (x === "n" && y === "y")) ch.push({ mp: m.id, name: m.name, party: m.party, from: VOTE[x], to: VOTE[y] }); });
+  if (ch.length) flips.push({ law: a.title.replace(/\s+[-–]\s+първо гласуване\s*$/i, ""), first: { id: a.id, date: a.date }, second: { id: b.id, date: b.date }, mps: ch });
+}
+console.log("Закони с променен глас между 1-во и 2-ро гласуване:", flips.length, "депутати:", flips.reduce((s, f) => s + f.mps.length, 0));
+writeFileSync("data/say-vote.json", JSON.stringify({ updatedAt: new Date().toISOString().slice(0, 10), total: out.length, diff: out.filter((o) => o.match === "различно").length, items: out, shift, flips }));
 console.log(`Свързани с гласуване: ${out.length}; различно: ${out.filter((o) => o.match === "различно").length}; отсъства: ${out.filter((o) => o.match === "отсъства").length}; промени на позицията: ${shift.length}`);
 for (const o of out.filter((o) => o.match === "различно").slice(0, 12)) console.log("РАЗЛИЧНО", o.date, o.name, "каза", o.stance, "гласува", o.vote, "|", o.conf, "|", o.topic.slice(0, 70), "|", o.voteTitle.slice(0, 70), "|", o.text);
 for (const o of out.filter((o) => o.match === "съвпада").slice(0, 5)) console.log("СЪВПАДА", o.date, o.name, o.stance, "|", o.topic.slice(0, 60), "|", o.voteTitle.slice(0, 60));
