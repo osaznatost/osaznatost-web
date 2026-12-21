@@ -103,7 +103,8 @@ const VERSION = 4;
 const noMotives = (id, x) => (x.mt ?? 0) < 3 && existsSync(`${DIR}/${id}.json`) && (JSON.parse(readFileSync(`${DIR}/${id}.json`, "utf8")).motives?.length ?? 0) < 500;
 // 21.12: неприетите законопроекти се опресняват на всеки 3 дни (за да дойдат докладите за второ гласуване).
 const stale = (x) => !x.final && !x.withdrawn && (!x.at || Date.now() - Date.parse(x.at) > 3 * 864e5);
-const todo = Object.entries(index.bills).filter(([id, x]) => !x.done || (x.v ?? 1) < VERSION || ((process.env.REFRESH || stale(x)) && !x.final) || noMotives(id, x))
+const IDS = new Set((process.env.IDS ?? "").split(/[ ,]+/).filter(Boolean));
+const todo = Object.entries(index.bills).filter(([id, x]) => IDS.has(id) || !x.done || (x.v ?? 1) < VERSION || ((process.env.REFRESH || stale(x)) && !x.final) || noMotives(id, x))
   .sort(([, a], [, b]) => Number(!!a.done) - Number(!!b.done) || String(b.date).localeCompare(String(a.date)));
 for (const [id] of todo) {
   if (Date.now() > deadline) break;
