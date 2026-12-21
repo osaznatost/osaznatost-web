@@ -16,6 +16,23 @@ const files = [];
 pages.add("/");
 // маршрути без готов HTML (динамични или служебни): приемаме ги по префикс
 const dynamicOk = [/^\/mesta\/[a-z]+\/[a-z]+\d+\/\d{5}$/, /^\/porachki\/dogovor\//, /^\/porachki\/firma\//, /^\/porachki\/vazlozhitel\//, /^\/lica\//, /^\/rss\//, /^\/api\//, /^\/tarsene/, /^\/sitemap\.xml$/, /^\/robots\.txt$/, /^\/opengraph-image/, /^\/_next\//, /^\/favicon/];
+// депутати: само id-та, които има в данните
+const MPIDS = new Set();
+for (const fn of ["data/parliament-ns52.json", "data/parliament-prev.json"]) { try { const j = JSON.parse(readFileSync(fn, "utf8")); for (const m of j.mps ?? []) MPIDS.add(String(m.id)); } catch { /* няма файл */ } }
+function routeExists(u) {
+  const segs = u.split("/").filter(Boolean);
+  if (segs[0] === "parlament" && segs[1] === "deputat" && segs[2]) return MPIDS.has(segs[2]) && segs.length === 3;
+  let dir = "app";
+  for (const sg of segs) {
+    if (!existsSync(dir)) return false;
+    const kids = readdirSync(dir).filter((x) => !x.startsWith("(") || true);
+    if (kids.includes(sg) && statSync(path.join(dir, sg)).isDirectory()) { dir = path.join(dir, sg); continue; }
+    const dyn = kids.find((x) => /^\[[^\].]+\]$/.test(x));
+    if (!dyn) return false;
+    dir = path.join(dir, dyn);
+  }
+  return existsSync(path.join(dir, "page.tsx")) || existsSync(path.join(dir, "route.ts"));
+}
 const broken = new Map();
 for (const f of files) {
   const html = readFileSync(f, "utf8");
@@ -26,6 +43,8 @@ for (const f of files) {
     // динамичен маршрут, който се генерира при първо отваряне (до него стои шаблон [параметър].html)
     const dir = path.join(ROOT, path.dirname(u));
     if (existsSync(dir) && readdirSync(dir).some((x) => /^\[[^\]]+\]\.html$/.test(x)) && !/^\/parlament\/zakon\//.test(u)) continue;
+    // маршрут от app/ с динамичен сегмент ([id], [obl] …), който се рендерира при заявка
+    if (routeExists(u)) continue;
     const from = "/" + path.relative(ROOT, f).replace(/\.html$/, "");
     if (!broken.has(u)) broken.set(u, new Set());
     broken.get(u).add(from);
