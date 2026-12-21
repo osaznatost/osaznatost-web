@@ -225,7 +225,12 @@ for (const v of P.votes) {
 const CTX = existsSync("data/vote-context.json") ? JSON.parse(readFileSync("data/vote-context.json", "utf8")) : {};
 for (const v of P.votes) {
   const c = CTX[v.id];
-  if (!c || out[v.id] || !/(точка|изслушване|включ|законопроект|решение)/i.test(c.said)) continue;
+  if (c?.points && !out[v.id]) {
+    out[v.id] = { rule: "програма", src: c.url, what: `Гласува се програмата на парламента за седмицата. Председателят я прочита така: ${c.points.map((p, i) => `${i + 1}) ${p}`).join("; ")}.`, ifPassed: "Парламентът работи по тази програма през седмицата.", ifRejected: "Програмата не е приета и трябва да се гласува нов проект." };
+    stat["програма"] = (stat["програма"] ?? 0) + 1;
+    continue;
+  }
+  if (!c || !c.said || out[v.id] || !/(точка|изслушване|включ|законопроект|решение)/i.test(c.said)) continue;
   const by = v.title.match(/предложение от ([^-–]+?)(?:\s*[-–]\s*прегласуване)?\s*$/i)?.[1]?.trim();
   const w = by ? who(by) : null;
   out[v.id] = { rule: "програма", src: c.url,

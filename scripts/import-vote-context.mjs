@@ -79,6 +79,30 @@ for (let id = FROM; id <= TO; id++) {
     n++;
   }
 }
+// самата програма за седмицата: точките, както ги чете председателят преди гласуването
+for (let id = FROM; id <= TO; id++) {
+  const f = `${CACHE}/${id}.json`;
+  if (!existsSync(f)) continue;
+  const j = JSON.parse(readFileSync(f, "utf8"));
+  const day = String(j.Pl_Sten_date ?? "").slice(0, 10);
+  const text = strip(j.Pl_Sten_body);
+  const res = [...text.matchAll(/Гласувал[и]?\s+(\d+)\s+народни\s+представители?:\s*за\s+(\d+|няма),\s*против\s+(\d+|няма),\s*въздържали\s+се\s+(\d+|няма)/gi)];
+  const nn = (x) => (x === "няма" ? 0 : +x);
+  for (const v of P.votes) {
+    if (v.date !== day || OUT[v.id] || !/^Програма за работата/i.test(v.title) || /предложение|процедура|прегласуване/i.test(v.title)) continue;
+    const t = v.tally;
+    const hits = res.filter((m) => nn(m[2]) === t.yes && nn(m[3]) === t.no && nn(m[4]) === t.abstain);
+    if (hits.length !== 1) continue;
+    const k = res.indexOf(hits[0]);
+    const win = text.slice(k > 0 ? res[k - 1].index : 0, hits[0].index);
+    const pts = [...win.matchAll(/(?:^|\n)\s*(\d{1,2})\.\s+([^\n]{10,600})/g)].map((m) => [+m[1], m[2].split(/(?<=[.!?])\s+(?=[А-Я])/)[0].split(/\.\s*Внесен|,\s*(?:с|като)\s+вносител|\s+[–-]\s+вносител|\.\s*Вносител/)[0].replace(/\s+/g, " ").replace(/\.$/, "").trim().slice(0, 220)]);
+    // само последователна номерация от 1 нататък
+    const seq = []; for (const [n, x] of pts) { if (n === seq.length + 1) seq.push(x); }
+    if (seq.length < 2) continue;
+    OUT[v.id] = { points: seq, url: `https://www.parliament.bg/bg/plenaryst/ns/52/ID/${id}` };
+    n++;
+  }
+}
 // прегласуване: същото предложение като в предишното гласуване
 for (const v of P.votes) {
   if (OUT[v.id] || !/прегласуване/i.test(v.title)) continue;
