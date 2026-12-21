@@ -33,4 +33,4 @@ jobs:
           git config user.email "osaznatost-bot@users.noreply.github.com"
           git commit -m "Одити на Сметната палата: обновяване"
           git pull --rebase -X theirs
-          git push
+          ok=; for i in 1 2 3 4 5; do git push && { ok=1; break; }; sleep 15; git pull --rebase -X theirs; done; [ -n "$ok" ]
