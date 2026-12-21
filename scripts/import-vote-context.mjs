@@ -170,6 +170,31 @@ for (let id = FROM; id <= TO; id++) {
     }
   }
 }
+// гласувания без заглавие в източника: какво подлага на гласуване председателят (последните му думи преди резултата)
+for (let id = FROM; id <= TO; id++) {
+  const f = `${CACHE}/${id}.json`;
+  if (!existsSync(f)) continue;
+  const j = JSON.parse(readFileSync(f, "utf8"));
+  const day = String(j.Pl_Sten_date ?? "").slice(0, 10);
+  const text = strip(j.Pl_Sten_body);
+  const res = [...text.matchAll(/Гласувал[и]?\s+(\d+)\s+народни\s+представители?:\s*за\s+(\d+|няма),\s*против\s+(\d+|няма),\s*въздържал[и]?\s+се\s+(\d+|няма)/gi)];
+  const nn = (x) => (x === "няма" ? 0 : +x);
+  for (const v of P.votes) {
+    if (v.date !== day || OUT[v.id] || !/без заглавие/i.test(v.title)) continue;
+    const t = v.tally;
+    const hits = res.filter((x) => nn(x[2]) === t.yes && nn(x[3]) === t.no && nn(x[4]) === t.abstain);
+    if (hits.length !== 1) continue;
+    const k = res.indexOf(hits[0]);
+    const win = text.slice(k > 0 ? res[k - 1].index + res[k - 1][0].length : Math.max(0, hits[0].index - 6000), hits[0].index);
+    const chair = win.split(/\n(?=[А-Я]{2,}[А-Я -]*(?:\([^)\n]*\))?:)/).filter((x) => /^ПРЕДСЕДАТЕЛ/.test(x) || !/^[А-Я]{2,}[А-Я -]*(?:\([^)\n]*\))?:/.test(x)).at(-1) ?? "";
+    const sents = chair.replace(/^ПРЕДСЕДАТЕЛ [А-Я]+ [А-Я]+:\s*/, "").replace(/\s+/g, " ").split(/(?<=[.!?])\s+(?=[А-Я„])/).filter((x) => x.length > 25 && !/^(Благодаря|Моля|Има ли|Гласували)/.test(x));
+    const kk = sents.findLastIndex((x) => /(подлагам|поставям|гласуване|гласуваме)/i.test(x));
+    if (kk < 0) continue;
+    const said = sents.slice(Math.max(0, kk - 1), kk + 1).join(" ").slice(0, 600);
+    OUT[v.id] = { said, notitle: true, url: `https://www.parliament.bg/bg/plenaryst/ns/52/ID/${id}` };
+    n++;
+  }
+}
 // прегласуване: същото предложение като в предишното гласуване
 for (const v of P.votes) {
   if (OUT[v.id] || !/прегласуване/i.test(v.title)) continue;

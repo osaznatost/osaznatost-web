@@ -225,6 +225,11 @@ for (const v of P.votes) {
 const CTX = existsSync("data/vote-context.json") ? JSON.parse(readFileSync("data/vote-context.json", "utf8")) : {};
 for (const v of P.votes) {
   const c = CTX[v.id];
+  if (c?.notitle && c.said && !out[v.id]) {
+    out[v.id] = { rule: "стенограма", src: c.url, what: `В официалните данни това гласуване е без заглавие. По стенограмата председателят го представя така: „${c.said}“`, ifPassed: "Предложеното е прието.", ifRejected: "Предложеното е отхвърлено." };
+    stat["стенограма"] = (stat["стенограма"] ?? 0) + 1;
+    continue;
+  }
   if (c?.prop && !out[v.id]) {
     const by = v.title.match(/предложение от (.+?)(?:\s*[-–(№].*)?$/)?.[1]?.trim();
     const w = by ? who(by) : null;
