@@ -218,6 +218,19 @@ for (const v of P.votes) {
   }
   if (r) { out[v.id] = { rule, ...r }; stat[rule] = (stat[rule] ?? 0) + 1; }
 }
+// Програмата за седмицата: цитат от стенограмата (scripts/import-vote-context.mjs), без AI.
+const CTX = existsSync("data/vote-context.json") ? JSON.parse(readFileSync("data/vote-context.json", "utf8")) : {};
+for (const v of P.votes) {
+  const c = CTX[v.id];
+  if (!c || out[v.id] || !/(точка|изслушване|включ|законопроект|решение)/i.test(c.said)) continue;
+  const by = v.title.match(/предложение от ([^-–]+?)(?:\s*[-–]\s*прегласуване)?\s*$/i)?.[1]?.trim();
+  const w = by ? who(by) : null;
+  out[v.id] = { rule: "програма", src: c.url,
+    what: `${c.revote ? "Прегласуване (по искане на вносителя) на същото предложение. " : ""}${w ? `${w.text} ${w.many ? "предлагат" : "предлага"}` : "Предлага се"} да се промени програмата на парламента за седмицата. В стенограмата председателят го представя така: „${c.said}“`,
+    ifPassed: "Точката влиза в програмата и парламентът я разглежда, както е предложено.",
+    ifRejected: "Точката не влиза в програмата за тази седмица." };
+  stat["програма"] = (stat["програма"] ?? 0) + 1;
+}
 writeFileSync("data/vote-rules.json", JSON.stringify(out));
 const total = P.votes.filter((v) => /второ гласуване/.test(v.title)).length;
 console.log(`Гласувания на второ четене: ${total}; обяснени само с правила: ${Object.keys(out).length} (${Math.round((Object.keys(out).length / total) * 100)}%)`, stat);

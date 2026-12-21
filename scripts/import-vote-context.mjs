@@ -1,0 +1,90 @@
+// Какво точно е гласувано — от стенограмата на заседанието, без AI.
+// Всяко гласуване в стенограмата завършва с „Гласували N народни представители: за A, против B, въздържали се C.“
+// Намираме реда с точно същите числа като в поименното гласуване и взимаме думите на председателя преди него —
+// там се чете какво се подлага на гласуване (напр. какво предложение за програмата е внесено и от кого).
+// Изход: data/vote-context.json { voteId: { said, url } } — само дословни цитати от стенограмата.
+import { existsSync, readFileSync, writeFileSync, mkdirSync } from "node:fs";
+
+const P = JSON.parse(readFileSync("data/parliament-ns52.json", "utf8"));
+const FILE = "data/vote-context.json";
+const OUT = existsSync(FILE) ? JSON.parse(readFileSync(FILE, "utf8")) : {};
+const CACHE = process.env.STENO_CACHE ?? ".cache/steno";
+mkdirSync(CACHE, { recursive: true });
+const H = { Origin: "https://www.parliament.bg", Referer: "https://www.parliament.bg/bg/plenaryst", Accept: "application/json", "User-Agent": "osaznatost-bot/1.0 (+https://osaznatost.pavlin140.workers.dev)" };
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+async function sten(id) {
+  const f = `${CACHE}/${id}.json`;
+  if (existsSync(f)) return JSON.parse(readFileSync(f, "utf8"));
+  for (let a = 0; a < 3; a++) {
+    try {
+      const r = await fetch(`https://www.parliament.bg/api/v1/pl-sten/${id}`, { headers: H, signal: AbortSignal.timeout(30000) });
+      const t = await r.text();
+      if (t.startsWith("<") || !t.includes("Pl_Sten_body")) return null;
+      const j = JSON.parse(t);
+      if (String(j.Pl_Sten_body).length > 20000) writeFileSync(f, t);
+      return j;
+    } catch { await sleep(1500 * (a + 1)); }
+  }
+  return null;
+}
+const strip = (h) => String(h ?? "").replace(/<br\s*\/?>/gi, "\n").replace(/<\/p>/gi, "\n").replace(/<[^>]+>/g, " ").replace(/&nbsp;/g, " ").replace(/&quot;/g, "\"").replace(/&amp;/g, "&").replace(/[ \t]+/g, " ").replace(/\n\s*\n+/g, "\n");
+
+// дати на заседанията → номер на стенограмата
+const FROM = Number(process.env.FROM ?? 11100), TO = Number(process.env.TO ?? 11260);
+const want = new Set(P.votes.filter((v) => /Програма за работата/i.test(v.title) && /предложение от|процедура от/i.test(v.title)).map((v) => v.date));
+let n = 0, miss = 0; const stat = {};
+for (let id = FROM; id <= TO; id++) {
+  const j = await sten(id);
+  if (!j) { if (++miss > 30) break; continue; }
+  miss = 0;
+  const body = String(j.Pl_Sten_body ?? "");
+  if (body.length < 20000) continue;
+  const text = strip(body);
+  // дата: от стенограмата или от заглавието „… заседание … ДД месец ГГГГ“
+  const day = String(j.Pl_Sten_date ?? "").slice(0, 10);
+  const votes = P.votes.filter((v) => want.has(v.date) && v.date === day);
+  const res = [...text.matchAll(/Гласувал[и]?\s+(\d+)\s+народни\s+представители?:\s*за\s+(\d+),\s*против\s+(\d+),\s*въздържали\s+се\s+(\d+)/gi)];
+  for (const v of votes) {
+    if (OUT[v.id] || !/Програма за работата/i.test(v.title) || !/предложение от/i.test(v.title) || /прегласуване/i.test(v.title)) continue;
+    const t = v.tally;
+    const hits = res.filter((m) => +m[2] === t.yes && +m[3] === t.no && +m[4] === t.abstain);
+    stat[hits.length > 1 ? 'many' : hits.length] = (stat[hits.length > 1 ? 'many' : hits.length] ?? 0) + 1;
+    if (hits.length !== 1) continue;
+    const m = hits[0];
+    const surname = (v.title.match(/предложение от ([^-–]+)/)?.[1] ?? "").trim().split(/\s+и\s+|,\s*/)[0].split(/\s+/).at(-1) ?? "";
+    const stem = surname.slice(0, Math.max(4, surname.length - 2));
+    const idx = res.indexOf(m);
+    let said = "", revote = false;
+    // търсим описанието на предложението в текста преди резултата (до 3 гласувания назад — при прегласуване)
+    for (let back = 0; back < 3 && !said; back++) {
+      const end = res[idx - back], start = res[idx - back - 1];
+      if (!end) break;
+      const win = text.slice(start ? start.index + start[0].length : Math.max(0, end.index - 8000), end.index);
+      if (back === 0 && /прегласуване/i.test(win)) revote = true;
+      const chair = [...win.matchAll(/ПРЕДСЕДАТЕЛ [А-Я]+ [А-Я]+:\s*([\s\S]*?)(?=\n[А-Я]{2,}[А-Я -]*(?:\([^)\n]*\))?:|$)/g)].map((x) => x[1].replace(/\s+/g, " ").trim());
+      // в началото на прозореца председателят продължава след обявения резултат, без да е посочен отново
+      const lead = win.split(/\n[А-Я]{2,}[А-Я -]*(?:\([^)\n]*\))?:/)[0];
+      chair.unshift(lead.replace(/\s+/g, " ").trim());
+      const sents = chair.join(" ").split(/(?<=[.!?])\s+(?=[А-Я„])/);
+      const KW = /(предлож|внесено|постъпило|предлага)/i;
+      let k = sents.findIndex((x, i) => x.includes(stem) && (KW.test(x) || KW.test(sents[i - 1] ?? "")) && !/прегласуване/i.test(x));
+      if (k < 0) continue;
+      if (!KW.test(sents[k]) || /^(То е|Тя е|Те са)/.test(sents[k])) k = Math.max(0, k - 1);
+      said = sents[k];
+      for (let i = k + 1; i < sents.length && !/(допустимо|подлагам|Подлагам|^Моля|^Гласували|^Режим)/.test(sents[i]); i++) said += " " + sents[i];
+      said = said.slice(0, 800);
+    }
+    if (!said) { if (process.env.DEBUG) console.log('НЯМА', v.id, v.title.slice(60, 160)); continue; }
+    OUT[v.id] = { said, ...(revote ? { revote: true } : {}), url: `https://www.parliament.bg/bg/plenaryst/ns/52/ID/${id}` };
+    n++;
+  }
+}
+// прегласуване: същото предложение като в предишното гласуване
+for (const v of P.votes) {
+  if (OUT[v.id] || !/прегласуване/i.test(v.title)) continue;
+  const base = v.title.replace(/\s*-\s*прегласуване\s*$/i, "").trim();
+  const o = P.votes.find((x) => x.date === v.date && x.title.trim() === base && OUT[x.id]);
+  if (o) { OUT[v.id] = { ...OUT[o.id], revote: o.id }; n++; }
+}
+writeFileSync(FILE, JSON.stringify(OUT, null, 1));
+console.log(stat); console.log(`Гласувания по програмата с цитат от стенограмата: +${n}, общо ${Object.keys(OUT).length}`);
