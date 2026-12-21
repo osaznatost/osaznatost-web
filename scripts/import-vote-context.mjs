@@ -27,7 +27,7 @@ async function sten(id) {
   }
   return null;
 }
-const strip = (h) => String(h ?? "").replace(/<br\s*\/?>/gi, "\n").replace(/<\/p>/gi, "\n").replace(/<[^>]+>/g, " ").replace(/&nbsp;/g, " ").replace(/&quot;/g, "\"").replace(/&amp;/g, "&").replace(/[ \t]+/g, " ").replace(/\n\s*\n+/g, "\n");
+const strip = (h) => String(h ?? "").replace(/<br\s*\/?>/gi, "\n").replace(/<\/p>/gi, "\n").replace(/<[^>]+>/g, " ").replace(/&nbsp;/g, " ").replace(/&quot;/g, "\"").replace(/&amp;/g, "&").replace(/[ \t]+/g, " ").replace(/\n\s*\n+/g, "\n").replace(/против и въздържал[и]? се няма/g, "против няма, въздържали се няма");
 
 // дати на заседанията → номер на стенограмата
 const FROM = Number(process.env.FROM ?? 11100), TO = Number(process.env.TO ?? 11260);
@@ -191,11 +191,46 @@ for (let id = FROM; id <= TO; id++) {
     const c = [...before.matchAll(re)];
     if (c.length !== 1) {
       const sup = [...before.matchAll(new RegExp(`Комисията подкрепя текста на Проекта (?:за|на|по) (?:чл\\.|член)\\s*${m[1]}(?![а-я\\d])(?:,\\s*като\\s+(.{5,700}?))?\\.?\\s*(?=По (?:чл\\.|член)|Комисията |ПРЕДСЕДАТЕЛ|$)`, "g"))];
-      if (c.length === 0 && sup.length === 1 && /Правилник/.test(v.title)) { OUT[v.id] = { proj: true, art: m[1], change: sup[0][1]?.trim(), url: `https://www.parliament.bg/bg/plenaryst/ns/52/ID/${id}` }; n++; }
+      const ps1 = new RegExp(`По (?:чл\\.|член)\\s*${m[1]}(?![а-я\\d]) (?:има|е постъпило|има направено|са постъпили)[^.]{0,160}\\.\\s*(?:[^.]{0,120}\\.\\s*){0,3}Комисията подкрепя (?:по принцип )?предложението`).test(before);
+      if (c.length === 0 && sup.length === 1 && !ps1 && /Правилник/.test(v.title)) { OUT[v.id] = { proj: true, art: m[1], change: sup[0][1]?.trim(), url: `https://www.parliament.bg/bg/plenaryst/ns/52/ID/${id}` }; n++; }
       continue;
     }
     const ct = c[0][1].replace(/^„|“$/g, "").trim();
     OUT[v.id] = { ctext: ct.length > 700 ? ct.slice(0, 700).replace(/\s+\S*$/, "") + " …" : ct, art: m[1], url: `https://www.parliament.bg/bg/plenaryst/ns/52/ID/${id}` };
+    n++;
+  }
+}
+// правилник: гласуване на няколко члена наведнъж („член 6 и член 7“, „член 19 до член 25“, „член 60 - 69“)
+for (let id = FROM; id <= TO; id++) {
+  const f = `${CACHE}/${id}.json`;
+  if (!existsSync(f)) continue;
+  const j = JSON.parse(readFileSync(f, "utf8"));
+  const day = String(j.Pl_Sten_date ?? "").slice(0, 10);
+  const text = strip(j.Pl_Sten_body).replace(/\s+/g, " ");
+  const res = [...text.matchAll(/Гласувал[и]?\s+(\d+)\s+народни\s+представители?:\s*за\s+(\d+|няма),\s*против\s+(\d+|няма),\s*въздържал[и]?\s+се\s+(\d+|няма)/gi)];
+  const nn = (x) => (x === "няма" ? 0 : +x);
+  for (const v of P.votes) {
+    if (v.date !== day || OUT[v.id] || !/^Правилник/.test(v.title) || /предложение|процедура|прегласуване|отменено|ал\./i.test(v.title)) continue;
+    const tail = v.title.replace(/^.*?[-–]\s*/, "");
+    const mm = tail.match(/член\s+(\d+)\s*(?:-|–|до член|до|и член|и)\s*(?:член\s+)?(\d+)\s*$/) ?? tail.match(/(?:^|,\s*)член\s+(\d+)()\s*$/);
+    if (!mm) continue;
+    const a = +mm[1], b = mm[2] ? +mm[2] : a;
+    if (b < a || b - a > 12) continue;
+    const arts = /\s(?:и член|и)\s/.test(tail) && !/до|-|–/.test(tail.replace(/^.*?член\s+\d+/, "").slice(0, 6)) ? [a, b] : Array.from({ length: b - a + 1 }, (_, i) => a + i);
+    const t = v.tally;
+    const hits = res.filter((x) => nn(x[2]) === t.yes && nn(x[3]) === t.no && nn(x[4]) === t.abstain);
+    if (hits.length !== 1) continue;
+    const before = text.slice(0, hits[0].index);
+    const list = [];
+    for (const ar of arts) {
+      const red = [...before.matchAll(new RegExp(`Комисията подкрепя по принцип текста на Проекта и предлага следната редакция на (?:чл\\.|член)\\s*${ar}(?![а-я\\d])`, "g"))];
+      const sup = [...before.matchAll(new RegExp(`Комисията подкрепя текста на Проекта (?:за|на|по) (?:чл\\.|член)\\s*${ar}(?![а-я\\d])(?:,\\s*като\\s+(.{5,400}?))?\\.?\\s*(?=По (?:чл\\.|член)|Комисията |ПРЕДСЕДАТЕЛ|$)`, "g"))];
+      const ps = new RegExp(`По (?:чл\\.|член)\\s*${ar}(?![а-я\\d]) (?:има|е постъпило|има направено|са постъпили)[^.]{0,160}\\.\\s*(?:[^.]{0,120}\\.\\s*){0,3}Комисията подкрепя (?:по принцип )?предложението`).test(before);
+      if (red.length + sup.length > 1 || (red.length + sup.length === 0 && !ps)) { list.length = 0; break; }
+      list.push(red.length ? { art: ar, kind: "нова редакция" } : !sup.length ? { art: ar, kind: "с предложения" } : sup[0][1] ? { art: ar, kind: "промяна", change: sup[0][1].trim(), ps } : { art: ar, kind: ps ? "с предложения" : "без промени" });
+    }
+    if (!list.length) continue;
+    OUT[v.id] = { projlist: list, url: `https://www.parliament.bg/bg/plenaryst/ns/52/ID/${id}` };
     n++;
   }
 }
