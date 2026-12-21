@@ -137,6 +137,39 @@ for (let id = FROM; id <= TO; id++) {
     n++;
   }
 }
+// предложения на депутати по текстове, които докладчикът чете в залата („Предложение от … : … Комисията не подкрепя“)
+{
+  const L = existsSync("data/proposals/votes.json") ? JSON.parse(readFileSync("data/proposals/votes.json", "utf8")) : {};
+  for (let id = FROM; id <= TO; id++) {
+    const f = `${CACHE}/${id}.json`;
+    if (!existsSync(f)) continue;
+    const j = JSON.parse(readFileSync(f, "utf8"));
+    const day = String(j.Pl_Sten_date ?? "").slice(0, 10);
+    const text = strip(j.Pl_Sten_body).replace(/\s+/g, " ");
+    const res = [...text.matchAll(/Гласувал[и]?\s+(\d+)\s+народни\s+представители?:\s*за\s+(\d+|няма),\s*против\s+(\d+|няма),\s*въздържал[и]?\s+се\s+(\d+|няма)/gi)];
+    const nn = (x) => (x === "няма" ? 0 : +x);
+    for (const v of P.votes) {
+      if (v.date !== day || OUT[v.id] || L[v.id] || /за редакция/i.test(v.title)) continue;
+      const m = v.title.match(/(член|параграф)\s+(\d+[а-я]?)\b.*?предложение от ([А-Я][а-я]+)\s+([А-Я][а-я]+(?:-[А-Я][а-я]+)?)/);
+      if (!m) continue;
+      const t = v.tally;
+      const hits = res.filter((x) => nn(x[2]) === t.yes && nn(x[3]) === t.no && nn(x[4]) === t.abstain);
+      if (hits.length !== 1) continue;
+      const before = text.slice(0, hits[0].index);
+      const sur = m[4];
+      const re = new RegExp(`Предложение (?:на|от) (?:н(?:ар)?\\.?\\s*пр\\.|народни(?:я|те)? представител[и]?)?\\s*[^:]{0,80}?${sur}[^:]{0,120}:\\s*(.{20,900}?)\\s*Комисията (?:не )?подкрепя`, "g");
+      const art = m[1] === "член" ? new RegExp(`(?:чл\\.|член)\\s*${m[2]}(?![а-я\\d])`) : new RegExp(`(?:§|параграф)\\s*${m[2]}(?![а-я\\d])`);
+      const cands = [...before.matchAll(re)].filter((x) => art.test(x[1]) || (!/(?:§|чл\.|член|параграф)\s*\d/.test(x[1]) && art.test(before.slice(Math.max(0, x.index - 600), x.index))));
+      // само еднозначно: точно едно предложение от този депутат, което започва с този член/параграф
+      const cands2 = cands.filter((x) => art.test(x[1].slice(0, 150)));
+      const pick1 = cands2.length === 1 ? cands2[0] : cands.length === 1 && !/(?:§|чл\.|член|параграф)\s*\d/.test(cands[0][1].slice(0, 150)) ? cands[0] : null;
+      if (!pick1) continue;
+      let pt = pick1[1];
+      OUT[v.id] = { prop: pt.replace(/^„|“$/g, "").trim().slice(0, 700), url: `https://www.parliament.bg/bg/plenaryst/ns/52/ID/${id}` };
+      n++;
+    }
+  }
+}
 // прегласуване: същото предложение като в предишното гласуване
 for (const v of P.votes) {
   if (OUT[v.id] || !/прегласуване/i.test(v.title)) continue;
