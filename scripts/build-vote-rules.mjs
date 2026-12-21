@@ -15,7 +15,7 @@ function party(name) {
   const parts = name.trim().split(/\s+/);
   if (parts.length < 2) return null;
   const f = parts[0], l = parts.at(-1);
-  const ps = new Set(P.mps.filter((m) => m.name.startsWith(f + " ") && m.name.endsWith(" " + l)).map((m) => PARTY[m.party] ?? m.party));
+  const ps = new Set(P.mps.filter((m) => m.name.startsWith(f + " ") && (m.name.endsWith(" " + l) || m.name.includes(" " + l + "-") || m.name.includes("-" + l))).map((m) => PARTY[m.party] ?? m.party));
   return ps.size === 1 ? [...ps][0] : null;
 }
 function who(by) {
