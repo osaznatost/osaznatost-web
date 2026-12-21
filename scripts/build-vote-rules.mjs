@@ -225,6 +225,13 @@ for (const v of P.votes) {
 const CTX = existsSync("data/vote-context.json") ? JSON.parse(readFileSync("data/vote-context.json", "utf8")) : {};
 for (const v of P.votes) {
   const c = CTX[v.id];
+  if (c?.prop && !out[v.id]) {
+    const by = v.title.match(/предложение от (.+?)(?:\s*[-–(№].*)?$/)?.[1]?.trim();
+    const w = by ? who(by) : null;
+    out[v.id] = { rule: "предложение", src: c.url, what: `${w ? `${w.text} ${w.many ? "предлагат" : "предлага"}` : "Предложение"}, както го прочита докладчикът в залата: „${c.prop}“`, ifPassed: "Предложението влиза в текста.", ifRejected: "Предложението отпада и се гласува текстът на комисията." };
+    stat["предложение"] = (stat["предложение"] ?? 0) + 1;
+    continue;
+  }
   if (c?.decision && !out[v.id]) {
     out[v.id] = { rule: "решение", src: c.url, what: `Гласува се решение на парламента. Текстът, прочетен в залата преди гласуването: „${c.decision}“`, ifPassed: "Решението е прието и е задължително за органите, до които се отнася.", ifRejected: "Решението не е прието." };
     stat["решение"] = (stat["решение"] ?? 0) + 1;
