@@ -157,7 +157,7 @@ for (let id = FROM; id <= TO; id++) {
       if (hits.length !== 1) continue;
       const before = text.slice(0, hits[0].index);
       const sur = m[4];
-      const re = new RegExp(`Предложение (?:на|от) (?:н(?:ар)?\\.?\\s*пр\\.|народни(?:я|те)? представител[и]?)?\\s*[^:]{0,80}?${sur}[^:]{0,120}:\\s*(.{20,900}?)\\s*Комисията (?:не )?подкрепя`, "g");
+      const re = new RegExp(`[Пп]редложени[ея] (?:на|от) (?:н(?:ар)?\\.?\\s*пр\\.|народни(?:я|те)? представител[и]?)?\\s*[^:]{0,80}?${sur}[^:]{0,120}:\\s*(.{20,900}?)\\s*Комисията (?:не )?подкрепя`, "g");
       const art = m[1] === "член" ? new RegExp(`(?:чл\\.|член)\\s*${m[2]}(?![а-я\\d])`) : new RegExp(`(?:§|параграф)\\s*${m[2]}(?![а-я\\d])`);
       const cands = [...before.matchAll(re)].filter((x) => art.test(x[1]) || (!/(?:§|чл\.|член|параграф)\s*\d/.test(x[1]) && art.test(before.slice(Math.max(0, x.index - 600), x.index))));
       // само еднозначно: точно едно предложение от този депутат, което започва с този член/параграф
@@ -168,6 +168,35 @@ for (let id = FROM; id <= TO; id++) {
       OUT[v.id] = { prop: pt.replace(/^„|“$/g, "").trim().slice(0, 700), url: `https://www.parliament.bg/bg/plenaryst/ns/52/ID/${id}` };
       n++;
     }
+  }
+}
+// редакция на комисията, прочетена от докладчика („Комисията подкрепя по принцип текста на Проекта и предлага следната редакция на чл. N: „…“")
+for (let id = FROM; id <= TO; id++) {
+  const f = `${CACHE}/${id}.json`;
+  if (!existsSync(f)) continue;
+  const j = JSON.parse(readFileSync(f, "utf8"));
+  const day = String(j.Pl_Sten_date ?? "").slice(0, 10);
+  const text = strip(j.Pl_Sten_body).replace(/\s+/g, " ");
+  const res = [...text.matchAll(/Гласувал[и]?\s+(\d+)\s+народни\s+представители?:\s*за\s+(\d+|няма),\s*против\s+(\d+|няма),\s*въздържал[и]?\s+се\s+(\d+|няма)/gi)];
+  const nn = (x) => (x === "няма" ? 0 : +x);
+  for (const v of P.votes) {
+    if (v.date !== day || OUT[v.id] || /предложение|процедура|прегласуване|отменено/i.test(v.title)) continue;
+    const m = v.title.match(/[-–]\s*(?:Глава [а-я]+,\s*)?член\s+(\d+[а-я]?)\s*$/);
+    if (!m) continue;
+    const t = v.tally;
+    const hits = res.filter((x) => nn(x[2]) === t.yes && nn(x[3]) === t.no && nn(x[4]) === t.abstain);
+    if (hits.length !== 1) continue;
+    const before = text.slice(0, hits[0].index);
+    const re = new RegExp(`Комисията подкрепя по принцип текста на Проекта и предлага следната редакция на (?:чл\\.|член)\\s*${m[1]}(?![а-я\\d])\\s*:?\\s*(.{20,1500}?)\\s*(?=Комисията |ПРЕДСЕДАТЕЛ|По (?:чл\\.|член) )`, "g");
+    const c = [...before.matchAll(re)];
+    if (c.length !== 1) {
+      const sup = [...before.matchAll(new RegExp(`Комисията подкрепя текста на Проекта (?:за|на|по) (?:чл\\.|член)\\s*${m[1]}(?![а-я\\d])(?:,\\s*като\\s+(.{5,700}?))?\\.?\\s*(?=По (?:чл\\.|член)|Комисията |ПРЕДСЕДАТЕЛ|$)`, "g"))];
+      if (c.length === 0 && sup.length === 1 && /Правилник/.test(v.title)) { OUT[v.id] = { proj: true, art: m[1], change: sup[0][1]?.trim(), url: `https://www.parliament.bg/bg/plenaryst/ns/52/ID/${id}` }; n++; }
+      continue;
+    }
+    const ct = c[0][1].replace(/^„|“$/g, "").trim();
+    OUT[v.id] = { ctext: ct.length > 700 ? ct.slice(0, 700).replace(/\s+\S*$/, "") + " …" : ct, art: m[1], url: `https://www.parliament.bg/bg/plenaryst/ns/52/ID/${id}` };
+    n++;
   }
 }
 // гласувания без заглавие в източника: какво подлага на гласуване председателят (последните му думи преди резултата)
