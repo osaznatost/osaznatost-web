@@ -32,6 +32,18 @@ const longText = (o) => Object.values(o ?? {}).filter((v) => typeof v === "strin
 const clean = (t) => t.replace(/[ \t]+/g, " ").replace(/-\n(?=[а-я])/g, "").replace(/\n\s*\n+/g, "\n").trim();
 // Текст от PDF; ако е сканиран (без текстов слой), разпознаване на страниците с tesseract (български).
 // pages: "tail" — последните страници (мотивите са накрая на законопроекта), "head" — първите.
+// .docx: текстът от word/document.xml (абзаците и клетките на таблиците — на отделни редове)
+async function docx(url, max) {
+  try {
+    const r = await fetch(encodeURI(url), { signal: AbortSignal.timeout(120000) });
+    if (!r.ok) return "";
+    writeFileSync("/tmp/b.docx", Buffer.from(await r.arrayBuffer()));
+    const xml = execFileSync("unzip", ["-p", "/tmp/b.docx", "word/document.xml"], { maxBuffer: 256e6 }).toString();
+    const t = xml.replace(/<w:tab\/>/g, " ").replace(/<\/w:p>|<\/w:tc>/g, "\n").replace(/<[^>]+>/g, "")
+      .replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&apos;/g, "'");
+    return clean(t).slice(0, max);
+  } catch { return ""; }
+}
 async function pdf(url, max, pages = "head", nOcr = 6) {
   try {
     const r = await fetch(encodeURI(url), { signal: AbortSignal.timeout(90000) });
@@ -152,7 +164,9 @@ for (const [id] of todo) {
         const p = f.A_Cm_StanF_file ?? "";
         if (/\.pdf$/i.test(p)) { full = await pdf(`https://www.parliament.bg${p}`, 600000, "head", 0); if (full) break; }
       }
-      if (full.length > 2000) { mkdirSync(`${DIR}/r2`, { recursive: true }); writeFileSync(`${DIR}/r2/${id}-${r.A_Cm_Stanid}.txt`, full.slice(0, 600000)); }
+      // 21.12: дълги доклади (бюджетът) са само като връзка към .docx/.pdf в parliament.bg/pub/
+      if (full.length < 2000) { const u = full.match(/https?:\/\/(?:www\.)?parliament\.bg\/pub\/\S+?\.(?:docx|pdf)/i)?.[0]; if (u) full = (/\.docx$/i.test(u) ? await docx(u, 1200000) : await pdf(u, 1200000, "head", 0)) || full; }
+      if (full.length > 2000) { mkdirSync(`${DIR}/r2`, { recursive: true }); writeFileSync(`${DIR}/r2/${id}-${r.A_Cm_Stanid}.txt`, full.slice(0, 1200000)); }
     }
   }
   for (const r of (b.standp_list ?? []).slice(0, 12)) {
