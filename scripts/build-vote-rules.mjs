@@ -225,6 +225,11 @@ for (const v of P.votes) {
 const CTX = existsSync("data/vote-context.json") ? JSON.parse(readFileSync("data/vote-context.json", "utf8")) : {};
 for (const v of P.votes) {
   const c = CTX[v.id];
+  if (c?.decision && !out[v.id]) {
+    out[v.id] = { rule: "решение", src: c.url, what: `Гласува се решение на парламента. Текстът, прочетен в залата преди гласуването: „${c.decision}“`, ifPassed: "Решението е прието и е задължително за органите, до които се отнася.", ifRejected: "Решението не е прието." };
+    stat["решение"] = (stat["решение"] ?? 0) + 1;
+    continue;
+  }
   if (c?.points && !out[v.id]) {
     out[v.id] = { rule: "програма", src: c.url, what: `Гласува се програмата на парламента за седмицата. Председателят я прочита така: ${c.points.map((p, i) => `${i + 1}) ${p}`).join("; ")}.`, ifPassed: "Парламентът работи по тази програма през седмицата.", ifRejected: "Програмата не е приета и трябва да се гласува нов проект." };
     stat["програма"] = (stat["програма"] ?? 0) + 1;
