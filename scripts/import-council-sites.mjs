@@ -1319,6 +1319,22 @@ async function wpGeneric(code, S, prev) {
   return added;
 }
 // Файл с едно или много решения (протокол): разделяме по „Р Е Ш Е Н И Е №“; датата е от протокола, ако решението не я съдържа.
+// Елхово: решенията са „N.ПРЕДЛОЖЕНИЕ ОТНОСНО: … ВНОСИТЕЛ: … ОбС РЕШИ: 152/15/1/ …“ (номер/протокол/точка), в страницата или в PDF.
+function elhovoSplit(raw, url) {
+  const tx = raw.replace(/[ \t\u00a0]+/g, " ");
+  const date = dateOf(tx.match(/проведено\s+на\s+([\d.]{8,10})/i)?.[1] ?? "");
+  const session = tx.match(/П\s*Р\s*О\s*Т\s*О\s*К\s*О\s*Л\s*№\s*(\d+)/)?.[1] ?? "";
+  const ds = [];
+  if (date) for (const ch of tx.split(/\n\s*\d+\s*\.\s*ПРЕДЛОЖЕНИЕ\s+ОТНОСНО\s*:?/i).slice(1)) {
+    const nm = ch.match(/(\d{1,4})\s*\/\s*(\d{1,3})\s*\/\s*(\d{1,3})\s*\//);
+    if (!nm) continue;
+    const title = flat(ch.split(/ВНОСИТЕЛ|ОбС\s+РЕШИ/i)[0]).slice(0, 400);
+    const proposedBy = flat(ch.match(/ВНОСИТЕЛ\s*:?\s*([^\n]{3,120})/i)?.[1] ?? "") || null;
+    const text = flat(ch.slice(nm.index + nm[0].length)).slice(0, 4000);
+    ds.push({ number: nm[1], date, url, title, session: session || nm[2], rapporteur: null, proposedBy, tally: null, result: /не\s+прие/i.test(ch.slice(0, nm.index)) ? "rejected" : "adopted", tags: TAGS.filter(([, re]) => re.test(title)).map(([k]) => k).slice(0, 2), text });
+  }
+  return ds;
+}
 function splitDecisions(text, url, fallbackDate) {
   const t = text.replace(/\f/g, "\n");
   const head = dateOf(t.slice(0, 800).match(/проведено\s+на\s+([^\n/]{6,40})/i)?.[1] ?? "") ?? dateOf((t.match(/П\s*Р\s*О\s*Т\s*О\s*К\s*О\s*Л[\s\S]{0,200}/i) ?? [""])[0]) ?? fallbackDate;
@@ -1406,21 +1422,7 @@ async function filesGeneric(code, S, prev) {
       prev.files[pu] = m ? 1 : 0;
     }
     // Елхово: по-старите заседания са направо в страницата („N.ПРЕДЛОЖЕНИЕ ОТНОСНО: … ВНОСИТЕЛ: … ОбС РЕШИ: 152/15/1/ …“).
-    if (S.elhovo && isSub) {
-      const tx = htmlText2((html.match(/<article[\s\S]*?<\/article>/i) ?? [html])[0]).replace(/[ \t\u00a0]+/g, " ");
-      const date = dateOf(tx.match(/проведено\s+на\s+([\d.]{8,10})/i)?.[1] ?? "");
-      const session = tx.match(/П\s*Р\s*О\s*Т\s*О\s*К\s*О\s*Л\s*№\s*(\d+)/)?.[1] ?? "";
-      const ds = [];
-      if (date) for (const ch of tx.split(/\n\s*\d+\s*\.\s*ПРЕДЛОЖЕНИЕ\s+ОТНОСНО\s*:?/i).slice(1)) {
-        const nm = ch.match(/(\d{1,4})\s*\/\s*(\d{1,3})\s*\/\s*(\d{1,3})\s*\//);
-        if (!nm) continue;
-        const title = flat(ch.split(/ВНОСИТЕЛ|ОбС\s+РЕШИ/i)[0]).slice(0, 400);
-        const proposedBy = flat(ch.match(/ВНОСИТЕЛ\s*:?\s*([^\n]{3,120})/i)?.[1] ?? "") || null;
-        const text = flat(ch.slice(nm.index + nm[0].length)).slice(0, 4000);
-        ds.push({ number: nm[1], date, url: pu, title, session: session || nm[2], rapporteur: null, proposedBy, tally: null, result: "adopted", tags: TAGS.filter(([, re]) => re.test(title)).map(([k]) => k).slice(0, 2), text });
-      }
-      take(ds); prev.files[pu] = ds.length;
-    }
+    if (S.elhovo && isSub) { const ds = elhovoSplit(htmlText2((html.match(/<article[\s\S]*?<\/article>/i) ?? [html])[0]), pu); take(ds); prev.files[pu] = ds.length; }
     if (S.inline && isSub) { const tx = htmlText2(main); take(splitDecisions(tx, pu, dateOf(tx.slice(0, 600)))); prev.files[pu] = 1; }
     if (S.pagePdf && isSub) { const buf = await get(`${pu}?pdf=1`, true, 2); if (buf) { const ds = splitDecisions(pdfText(buf), pu, null); take(ds); prev.files[pu] = ds.length; } }
     const files = [...main.matchAll(new RegExp(String.raw`href="([^"]+(?:\.(?:pdf|docx?|odt|rar|zip|7z)(?:[?#][^"]*)?|download-file\.php[^"]*|\/api\/file-download\/[\w-]+))"[^>]*>([\s\S]{0,${S.linkLen ?? 200}}?)<\/a>`, "gi"))]
@@ -1442,7 +1444,7 @@ async function filesGeneric(code, S, prev) {
       tx = tx.replace(/(^|\n)\s*[РP]\s*[ЕE]\s*[ШW]\s*[ЕE]\s*[НH]\s*[ИI]\s*[ЕE]\s*(?:[№N][!2sоo°Qq]?|No|[ХЖМ][еоaа]?)\s*(?=\d)/g, "$1РЕШЕНИЕ № ");
       if (process.env.DEBUG && !tx.trim()) console.log("DBG empty", f.u.slice(0, 120), buf.length, JSON.stringify(buf.subarray(0, 160).toString("latin1")));
       if (S.pre) tx = S.pre(tx);
-      const ds = S.reshi ? splitReshi(tx, f.u) : splitDecisions(tx, f.u, dateOf(f.t));
+      const ds = S.reshi ? splitReshi(tx, f.u) : S.elhovo ? elhovoSplit(tx, f.u) : splitDecisions(tx, f.u, dateOf(f.t));
       if (process.env.DEBUG) { const hs = [...tx.matchAll(/[^\n]{0,30}Р\s*Е\s*Ш\s*Е\s*Н\s*И\s*Е[^\n]{0,40}/gi)]; console.log("DBG heads", hs.length, ds.length, JSON.stringify(hs.slice(0, 40).map((m) => m[0]))); }
       if (process.env.DEBUG) { const k = Math.max(0, tx.search(/\s(?:-|–|в|0|П|В)\s*\n/) - 1200); console.log("DBG file", kind, ds.length, k, JSON.stringify(tx.slice(k, k + 1800).replace(/ {3,}/g, "  "))); }
       // Един файл = едно решение, а номерът е само във връзката („Решение 331“).
