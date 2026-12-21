@@ -138,7 +138,10 @@ for (const [id] of todo) {
   };
   const seen = new Set();
   const stanAll = ["stan_list", "stan_list2_1", "stan_list_veto"].flatMap((k) => (b[k] ?? []).map((r) => ({ ...r, k })));
-  for (const r of stanAll.filter((r) => !seen.has(r.A_Cm_Stanid) && seen.add(r.A_Cm_Stanid)).slice(0, 5)) {
+  // 21.12: докладите за второ гласуване винаги се обработват (при бюджета първите 5 бяха само становища за първо четене)
+  const uniq = stanAll.filter((r) => !seen.has(r.A_Cm_Stanid) && seen.add(r.A_Cm_Stanid));
+  const second = uniq.filter((r) => /второ/.test(r.L_Act_St_name ?? ""));
+  for (const r of [...second, ...uniq.filter((r) => !second.includes(r)).slice(0, Math.max(0, 5 - second.length))]) {
     const j = await api(`com-stan/${r.A_ns_C_id}/${r.A_Cm_Stanid}`);
     out.reports.push({ date: r.A_Cm_Stan_date, committee: r.A_ns_CL_value, stage: r.L_Act_St_name, title: r.A_Cm_Stan_sub, text: await docText(j, r.L_Act_St_name === "първо гласуване" ? 20000 : 9000) });
     // 21.12: докладът за второ гласуване изцяло (всички предложения по параграфи и позицията на комисията) —
