@@ -29,6 +29,16 @@ async function sten(id) {
 }
 const strip = (h) => String(h ?? "").replace(/<br\s*\/?>/gi, "\n").replace(/<\/p>/gi, "\n").replace(/<[^>]+>/g, " ").replace(/&nbsp;/g, " ").replace(/&quot;/g, "\"").replace(/&amp;/g, "&").replace(/[ \t]+/g, " ").replace(/\n\s*\n+/g, "\n").replace(/против и въздържал[и]? се няма/g, "против няма, въздържали се няма");
 
+const seqMap = (day, res) => {
+  const nn = (x) => (x === "няма" ? 0 : +x);
+  const dayV = P.votes.filter((v) => v.date === day).sort((a, b) => +a.id.split("-").at(-1) - +b.id.split("-").at(-1));
+  const seq = {}; let jj = 0;
+  let miss = 0;
+  for (const v of dayV) { const t = v.tally; let k = jj; while (k < res.length && !(nn(res[k][2]) === t.yes && nn(res[k][3]) === t.no && nn(res[k][4]) === t.abstain)) k++; if (k >= res.length) { miss++; continue; } seq[v.id] = res[k]; jj = k + 1; }
+  return miss > Math.max(2, dayV.length * 0.05) ? {} : seq;
+};
+const SEQ = {};
+
 // дати на заседанията → номер на стенограмата
 const FROM = Number(process.env.FROM ?? 11100), TO = Number(process.env.TO ?? 11260);
 const want = new Set(P.votes.filter((v) => /Програма за работата/i.test(v.title) && /предложение от|процедура от/i.test(v.title)).map((v) => v.date));
@@ -184,7 +194,8 @@ for (let id = FROM; id <= TO; id++) {
     const m = v.title.match(/[-–]\s*(?:Глава [а-я]+,\s*)?член\s+(\d+[а-я]?)\s*$/);
     if (!m) continue;
     const t = v.tally;
-    const hits = res.filter((x) => nn(x[2]) === t.yes && nn(x[3]) === t.no && nn(x[4]) === t.abstain);
+    let hits = res.filter((x) => nn(x[2]) === t.yes && nn(x[3]) === t.no && nn(x[4]) === t.abstain);
+    if (hits.length !== 1) { const sq = (SEQ[day] ??= seqMap(day, res)); if (sq[v.id]) hits = [sq[v.id]]; }
     if (hits.length !== 1) continue;
     const before = text.slice(0, hits[0].index);
     const re = new RegExp(`Комисията подкрепя по принцип текста на Проекта и предлага следната редакция на (?:чл\\.|член)\\s*${m[1]}(?![а-я\\d])\\s*:?\\s*(.{20,1500}?)\\s*(?=Комисията |ПРЕДСЕДАТЕЛ|По (?:чл\\.|член) )`, "g");
@@ -218,7 +229,8 @@ for (let id = FROM; id <= TO; id++) {
     if (b < a || b - a > 12) continue;
     const arts = /\s(?:и член|и)\s/.test(tail) && !/до|-|–/.test(tail.replace(/^.*?член\s+\d+/, "").slice(0, 6)) ? [a, b] : Array.from({ length: b - a + 1 }, (_, i) => a + i);
     const t = v.tally;
-    const hits = res.filter((x) => nn(x[2]) === t.yes && nn(x[3]) === t.no && nn(x[4]) === t.abstain);
+    let hits = res.filter((x) => nn(x[2]) === t.yes && nn(x[3]) === t.no && nn(x[4]) === t.abstain);
+    if (hits.length !== 1) { const sq = (SEQ[day] ??= seqMap(day, res)); if (sq[v.id]) hits = [sq[v.id]]; }
     if (hits.length !== 1) continue;
     const before = text.slice(0, hits[0].index);
     const list = [];
