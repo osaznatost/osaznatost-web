@@ -12,6 +12,7 @@ import { MpMentions } from "@/components/MpMentions";
 import { prevPartiesOf } from "@/lib/parliamentPrev";
 import { billsOfMp, billLawPage } from "@/lib/bills";
 import { VERDICT, autoChecksFor } from "@/lib/autoChecks";
+import { MATCH, fmtDate as fmtD, sayVote } from "@/lib/sayVote";
 import { FUNDS } from "@/lib/funds";
 import { firmsOfMp, peopleLinks } from "@/lib/people";
 import { PersonFirms } from "@/components/TrBox";
@@ -93,7 +94,9 @@ export default async function Deputat({ params }: { params: Promise<{ id: string
   const cases = casesFor(mp.name);
   const fl = (n: string) => { const p = n.split(/\s+/); return `${p[0]} ${p.at(-1)}`; };
   const ambiguous = MPS.filter((m) => fl(m.name) === fl(mp.name)).length > 1;
-  const [mb, ownFirms, acAll] = await Promise.all([billsOfMp(mp.name, mp.pid, ambiguous), firmsOfPerson(mp.name), ambiguous ? Promise.resolve([]) : autoChecksFor(mp.name)]);
+  const [mb, ownFirms, acAll, SV] = await Promise.all([billsOfMp(mp.name, mp.pid, ambiguous), firmsOfPerson(mp.name), ambiguous ? Promise.resolve([]) : autoChecksFor(mp.name), sayVote()]);
+  const svMine = SV.items.filter((x) => x.mp === mp.id).sort((a, b) => b.date.localeCompare(a.date));
+  const flipMine = SV.flips.flatMap((f) => f.mps.filter((m) => m.mp === mp.id).map((m) => ({ f, m })));
   const current = (prof?.ms ?? []).filter((m) => String(m.to).startsWith("9999") && [3, 4, 6, 9].includes(m.t));
   const listName = (n: number) => ELECTIONS.parties.find((p) => p.num === n)?.name ?? "";
   const meta = partyByGroup(mp.party);
@@ -275,6 +278,16 @@ export default async function Deputat({ params }: { params: Promise<{ id: string
             </div>
           );
         })()}
+        {(svMine.length > 0 || flipMine.length > 0) && (
+          <div className="mt-6 max-w-4xl">
+            <p className="font-semibold">Казал срещу гласувал (автоматична сверка)</p>
+            {svMine.length > 0 && <p className="text-[15px] text-muted">{svMine.length} заявления от трибуната, свързани с гласуване: {svMine.filter((x) => x.match === "съвпада").length} съвпадат, {svMine.filter((x) => x.match === "различно").length} с обратен глас. <Link href="/proverki/kazal-glasuval">Как работи</Link></p>}
+            <ul className="mt-2 space-y-2 text-[15px]">
+              {svMine.slice(0, 5).map((x) => <li key={x.id}><span className={`text-xs font-semibold rounded-full px-2 py-0.5 mr-2 ${MATCH[x.match].cls}`}>{MATCH[x.match].label}</span>„{x.text.slice(0, 220)}“ — гласува {x.vote === "отсъства" ? "не гласува" : x.vote}, <Link href={`/parlament/glasuvane/${x.voteId}`}>{fmtD(x.voteDate)}</Link>. <a href={x.url} target="_blank" rel="noreferrer">стенограма</a></li>)}
+              {flipMine.slice(0, 5).map(({ f, m }) => <li key={f.second.id}><span className="text-xs font-semibold rounded-full px-2 py-0.5 mr-2 bg-surface text-ink">Промени гласа</span>{f.law}: {m.from} на <Link href={`/parlament/glasuvane/${f.first.id}`}>първо</Link>, {m.to} на <Link href={`/parlament/glasuvane/${f.second.id}`}>второ гласуване</Link>.</li>)}
+            </ul>
+          </div>
+        )}
         <p className="text-sm text-muted mt-3">Доверие и одобрение: социологическите агенции публикуват доверие само към лидерите, не към всеки депутат. Където има данни, ще ги добавим с източник.</p>
       </section>
 
