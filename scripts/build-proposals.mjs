@@ -20,9 +20,9 @@ function parse(text) {
     if (red) { if (!cur || cur.n !== red[3]) start(red[3]); cur.committee = "редакция"; mode = "red"; redN = red[3]; prop = null; continue; }
     if (m && !(mode === "red" && m[1] === redN)) { if (!cur || mode !== "orig" || cur.n !== m[1]) start(m[1]); cur.orig.push(l); continue; }
     if (m && mode === "red") { cur.redaction.push(l); continue; }
-    const pm = l.match(/^Предложение (?:от|на) (?:нар\. ?пр\.|народн(?:ия|ите) представител(?:и)?) (.+?)\s*:?\s*$/i);
+    const pm = l.match(/^Предложение (?:от|на) (?:нар\.\s?пр\.|н\.\s?п\.|народн(?:ия|ите) представител(?:и)?)\s*(.+?)\s*:?\s*$/i);
     if (pm && cur) {
-      const by = pm[1].replace(/,?\s*направено.*$/i, "").replace(/:$/, "").replace(/\s+и група народни представители/, " и група н.п.").trim();
+      const by = pm[1].replace(/,?\s*направено.*$/i, "").replace(/\s*\(№[^)]*\)/g, "").replace(/\s+и\s+гр\.\s?н\.\s?пр\.?/i, " и група н.п.").replace(/:$/, "").replace(/\s+и група народни представители/, " и група н.п.").trim();
       prop = { by, text: [], stance: null }; cur.props.push(prop); mode = "prop"; continue;
     }
     const st = l.match(/^Комисията (не подкрепя|подкрепя по принцип|подкрепя|оттегля)[^.]*предложението/i);
