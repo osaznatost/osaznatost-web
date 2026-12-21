@@ -20,8 +20,11 @@ function parse(text) {
     if (red) { if (!cur || cur.n !== red[3]) start(red[3]); cur.committee = "редакция"; mode = "red"; redN = red[3]; prop = null; continue; }
     if (m && !(mode === "red" && m[1] === redN)) { if (!cur || mode !== "orig" || cur.n !== m[1]) start(m[1]); cur.orig.push(l); continue; }
     if (m && mode === "red") { cur.redaction.push(l); continue; }
-    const pm = l.match(/^Предложение от (?:нар\. ?пр\.|народн(?:ия|ите) представител[и]?) ([^:]+?):?$/i);
-    if (pm && cur) { prop = { by: pm[1].replace(/\s+и група народни представители/, " и група н.п.").trim(), text: [], stance: null }; cur.props.push(prop); mode = "prop"; continue; }
+    const pm = l.match(/^Предложение (?:от|на) (?:нар\. ?пр\.|народн(?:ия|ите) представител(?:и)?) (.+?)\s*:?\s*$/i);
+    if (pm && cur) {
+      const by = pm[1].replace(/,?\s*направено.*$/i, "").replace(/:$/, "").replace(/\s+и група народни представители/, " и група н.п.").trim();
+      prop = { by, text: [], stance: null }; cur.props.push(prop); mode = "prop"; continue;
+    }
     const st = l.match(/^Комисията (не подкрепя|подкрепя по принцип|подкрепя|оттегля)[^.]*предложението/i);
     if (st && prop) { prop.stance = /не подкрепя/i.test(st[1]) ? "не подкрепя" : /по принцип/i.test(st[1]) ? "подкрепя по принцип" : "подкрепя"; prop.note = l; prop = null; mode = "after"; continue; }
     const ok = l.match(/^Комисията подкрепя текста на вносителя за § ?(\d+[а-я]?)/i);
@@ -31,7 +34,17 @@ function parse(text) {
     else if (mode === "red" && cur) cur.redaction.push(l);
     else if (mode === "orig" && cur) cur.orig.push(l);
   }
-  return secs.map((s) => ({ n: s.n, orig: clip(s.orig.join("\n"), 6000), committee: s.committee, redaction: clip(s.redaction.join("\n"), 6000),
+  // един параграф може да се появи няколко пъти (текст на вносителя, предложения, редакция на комисията) — сливаме
+  const merged = [];
+  for (const s of secs) {
+    const m = merged.find((x) => x.n === s.n);
+    if (!m) { merged.push(s); continue; }
+    if (!m.orig.length) m.orig = s.orig;
+    m.props.push(...s.props);
+    if (s.redaction.length) m.redaction = s.redaction;
+    if (s.committee) m.committee = s.committee;
+  }
+  return merged.map((s) => ({ n: s.n, orig: clip(s.orig.join("\n"), 6000), committee: s.committee, redaction: clip(s.redaction.join("\n"), 6000),
     props: s.props.map((p) => ({ by: p.by, text: clip(p.text.join("\n"), 4000), stance: p.stance })) }));
 }
 
@@ -47,7 +60,9 @@ for (const f of readdirSync(DIR)) {
   if (!secs.length) continue;
   // при няколко доклада за един законопроект — по-дългият (обикновено водещата комисия)
   if (bills[id] && bills[id].secs.length >= secs.length) continue;
-  bills[id] = { id: Number(id), title: meta.title, url: meta.url, k: key(meta.title), secs };
+  const stan = f.split("-")[1].replace(".txt", "");
+  const rdate = (meta.reports ?? []).filter((r) => /второ/.test(r.stage ?? "")).map((r) => r.date).sort().pop() ?? meta.date;
+  bills[id] = { id: Number(id), title: meta.title, url: meta.url, k: key(meta.title), rdate: String(rdate).slice(0, 10), stan, secs };
 }
 const votes = {};
 const seenP = {};
@@ -58,7 +73,10 @@ for (const v of P.votes) {
   if (!m) continue;
   tried++;
   const k = key(m[1]);
-  const b = Object.values(bills).find((x) => x.k === k) ?? Object.values(bills).find((x) => x.k.startsWith(k) || k.startsWith(x.k));
+  // същият закон може да е променян няколко пъти: взимаме законопроекта, чийто доклад е най-близо преди гласуването (до 60 дни)
+  const near = (x) => x.rdate <= v.date && Date.parse(v.date) - Date.parse(x.rdate) < 60 * 864e5;
+  const cand = Object.values(bills).filter((x) => (x.k === k || x.k.startsWith(k) || k.startsWith(x.k)) && near(x)).sort((a, b) => b.rdate.localeCompare(a.rdate));
+  const b = cand[0];
   if (!b) continue;
   const s = b.secs.find((x) => x.n === m[2]);
   if (!s) continue;
