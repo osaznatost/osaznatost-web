@@ -234,3 +234,46 @@ for (const v of P.votes) {
 writeFileSync("data/vote-rules.json", JSON.stringify(out));
 const total = P.votes.filter((v) => /второ гласуване/.test(v.title)).length;
 console.log(`Гласувания на второ четене: ${total}; обяснени само с правила: ${Object.keys(out).length} (${Math.round((Object.keys(out).length / total) * 100)}%)`, stat);
+
+// --- първо гласуване: какво пишат вносителите в мотивите (дословен цитат, без AI) ---
+{
+  const { readdirSync } = await import("node:fs");
+  const norm = (s) => s.toLowerCase().replace(/законопроект\s+за\s+/, "").replace(/^закон\s+за\s+/, "").replace(/^ратификация\s+на\s+/, "ратифициране на ").replace(/^зид\s+на\s+/, "изменение и допълнение на ").replace(/^зд\s+на\s+/, "допълнение на ").replace(/^зи\s+на\s+/, "изменение на ").replace(/[„“"”«»]/g, "").replace(/\s+/g, " ").trim();
+  const B = readdirSync("data/bills-src").filter((f) => f.endsWith(".json")).map((f) => JSON.parse(readFileSync(`data/bills-src/${f}`, "utf8"))).filter((b) => b.motives && b.title);
+  const pick = (mot, title) => {
+    let t = mot.replace(/-\n/g, "").replace(/\s+/g, " ").replace(/^\s*М\s*О\s*Т\s*И\s*В\s*И\s*/i, "");
+    // махаме заглавието „към проекта на Закон за …“ в началото
+    const tail = title.replace(/\s+/g, " ").trim().slice(-28).toLowerCase();
+    const ti = t.slice(0, 500).toLowerCase().indexOf(tail);
+    if (ti >= 0) t = t.slice(ti + tail.length).replace(/^[\s.,;:"“”]+/, "");
+    const ss = t.split(/(?<=[.!?])\s+(?=[А-Я„])/).filter((s) => s.length > 50 && s.length < 450 && !/^(уважаем|г-н|госпожо|господин)/i.test(s));
+    let k = ss.findIndex((s) => /(цел(та|ите)? на (законопроекта|предлаганите|проекта|промените)|основн(ата|ите) цел|има за цел|законопроектът (предлага|цели|се отнася)|предлага(ме|т)? се|предвижда(т)? се|с (настоящия )?законопроекта)/i.test(s));
+    if (k < 0) k = 0;
+    if (!ss.length) return null;
+    const two = ss.slice(k, k + 2).join(" ");
+    return (two.length <= 600 ? two : ss[k].slice(0, 450)).replace(/^към проекта на [^А-Я]*?(?=[А-Я])/, "").replace(/^(Закон|Законопроект|Проект)[^.]{0,250}?(?=(Със |С настоящия|С проекта|Целта|Основн|Предлага|Предвижда))/, "");
+  };
+  let n1 = 0;
+  for (const v of P.votes) {
+    if (out[v.id] || !/първо гласуване/i.test(v.title) || /процедура|прегласуване|допускане/i.test(v.title)) continue;
+    const name = norm(v.title.split(/\s+[-–]\s+първо гласуване/i)[0]);
+    let cand = B.filter((b) => norm(b.title) === name && b.date <= v.date);
+    const by = v.title.match(/вносител\s+(.+?)(?:\s+на\s+(\d{2})\.(\d{2})\.(\d{4})\s*г?\.?)?\s*$/i);
+    if (cand.length > 1 && by) {
+      const who0 = by[1].replace(/\s+и група.*$/i, "").trim();
+      const d = by[4] ? `${by[4]}-${by[3]}-${by[2]}` : null;
+      const c2 = cand.filter((b) => (d ? b.date === d : true) && (/Министерски съвет/i.test(who0) ? !b.sponsors?.length || b.sponsors.some((s) => /Министерски/i.test(s)) : b.sponsors?.some((s) => s.includes(who0.split(" ").at(-1)))));
+      if (c2.length) cand = c2;
+    }
+    if (cand.length > 1 && !by) { const last = cand.map((b) => b.date).sort().at(-1); cand = cand.filter((b) => b.date === last); }
+    if (cand.length !== 1) { if (process.env.DEBUG) console.log("1ЧЕТ", v.id, cand.length, name.slice(0, 60)); continue; }
+    const b = cand[0], q = pick(b.motives, b.title);
+    if (!q && process.env.DEBUG) console.log("1ЧЕТ няма цел", v.id, b.id);
+    if (!q) continue;
+    const sp = b.sponsors?.length ? (b.sponsors.length > 2 ? `${b.sponsors[0]} и група народни представители` : b.sponsors.join(" и ")) : "Министерския съвет";
+    out[v.id] = { rule: "мотиви", src: b.url, what: `Първо четене на законопроекта, внесен от ${sp} на ${b.date.split("-").reverse().join(".")}. Тук парламентът решава дали подкрепя идеята по принцип. В мотивите вносителите пишат: „${q}“`, ifPassed: "Законопроектът минава на първо четене. Депутатите могат да правят предложения за промени, после комисията ги обсъжда и следва второ четене, където се гласува текст по текст.", ifRejected: "Законопроектът отпада и не продължава към второ четене." };
+    stat["мотиви"] = (stat["мотиви"] ?? 0) + 1; n1++;
+  }
+  writeFileSync("data/vote-rules.json", JSON.stringify(out));
+  console.log("Първо четене с цитат от мотивите:", n1);
+}
