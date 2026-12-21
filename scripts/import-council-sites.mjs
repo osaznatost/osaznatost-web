@@ -190,7 +190,7 @@ const SITES = {
   SLV11: { name: "Котел", pages: () => ["https://savet.kotel.bg/normativni-aktove/resheniya/"], whole: true, sub: /href="(https:\/\/savet\.kotel\.bg\/(?:normativni-aktove\/resheniya\/page\/\d+\/|reshenia?[^"#?]*\/))"/g, base: "https://savet.kotel.bg/", from: "2023-11-01" },
   SZR24: { name: "Павел баня", pages: () => ["https://pavelbanya.bg/ods_cats/%d1%80%d0%b5%d1%88%d0%b5%d0%bd%d0%b8%d1%8f-%d0%bd%d0%b0-%d0%be%d0%b1%d1%89%d0%b8%d0%bd%d1%81%d0%ba%d0%b8-%d1%81%d1%8a%d0%b2%d0%b5%d1%82/"], whole: true, sub: /href="(https:\/\/pavelbanya\.bg\/(?:ods_cats\/[^"]*\/page\/\d+\/|ods\/[^"#?]+\/))"/g, base: "https://pavelbanya.bg/", from: "2023-11-01" },
   SZR36: { name: "Чирпан", pages: () => ["2023-g", "2024-g", "2025g", "2026-g"].map((y) => `https://www.chirpan.bg/bg/resheniya-na-obshtinski-savet-chirpan-${y}`), whole: true, base: "https://www.chirpan.bg/", from: "2023-11-01" },
-  JAM07: { name: "Елхово", render: true, pages: () => [1,2,3,4,5,6,7,8,9,10,11].map((p) => `https://elhovo.bg/?paged=${p}&cat=6`), sub: /href="(https:\/\/elhovo\.bg\/\?p=\d+)"[^>]*>[^<]*заседание/gi, whole: true, fileRe: /wp-content\/uploads\/20(?:2[3-9])\/[^"]*\.(pdf|docx?)/i, base: "https://elhovo.bg/", from: "2023-11-01" },
+  JAM07: { name: "Елхово", render: true, linkLen: 3000, elhovo: true, pages: () => [1,2,3,4,5,6,7,8,9,10,11].map((p) => `https://elhovo.bg/?paged=${p}&cat=6`), sub: /href="(https:\/\/elhovo\.bg\/\?p=\d+)"[^>]*>[^<]*заседание/gi, whole: true, fileRe: /wp-content\/uploads\/20(?:2[3-9])\/[^"]*\.(pdf|docx?)/i, base: "https://elhovo.bg/", from: "2023-11-01" },
   VID30: { name: "Ново село", pages: () => [1, 2, 3, 4, 5, 6, 7, 8].map((n) => `https://obshtina-novoselo.com/bg/?cat=11${n > 1 ? `&paged=${n}` : ""}`), whole: true, sub: /href="(https:\/\/obshtina-novoselo\.com\/bg\/\?p=\d+)"/g, base: "https://obshtina-novoselo.com/bg/", from: "2023-11-01" },
   VTR32: { name: "Сухиндол", render: true, pages: () => { const b = "https://suhindol.bg/wps/portal/municipality-suhindol/municipal-council/protocols-and-decisions/decisions/decision23-27"; return [b, ...[2, 3, 4, 5, 6, 7, 8].map((p) => `${b}?query=&cP=${p}`)]; }, whole: true, fileRe: /Решени|Протокол/i, base: "https://suhindol.bg/", from: "2023-11-01" },
   SFO09: { name: "Годеч", pages: () => ["https://www.godech.bg/obshtinski-savet/resheniya"], whole: true, fileRe: /\.(pdf|docx?)(\?|$)/i, base: "https://www.godech.bg/", from: "2023-11-01" },
@@ -1405,9 +1405,25 @@ async function filesGeneric(code, S, prev) {
       }
       prev.files[pu] = m ? 1 : 0;
     }
+    // Елхово: по-старите заседания са направо в страницата („N.ПРЕДЛОЖЕНИЕ ОТНОСНО: … ВНОСИТЕЛ: … ОбС РЕШИ: 152/15/1/ …“).
+    if (S.elhovo && isSub) {
+      const tx = htmlText2((html.match(/<article[\s\S]*?<\/article>/i) ?? [html])[0]).replace(/[ \t\u00a0]+/g, " ");
+      const date = dateOf(tx.match(/проведено\s+на\s+([\d.]{8,10})/i)?.[1] ?? "");
+      const session = tx.match(/П\s*Р\s*О\s*Т\s*О\s*К\s*О\s*Л\s*№\s*(\d+)/)?.[1] ?? "";
+      const ds = [];
+      if (date) for (const ch of tx.split(/\n\s*\d+\s*\.\s*ПРЕДЛОЖЕНИЕ\s+ОТНОСНО\s*:?/i).slice(1)) {
+        const nm = ch.match(/(\d{1,4})\s*\/\s*(\d{1,3})\s*\/\s*(\d{1,3})\s*\//);
+        if (!nm) continue;
+        const title = flat(ch.split(/ВНОСИТЕЛ|ОбС\s+РЕШИ/i)[0]).slice(0, 400);
+        const proposedBy = flat(ch.match(/ВНОСИТЕЛ\s*:?\s*([^\n]{3,120})/i)?.[1] ?? "") || null;
+        const text = flat(ch.slice(nm.index + nm[0].length)).slice(0, 4000);
+        ds.push({ number: nm[1], date, url: pu, title, session: session || nm[2], rapporteur: null, proposedBy, tally: null, result: "adopted", tags: TAGS.filter(([, re]) => re.test(title)).map(([k]) => k).slice(0, 2), text });
+      }
+      take(ds); prev.files[pu] = ds.length;
+    }
     if (S.inline && isSub) { const tx = htmlText2(main); take(splitDecisions(tx, pu, dateOf(tx.slice(0, 600)))); prev.files[pu] = 1; }
     if (S.pagePdf && isSub) { const buf = await get(`${pu}?pdf=1`, true, 2); if (buf) { const ds = splitDecisions(pdfText(buf), pu, null); take(ds); prev.files[pu] = ds.length; } }
-    const files = [...main.matchAll(/href="([^"]+(?:\.(?:pdf|docx?|odt|rar|zip|7z)(?:[?#][^"]*)?|download-file\.php[^"]*|\/api\/file-download\/[\w-]+))"[^>]*>([\s\S]{0,200}?)<\/a>/gi)]
+    const files = [...main.matchAll(new RegExp(String.raw`href="([^"]+(?:\.(?:pdf|docx?|odt|rar|zip|7z)(?:[?#][^"]*)?|download-file\.php[^"]*|\/api\/file-download\/[\w-]+))"[^>]*>([\s\S]{0,${S.linkLen ?? 200}}?)<\/a>`, "gi"))]
       .filter((m) => !S.fileRe || S.fileRe.test(m[1] + " " + m[2])).map((m) => ({ u: new URL(unent(m[1]).replace(/#.*$/, ""), S.pageBase ? pu : S.base).href, t: htmlText2(m[2]) }));
     if (S.rawFileRe) for (const m of html.matchAll(S.rawFileRe)) { const u = new URL(unent(unent(m[0])), S.base).href; if (!files.some((x) => x.u === u)) files.push({ u, t: "" }); }
     if (process.env.DEBUG) console.log("DBG page", pu, html.length, "files", files.length);
