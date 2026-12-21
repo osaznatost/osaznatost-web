@@ -25,7 +25,7 @@ jobs:
       - name: Запис
         run: |
           git add data/steno-claims.json data/checks-auto.json data/stances.json data/say-vote.json
-          node scripts/guard-data.mjs || { git reset -q; exit 1; }
+          GUARD_OK="${{ inputs.rebuild }}" node scripts/guard-data.mjs || { git reset -q; exit 1; }
           if git diff --cached --quiet; then exit 0; fi
           git config user.name "osaznatost-bot"
           git config user.email "osaznatost-bot@users.noreply.github.com"
