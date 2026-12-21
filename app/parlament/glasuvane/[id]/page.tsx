@@ -49,6 +49,7 @@ export default async function Glasuvane({ params }: { params: Promise<{ id: stri
   const sec = bill?.secs.find((x) => x.n === link?.n);
   const prop = sec && link && link.p >= 0 ? sec.props[link.p] : undefined;
   const comText = sec ? (sec.redaction || sec.orig) : "";
+  const secName = sec ? (sec.n.startsWith("чл") ? `чл. ${sec.n.slice(2)}` : `§ ${sec.n}`) : "";
   const plain = (PLAIN as Record<string, { what: string; ifPassed?: string; ifRejected?: string; who?: string }>)[v.id];
   const short = (t: string, n = 260) => (t.length > n ? t.slice(0, n).replace(/\s+\S*$/, "") + " …" : t);
 
@@ -96,7 +97,7 @@ export default async function Glasuvane({ params }: { params: Promise<{ id: stri
         <div className={`rounded-xl p-5 ${!passed ? "bg-[#d2353f] text-white" : "bg-white ring-1 ring-rule"}`}>
           <p className="font-semibold mb-1">Ако се отхвърли{!passed && ": това се случи"}</p>
           {plain?.ifRejected ? <p className="text-[15px]">{plain.ifRejected}</p>
-            : prop && comText ? <p className="text-[15px]">Предложението отпада. Остава текстът на комисията за § {sec!.n}: „{short(comText)}“</p>
+            : prop && comText ? <p className="text-[15px]">Предложението отпада. Остава текстът на комисията за {secName}: „{short(comText)}“</p>
             : eff ? <p className="text-xs opacity-80">Процедурно: {ex.ifNo}</p> : <p className="text-[15px]">{ex.ifNo}</p>}
           {eff && <OutcomeList o={eff.ifRejected} onDark={!passed} />}
         </div>
@@ -118,7 +119,7 @@ export default async function Glasuvane({ params }: { params: Promise<{ id: stri
       {sec && (
         <section className="mb-12 max-w-6xl">
           <SectionTitle>Текстовете, за които се гласува</SectionTitle>
-          <p className="text-sm text-muted mb-3">От <a href={bill!.url} target="_blank" rel="noreferrer">доклада на комисията за второ гласуване</a>, § {sec.n}. Номерацията е по доклада.</p>
+          <p className="text-sm text-muted mb-3">От <a href={bill!.url} target="_blank" rel="noreferrer">доклада на комисията за второ гласуване</a>, {secName}. Номерацията е по доклада.</p>
           <div className={`grid gap-4 ${prop ? "lg:grid-cols-2" : ""}`}>
             {prop && (
               <div className="ring-1 ring-rule rounded-sm p-4 bg-white border-t-4 border-t-[#d2353f]">
@@ -137,7 +138,7 @@ export default async function Glasuvane({ params }: { params: Promise<{ id: stri
           </div>
           {sec.props.length > (prop ? 1 : 0) && (
             <details className="mt-4">
-              <summary className="cursor-pointer text-sm font-semibold">Всички предложения по § {sec.n} ({sec.props.length})</summary>
+              <summary className="cursor-pointer text-sm font-semibold">Всички предложения по {secName} ({sec.props.length})</summary>
               <ul className="mt-2 space-y-3">{sec.props.map((p, i) => <li key={i} className="text-[15px]"><b>{p.by}</b>{p.stance ? ` (комисията ${p.stance})` : ""}: <span className="whitespace-pre-line">{short(p.text, 600)}</span></li>)}</ul>
             </details>
           )}

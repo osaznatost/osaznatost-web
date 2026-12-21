@@ -12,11 +12,15 @@ const clip = (s, n) => (s.length > n ? s.slice(0, n).replace(/\s+\S*$/, "") + " 
 function parse(text) {
   const lines = text.split("\n").map((l) => l.trim()).filter(Boolean);
   const secs = [];
-  let cur = null, prop = null, mode = "orig", redN = null;
+  let cur = null, prop = null, mode = "orig", redN = null, seenPar = false;
   const start = (n) => { cur = { n, orig: [], props: [], committee: null, redaction: [] }; secs.push(cur); prop = null; mode = "orig"; };
   for (const l of lines) {
-    const m = l.match(/^§\s*(\d+[а-я]?)\.\s/);
-    const red = l.match(/Комисията (подкрепя по принцип[^.]*?и )?предлага (следната редакция|да се създад[еа] нов|да се създаде)[^§]*§\s*(\d+[а-я]?)/i);
+    // нови закони (и бюджети): основният текст е по членове; след първия § (допълнителни/преходни разпоредби) — само параграфи
+    let m = l.match(/^§\s*(\d+[а-я]?)\.\s/);
+    if (m) seenPar = true;
+    else if (!seenPar) { const a = l.match(/^Чл\.\s*(\d+[а-я]?)\.\s/); if (a) m = [a[0], "чл" + a[1]]; }
+    let red = l.match(/Комисията (подкрепя по принцип[^.]*?и )?предлага (следната редакция|да се създад[еа] нов|да се създаде)[^§]*§\s*(\d+[а-я]?)/i);
+    if (!red && !seenPar) { const r2 = l.match(/Комисията (подкрепя по принцип[^.]*?и )?предлага (следната редакция|да се създад[еа] нов|да се създаде)[^§]*?чл\.\s*(\d+[а-я]?)/i); if (r2) red = [r2[0], r2[1], r2[2], "чл" + r2[3]]; }
     if (red) { if (!cur || cur.n !== red[3]) start(red[3]); cur.committee = "редакция"; mode = "red"; redN = red[3]; prop = null; continue; }
     if (m && !(mode === "red" && m[1] === redN)) { if (!cur || mode !== "orig" || cur.n !== m[1]) start(m[1]); cur.orig.push(l); continue; }
     if (m && mode === "red") { cur.redaction.push(l); continue; }
@@ -27,7 +31,7 @@ function parse(text) {
     }
     const st = l.match(/^Комисията (не подкрепя|подкрепя по принцип|подкрепя|оттегля)[^.]*предложението/i);
     if (st && prop) { prop.stance = /не подкрепя/i.test(st[1]) ? "не подкрепя" : /по принцип/i.test(st[1]) ? "подкрепя по принцип" : "подкрепя"; prop.note = l; prop = null; mode = "after"; continue; }
-    const ok = l.match(/^Комисията подкрепя текста на вносителя за § ?(\d+[а-я]?)/i);
+    const ok = l.match(/^Комисията подкрепя текста на вносителя за (?:§ ?|чл\. ?)(\d+[а-я]?)/i);
     if (ok && cur) { cur.committee = "вносител"; mode = "after"; prop = null; continue; }
     if (/^Комисията (предлага|не подкрепя текста)/i.test(l) && cur) { cur.committee ??= l; mode = "after"; continue; }
     if (mode === "prop" && prop) prop.text.push(l);
@@ -69,7 +73,7 @@ const seenP = {};
 P.votes.sort((a, b) => a.date.localeCompare(b.date) || a.item - b.item);
 let linked = 0, tried = 0;
 for (const v of P.votes) {
-  const m = v.title.match(/^(.*?)\s+[-–]\s+второ гласуване\s+[-–]\s+(?:параграф|§)\s*(\d+[а-я]?)(?:\s+[-–]\s+(нов))?(?:\s+[-–]\s+предложение от (.+))?$/i);
+  const m = v.title.match(/^(.*?)\s+[-–]\s+второ гласуване\s+[-–]\s+(параграф|§|член)\s*(\d+[а-я]?)(?:\s+[-–]\s+(нов))?(?:\s+[-–]\s+предложение от (.+))?$/i);
   if (!m) continue;
   tried++;
   const k = key(m[1]);
@@ -78,11 +82,12 @@ for (const v of P.votes) {
   const cand = Object.values(bills).filter((x) => (x.k === k || x.k.startsWith(k) || k.startsWith(x.k)) && near(x)).sort((a, b) => b.rdate.localeCompare(a.rdate));
   const b = cand[0];
   if (!b) continue;
-  const s = b.secs.find((x) => x.n === m[2]);
+  const n = (/член/i.test(m[2]) ? "чл" : "") + m[3];
+  const s = b.secs.find((x) => x.n === n);
   if (!s) continue;
   let pi = -1;
-  if (m[4]) {
-    const sur = m[4].replace(/\s+и група.*$/i, "").trim().split(/\s+/).pop().toLowerCase();
+  if (m[5]) {
+    const sur = m[5].replace(/\s+и група.*$/i, "").trim().split(/\s+/).pop().toLowerCase();
     // едно и също лице може да има няколко предложения по един параграф: гласуват се поред
     const ck = `${b.id}|${s.n}|${sur}`;
     const nth = (seenP[ck] = (seenP[ck] ?? -1) + 1);
