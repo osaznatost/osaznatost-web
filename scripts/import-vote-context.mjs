@@ -27,7 +27,7 @@ async function sten(id) {
   }
   return null;
 }
-const strip = (h) => String(h ?? "").replace(/<br\s*\/?>/gi, "\n").replace(/<\/p>/gi, "\n").replace(/<[^>]+>/g, " ").replace(/&nbsp;/g, " ").replace(/&quot;/g, "\"").replace(/&amp;/g, "&").replace(/[ \t]+/g, " ").replace(/\n\s*\n+/g, "\n").replace(/против и въздържал[и]? се няма/g, "против няма, въздържали се няма");
+const strip = (h) => String(h ?? "").replace(/<br\s*\/?>/gi, "\n").replace(/<\/p>/gi, "\n").replace(/<[^>]+>/g, " ").replace(/&nbsp;/g, " ").replace(/&quot;/g, "\"").replace(/&amp;/g, "&").replace(/[ \t]+/g, " ").replace(/\n\s*\n+/g, "\n").replace(/против и въздържал[и]? се няма/g, "против няма, въздържали се няма").replace(/въздържал[и]? са\s/g, "въздържали се ");
 
 const seqMap = (day, res) => {
   const nn = (x) => (x === "няма" ? 0 : +x);
@@ -262,7 +262,7 @@ for (let id = FROM; id <= TO; id++) {
     for (const v of dayV) { const t = v.tally; while (jj < res.length && !(nn(res[jj][2]) === t.yes && nn(res[jj][3]) === t.no && nn(res[jj][4]) === t.abstain)) jj++; if (jj >= res.length) { ok = false; break; } seq[v.id] = res[jj]; jj++; }
     if (!ok) for (const k in seq) delete seq[k]; }
   for (const v of P.votes) {
-    if (v.date !== day || OUT[v.id] || !/без заглавие/i.test(v.title)) continue;
+    if (v.date !== day || OUT[v.id] || !/без заглавие|за редакция|техническа редакция/i.test(v.title)) continue;
     const t = v.tally;
     let hits = res.filter((x) => nn(x[2]) === t.yes && nn(x[3]) === t.no && nn(x[4]) === t.abstain);
     if (hits.length !== 1 && seq[v.id]) hits = [seq[v.id]];
@@ -273,8 +273,8 @@ for (let id = FROM; id <= TO; id++) {
     const sents = chair.replace(/^ПРЕДСЕДАТЕЛ [А-Я]+ [А-Я]+:\s*/, "").replace(/\s+/g, " ").split(/(?<=[.!?])\s+(?=[А-Я„])/).filter((x) => x.length > 25 && !/^(Благодаря|Моля|Има ли|Гласували)/.test(x));
     const kk = sents.findLastIndex((x) => /(подлагам|поставям|гласуване|гласуваме|преминаваме към)/i.test(x));
     if (kk < 0) continue;
-    const said = sents.slice(Math.max(0, kk - 1), kk + 1).join(" ").slice(0, 600);
-    OUT[v.id] = { said, notitle: true, url: `https://www.parliament.bg/bg/plenaryst/ns/52/ID/${id}` };
+    const said = sents.slice(Math.max(0, kk - 1)).filter((x) => !/^(Предложението (?:не )?(?:е прието|се приема)|Редакционн\S+ (?:поправк|предложени)\S* (?:не )?(?:е|са) прие)/.test(x)).join(" ").slice(0, 600).replace(/\s+\S*$/, (m) => (m.length < 25 ? m : "")).trim();
+    OUT[v.id] = { said, notitle: /без заглавие/i.test(v.title), redact: !/без заглавие/i.test(v.title), url: `https://www.parliament.bg/bg/plenaryst/ns/52/ID/${id}` };
     n++;
   }
 }
