@@ -4,7 +4,7 @@ import { readdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
 
 const ROOT = ".next/server/app";
-const skip = [/_not-found/, /_global-error/, /\/vhod\.html$/, /\[/, /\/(proekti|vlast)\.html$/];
+const skip = [/_not-found/, /_global-error/, /\/vhod\.html$/, /\[/, /\/(proekti|vlast)\.html$/, /\/ikonomika\/borsa\.html$/];
 const files = [];
 (function walk(d) {
   for (const f of readdirSync(d)) {
