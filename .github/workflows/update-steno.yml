@@ -21,8 +21,8 @@ jobs:
       - run: node scripts/import-steno.mjs
       - run: node scripts/build-claims-auto.mjs
       - run: node scripts/build-say-vote.mjs
-      - run: L=$(node -p 'require("./data/steno-claims.json").last'); FROM=$((L-12)) TO=$((L+6)) node scripts/import-vote-context.mjs
         env: { REBUILD: "${{ inputs.rebuild }}" }
+      - run: L=$(node -p 'require("./data/steno-claims.json").last'); FROM=$((L-12)) TO=$((L+6)) node scripts/import-vote-context.mjs
       - name: Запис
         run: |
           git add data/steno-claims.json data/checks-auto.json data/stances.json data/say-vote.json data/vote-context.json
