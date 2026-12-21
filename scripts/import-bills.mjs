@@ -101,7 +101,10 @@ for (let id = index.last + 1; miss < 250 && Date.now() < deadline; id++) {
 const VERSION = 4;
 // без разпознати мотиви (напр. .rtf на Министерския съвет преди поддръжката му) — опитваме пак, най-много 3 пъти
 const noMotives = (id, x) => (x.mt ?? 0) < 3 && existsSync(`${DIR}/${id}.json`) && (JSON.parse(readFileSync(`${DIR}/${id}.json`, "utf8")).motives?.length ?? 0) < 500;
-const todo = Object.entries(index.bills).filter(([id, x]) => !x.done || (x.v ?? 1) < VERSION || (process.env.REFRESH && !x.final) || noMotives(id, x));
+// 21.12: неприетите законопроекти се опресняват на всеки 3 дни (за да дойдат докладите за второ гласуване).
+const stale = (x) => !x.final && !x.withdrawn && (!x.at || Date.now() - Date.parse(x.at) > 3 * 864e5);
+const todo = Object.entries(index.bills).filter(([id, x]) => !x.done || (x.v ?? 1) < VERSION || ((process.env.REFRESH || stale(x)) && !x.final) || noMotives(id, x))
+  .sort(([, a], [, b]) => Number(!!a.done) - Number(!!b.done) || String(b.date).localeCompare(String(a.date)));
 for (const [id] of todo) {
   if (Date.now() > deadline) break;
   const b = await api(`bill/${id}`);
@@ -137,6 +140,16 @@ for (const [id] of todo) {
   for (const r of stanAll.filter((r) => !seen.has(r.A_Cm_Stanid) && seen.add(r.A_Cm_Stanid)).slice(0, 5)) {
     const j = await api(`com-stan/${r.A_ns_C_id}/${r.A_Cm_Stanid}`);
     out.reports.push({ date: r.A_Cm_Stan_date, committee: r.A_ns_CL_value, stage: r.L_Act_St_name, title: r.A_Cm_Stan_sub, text: await docText(j, r.L_Act_St_name === "първо гласуване" ? 20000 : 9000) });
+    // 21.12: докладът за второ гласуване изцяло (всички предложения по параграфи и позицията на комисията) —
+    // за обяснението на всяко гласуване по предложение на прост език. Отделен файл, защото е дълъг.
+    if (/второ/.test(r.L_Act_St_name ?? "") && !existsSync(`${DIR}/r2/${id}-${r.A_Cm_Stanid}.txt`)) {
+      let full = strip(j?.A_Cm_Stan_text ?? "") || longText(j);
+      if (full.length < 2000) for (const f of j?.files ?? []) {
+        const p = f.A_Cm_StanF_file ?? "";
+        if (/\.pdf$/i.test(p)) { full = await pdf(`https://www.parliament.bg${p}`, 600000, "head", 0); if (full) break; }
+      }
+      if (full.length > 2000) { mkdirSync(`${DIR}/r2`, { recursive: true }); writeFileSync(`${DIR}/r2/${id}-${r.A_Cm_Stanid}.txt`, full.slice(0, 600000)); }
+    }
   }
   for (const r of (b.standp_list ?? []).slice(0, 12)) {
     // разпознатите вече становища не се разпознават отново
@@ -150,7 +163,7 @@ for (const [id] of todo) {
     out.hall.push({ date: s.L_Act_St_date, stage: s.L_Act_St2_name, url: `https://www.parliament.bg/bg/plenaryst/ns/${NS}/ID/${s.Pl_Sten_id}`, text: excerpt(j?.Pl_Sten_body, out.title, 18000) });
   }
   writeFileSync(`${DIR}/${id}.json`, JSON.stringify(out));
-  index.bills[id] = { sign: out.sign, date: out.date, title: out.title, final: out.final, withdrawn: out.withdrawn, adopted: out.adopted, done: true, v: VERSION, mt: out.motives.length < 500 ? (index.bills[id]?.mt ?? 0) + 1 : 0 };
+  index.bills[id] = { sign: out.sign, date: out.date, title: out.title, final: out.final, withdrawn: out.withdrawn, adopted: out.adopted, done: true, v: VERSION, at: new Date().toISOString().slice(0, 10), mt: out.motives.length < 500 ? (index.bills[id]?.mt ?? 0) + 1 : 0 };
   n++;
   if (n % 10 === 0) writeFileSync(IDX, JSON.stringify(index));
 }
