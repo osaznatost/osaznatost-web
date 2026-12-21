@@ -6,6 +6,8 @@ on:
     inputs:
       refresh:
         default: ""
+      ids:
+        default: ""
 permissions:
   contents: write
 concurrency:
@@ -24,6 +26,7 @@ jobs:
         env:
           MINUTES: "48"
           REFRESH: ${{ inputs.refresh }}
+          IDS: ${{ inputs.ids }}
       - run: node scripts/build-proposals.mjs
       - run: node scripts/build-bills.mjs
       - run: node scripts/build-law-auto.mjs
