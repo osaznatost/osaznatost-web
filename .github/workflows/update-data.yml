@@ -74,6 +74,7 @@ jobs:
         run: node scripts/build-donor-firms.mjs || true
       - name: Запис, ако има промяна
         run: |
+          node scripts/redact-council.mjs
           git add data/
           node scripts/guard-data.mjs || { git reset -q; exit 1; }
           if git diff --cached --quiet; then echo "Няма нови данни"; exit 0; fi
