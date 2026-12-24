@@ -24,7 +24,11 @@ export async function generateMetadata({ params }: { params: Promise<{ mesto: st
 }
 
 const low = (x: string) => x.toLowerCase();
-const mentions = (text: string, name: string) => new RegExp(`(^|[^а-я])(с\\.|гр\\.|село|град)?\\s*${low(name)}([^а-я]|$)`).test(low(text));
+// С главна буква (както е име на място), без да е улица, квартал или ж.к. със същото име: иначе село „Труд“ или „Победа“ „се споменава“ навсякъде
+const esc = (x: string) => x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+const mentions = (text: string, name: string) => new RegExp(`(^|[^А-Яа-я.])(?<!(?:ул|бул|кв|ж\\.\\s?к|пл)\\.\\s*[„"“]?)(?:(?:с\\.|гр\\.|село|град)\\s*)?${esc(name)}(?![а-я])`).test(text)
+  // текст с главни букви (предметите на поръчките): само с „с.“/„гр.“/„село“ пред името
+  || new RegExp(`(?:^|[^А-Я])(?:С\\.|ГР\\.|СЕЛО|ГРАД)\\s*${esc(name.toUpperCase())}(?![А-Я])`).test(text.toUpperCase());
 
 async function Projects({ code, name }: { code: string; name: string }) {
   await connection(); // при отваряне, не при сглобяване: иначе сборката тегли хиляди заявки към базата
