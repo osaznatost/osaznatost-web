@@ -10,7 +10,7 @@ const dirs = process.argv.slice(2).length ? process.argv.slice(2) : ["data/tr", 
 const LABELLED = /[,;]?\s*\(?\s*(?:с\s+)?(?:ЕГН|ЛНЧ|Е\.Г\.Н\.|л\.?\s*н\.?\s*ч\.?)\s*[:\-–—№.]*\s*[:\-–—]?\s*\d{6}[\dXxХх*#]{0,5}\)?/giu;
 const BIRTH = /\s*\(?\s*(?:дата на раждане|роден[а]?(?: на)?)\s*[:\-]?\s*\d{1,2}\.\d{1,2}\.\d{4}\s*(?:г\.?)?\s*\)?/giu;
 // „с постоянен адрес гр. София, ул. … №33Б, ет.2, ап.4“ — адрес на физическо лице
-const ADDR = /((?:постоянен|настоящ)\s+адрес(?:\s*[:\-])?\s*)(?:(?:гр\.|с\.|село|град|общ\.|ул\.|бул\.|ж\.?\s?к\.|кв\.)[^;\n]{0,120}?(?:№\s*\d+\s*[А-Яа-я]?|\d+\s*[А-Яа-я]?)(?:\s*,?\s*(?:бл|вх|ет|ап)\.?\s*№?\s*[\dА-Яа-я]{1,4})*|(?:гр\.|с\.)\s*[А-Я][а-я]+(?:\s[А-Я][а-я]+)?)/giu;
+const ADDR = /((?:постоянен|настоящ)\s+адрес(?:\s*[:\-])?\s*(?:на\s+)?)(?:(?:гр\.|с\.|село|град)\s*[А-Я][а-я]+(?:[\s-][А-Я][а-я]+)?,?\s*(?:общ\.\s*[А-Я][а-я]+,?\s*)?(?:обл\.\s*[А-Я][а-я]+,?\s*)?)?(?:(?:ул\.|бул\.|ж\.?\s?к\.|кв\.|бл\.)\s*[^;\n]{0,80}?(?:№\s*\d+\s*[А-Яа-я]?|\d+\s*[А-Яа-я]?)(?:\s*,?\s*(?:бл|вх|ет|ап)\.?\s*№?\s*[\dА-Яа-я]{1,4})*)/giu;
 const W = [2, 4, 8, 5, 10, 9, 7, 3, 6];
 const validEgn = (e) => {
   let m = +e.slice(2, 4); const d = +e.slice(4, 6);
@@ -23,7 +23,9 @@ const NAMED = /([A-ZА-Я][a-zа-яA-ZА-Я]+\s+[A-ZА-Я][a-zа-яA-ZА-Я]+\s+
 
 export function clean(s) {
   if (typeof s !== "string" || !/\d{6}|раждане|роден|адрес/i.test(s)) return s;
-  return s.replace(ADDR, "$1[скрито]").replace(LABELLED, "").replace(BIRTH, "").replace(NAMED, (all, pre, e) => (validEgn(e) ? pre.replace(/,?\s+$/, "") : all)).replace(/\s{2,}/g, " ").trim();
+  const r = s.replace(ADDR, "$1[скрито]").replace(LABELLED, "").replace(BIRTH, " ").replace(NAMED, (all, pre, e) => (validEgn(e) ? pre.replace(/,?\s+$/, "") : all));
+  if (r === s) return s;
+  return r.replace(/[ \t]{2,}/g, " ").replace(/,\s*,/g, ",").replace(/,(?=[^\s\d])/g, ", ");
 }
 function walk(v, stat) {
   if (typeof v === "string") { const c = clean(v); if (c !== v) stat.n++; return c; }

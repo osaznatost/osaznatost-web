@@ -17,7 +17,7 @@ export function Title({ kicker, children, lead, back, small = false }: { kicker?
       <div className="mx-auto max-w-[88rem] px-4 sm:px-6 py-8 sm:py-12">
         {back && <p className="text-sm mb-4"><Link href={back.href}>← {back.label}</Link></p>}
         {kicker && <p className="text-[15px] text-green font-semibold mb-2">{kicker}</p>}
-        <h1 className={`${small ? "text-2xl sm:text-[2rem] leading-snug font-bold tracking-tight" : "display text-5xl sm:text-7xl"} max-w-4xl`}>{children}</h1>
+        <h1 className={`${small ? "text-2xl sm:text-[2rem] leading-snug font-bold tracking-tight" : typeof children === "string" && children.length > 70 ? "display text-3xl sm:text-5xl" : "display text-5xl sm:text-7xl"} max-w-4xl`}>{children}</h1>
         {lead && <div className="mt-3 text-lg text-muted max-w-3xl">{lead}</div>}
       </div>
     </div>
