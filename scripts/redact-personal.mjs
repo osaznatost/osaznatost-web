@@ -5,7 +5,7 @@
 import { readdirSync, readFileSync, writeFileSync, statSync, existsSync } from "node:fs";
 import path from "node:path";
 
-const dirs = process.argv.slice(2).length ? process.argv.slice(2) : ["data/tr", "data/tr-hist", "data/tr-hist3", "data/tr-links"];
+const dirs = process.argv.slice(2).length ? process.argv.slice(2) : ["data/tr", "data/tr-hist", "data/tr-hist3", "data/tr-links", "data/local"];
 // „, с ЕГН 8401278232“, „ЕГН:7410065829“, „(ЕГН 6707315773)“, „ЕГН5306072219“, „ЛНЧ 1234567890“, частично скрити „ЕГН 760203****“
 const LABELLED = /[,;]?\s*\(?\s*(?:с\s+)?(?:ЕГН|ЛНЧ|Е\.Г\.Н\.|л\.?\s*н\.?\s*ч\.?)\s*[:\-–—№.]*\s*[:\-–—]?\s*\d{6}[\dXxХх*#]{0,5}\)?/giu;
 const BIRTH = /\s*\(?\s*(?:дата на раждане|роден[а]?(?: на)?)\s*[:\-]?\s*\d{1,2}\.\d{1,2}\.\d{4}\s*(?:г\.?)?\s*\)?/giu;
@@ -30,7 +30,11 @@ export function clean(s) {
 function walk(v, stat) {
   if (typeof v === "string") { const c = clean(v); if (c !== v) stat.n++; return c; }
   if (Array.isArray(v)) return v.map((x) => walk(x, stat));
-  if (v && typeof v === "object") { for (const k of Object.keys(v)) v[k] = walk(v[k], stat); return v; }
+  if (v && typeof v === "object") {
+    const o = {};
+    for (const k of Object.keys(v)) { const ck = clean(k); if (ck !== k) stat.n++; const val = walk(v[k], stat); o[ck] = Array.isArray(o[ck]) && Array.isArray(val) ? [...o[ck], ...val] : val; } // ЕГН понякога е и в ключа (имена в tr/people.json)
+    return o;
+  }
   return v;
 }
 
@@ -46,6 +50,7 @@ for (const d of dirs) {
   if (!existsSync(d)) continue;
   const st = statSync(d);
   if (st.isFile()) { doFile(d); continue; }
-  for (const f of readdirSync(d)) if (f.endsWith(".json")) doFile(path.join(d, f));
+  const walkDir = (dir) => { for (const f of readdirSync(dir)) { const p = path.join(dir, f); if (statSync(p).isDirectory()) walkDir(p); else if (f.endsWith(".json")) doFile(p); } };
+  walkDir(d); // и подпапките (tr-links/eik, local/officials …)
 }
 console.log(`Скрити лични данни (ЕГН, дати на раждане): ${fields} полета в ${files} файла`);
