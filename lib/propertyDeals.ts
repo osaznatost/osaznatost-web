@@ -38,14 +38,14 @@ export function propertyDeals(code: string, firms?: DealFirm[], onlySlug?: strin
 async function propertyDealsInner(code: string, firms?: DealFirm[], onlySlug?: string): Promise<Deal[]> {
   const [L, links] = await Promise.all([localData(code), firms ? Promise.resolve(null) : data<TrLinks>(`tr-links/${code}.json`)]);
   if (!L?.resolutions?.length) return [];
-  const fs = (firms ?? (links ? firmsOf(links, onlySlug) : [])).map((f) => ({ f, re: firmRe(f.name) })).filter((x) => x.re);
+  const fs = (firms ?? (links ? firmsOf(links, onlySlug) : [])).map((f) => ({ f, re: firmRe(f.name), w: core(f.name).split(" ").sort((a, b) => b.length - a.length)[0] ?? "" })).filter((x) => x.re);
   if (!fs.length) return [];
   const out: Deal[] = [];
   for (const r of L.resolutions) {
     const t = `${r.title} ${r.text ?? ""}`;
     if (!PROP.test(t)) continue;
     const u = up(t);
-    const hit = fs.find((x) => x.re!.test(u));
+    const hit = fs.find((x) => u.includes(x.w) && x.re!.test(u)); // най-дългата дума от името трябва да я има в текста
     if (hit) out.push({ code, number: r.number, date: r.date, title: r.title, url: r.url ?? null, firm: hit.f });
   }
   return out;
