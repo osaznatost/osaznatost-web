@@ -96,7 +96,7 @@ export default async function Borsa({ searchParams }: { searchParams: Promise<{ 
         const asc = sort === "pe" || sort === "pb";
         const key = (r: (typeof rows)[number]) => (sort === "pe" ? r.pe : sort === "pb" ? r.pb : sort === "roe" ? r.roe : sort === "dy" ? r.dy : sort === "ch" ? r.ch : r.cap);
         rows.sort((a, b) => { const x = key(a), y = key(b); if (x == null) return y == null ? 0 : 1; if (y == null) return -1; return asc ? x - y : y - x; });
-        const H = ({ k, children }: { k: string; children: React.ReactNode }) => <a href={`/borsa?sort=${k}#akcii`} className={`no-underline ${sort === k ? "font-semibold text-ink" : ""}`}>{children}{sort === k ? (asc ? " ↑" : " ↓") : ""}</a>;
+        const h = (k: string, children: React.ReactNode) => <a href={`/borsa?sort=${k}#akcii`} className={`no-underline ${sort === k ? "font-semibold text-ink" : ""}`}>{children}{sort === k ? (asc ? " ↑" : " ↓") : ""}</a>;
         if (!rows.length) return null;
         const n = (v: number | null, d = 1) => (v == null ? "–" : fmt(v, d));
         const pc = (v: number | null) => (v == null ? "–" : `${fmt(v * 100, 1)}%`);
@@ -107,8 +107,8 @@ export default async function Borsa({ searchParams }: { searchParams: Promise<{ 
             <div className="overflow-x-auto">
               <table data-nostack className="w-full text-[14px] border-collapse num min-w-[720px]">
                 <thead><tr className="border-b border-rule text-left text-xs text-muted">
-                  <th className="py-1 pr-2 font-normal">Код</th><th className="py-1 pr-2 font-normal">Дружество</th><th className="py-1 px-2 text-right font-normal">Цена, €</th><th className="py-1 px-2 text-right font-normal"><H k="ch">Промяна</H></th>
-                  <th className="py-1 px-2 text-right font-normal"><H k="cap">Капитализация</H></th><th className="py-1 px-2 text-right font-normal"><H k="pe">P/E</H></th><th className="py-1 px-2 text-right font-normal"><H k="pb">P/B</H></th><th className="py-1 px-2 text-right font-normal"><H k="roe">ROE</H></th><th className="py-1 px-2 text-right font-normal"><H k="dy">Див. дох.</H></th>
+                  <th className="py-1 pr-2 font-normal">Код</th><th className="py-1 pr-2 font-normal">Дружество</th><th className="py-1 px-2 text-right font-normal">Цена, €</th><th className="py-1 px-2 text-right font-normal">{h("ch", "Промяна")}</th>
+                  <th className="py-1 px-2 text-right font-normal">{h("cap", "Капитализация")}</th><th className="py-1 px-2 text-right font-normal">{h("pe", "P/E")}</th><th className="py-1 px-2 text-right font-normal">{h("pb", "P/B")}</th><th className="py-1 px-2 text-right font-normal">{h("roe", "ROE")}</th><th className="py-1 px-2 text-right font-normal">{h("dy", "Див. дох.")}</th>
                 </tr></thead>
                 <tbody>{rows.map(({ c, p, f, cap, pe, pb, roe, dy }) => {
                   const ch = p.prev ? p.close / p.prev - 1 : null;
