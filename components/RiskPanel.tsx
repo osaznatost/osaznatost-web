@@ -3,7 +3,7 @@ import { napDebtsMany } from "@/lib/napDebtors";
 import { concessionsOfMuni } from "@/lib/concessions";
 import { programBg, sanctionsMany } from "@/lib/sanctionLists";
 import { sharedAddress } from "@/lib/tr";
-import { firmsOf, propertyDeals, type TrLinks } from "@/lib/propertyDeals";
+import { firmRe, firmText, firmsOf, propertyDeals, type TrLinks } from "@/lib/propertyDeals";
 import Link from "next/link";
 import { connection } from "next/server";
 import { auditsOfMuni } from "@/lib/audits";
@@ -169,20 +169,21 @@ async function RiskPanelInner({ codes, f, scope }: { codes: string[]; f: PlaceFi
     const key = (n: string) => { const w = n.toUpperCase().replace(/[^А-ЯЁA-Z\s-]/g, "").split(/\s+/).filter(Boolean); return `${w[0]} ${w.at(-1)}`; };
     const core = (f: string) => normFirm(f).replace(/^(ЕТ|СД|КД)\s+/, "");
     // Текстът на всяко решение се нормализира веднъж (беше за всеки човек × всяко решение — десетки секунди за голяма община)
-    const hayCache = new Map<number, string>();
     const voteCache = new Map<number, Map<string, string>>();
     const voteOf = (i: number, me: string) => { let m = voteCache.get(i); if (!m) { m = new Map(L.resolutions![i].votes.map(([n, v]) => [key(n), v] as [string, string])); voteCache.set(i, m); } return m.get(me); };
-    const hayOf = (i: number) => { let h = hayCache.get(i); if (h === undefined) { const r = L.resolutions![i]; h = normFirm(`${r.title} ${r.text ?? ""}`); hayCache.set(i, h); } return h; };
+    const upCache = new Map<number, string>();
+    const hayUp = (i: number) => { let h = upCache.get(i); if (h === undefined) { const r = L.resolutions![i]; h = firmText(`${r.title} ${r.text ?? ""}`); upCache.set(i, h); } return h; };
     for (const [slug, p] of Object.entries(links)) {
       const firms = [...p.firms.map((f) => ({ n: core(f.name), how: "негова/нейна фирма" })), ...p.co.flatMap((c) => c.firms.map((f) => ({ n: core(f.name), how: `фирма на съдружника му/ѝ ${tc(c.n)}` })))].filter((f) => f.n.replace(/\s/g, "").length >= 5);
       if (!firms.length) continue;
       const me = key(p.name);
-      const res = firms.map((f) => ({ f, re: new RegExp(`(^|\\s)${f.n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(\\s|$)`) }));
+      // Името трябва да е с правна форма или в кавички („ИМОТИ“ ЕООД, ЕТ „…“): иначе общи думи като „имоти“ дават лъжливи сигнали
+      const res = firms.map((f) => ({ f, re: firmRe(f.n), w: f.n.split(" ").sort((a, b) => b.length - a.length)[0] ?? "" })).filter((x): x is { f: (typeof firms)[number]; re: RegExp; w: string } => !!x.re);
       for (let ri = 0; ri < L.resolutions.length; ri++) {
         const r = L.resolutions[ri];
         if (voteOf(ri, me) !== "for") continue;
-        const hay = hayOf(ri);
-        const hit = res.find((x) => hay.includes(x.f.n) && x.re.test(hay))?.f; // бързата проверка с includes спестява повечето изрази
+        const u = hayUp(ri);
+        const hit = res.find((x) => u.includes(x.w) && x.re.test(u))?.f; // бързата проверка с includes спестява повечето изрази
         if (hit) sigs.push({ level: "high", title: `${tc(p.name)} е гласувал(а) „за“ решение, в което се споменава свързана с него/нея фирма`, body: <>Решение № {r.number} от {r.date.split("-").reverse().join(".")}: {r.title.slice(0, 160)} · <b>{hit.n}</b> ({hit.how}). {r.url && <a href={r.url} target="_blank" rel="noreferrer">Източник</a>} · <Link href={personHref(slug)}>Профил</Link></> });
       }
     }
