@@ -174,7 +174,7 @@ async function RiskPanelInner({ codes, f, scope }: { codes: string[]; f: PlaceFi
     const upCache = new Map<number, string>();
     const hayUp = (i: number) => { let h = upCache.get(i); if (h === undefined) { const r = L.resolutions![i]; h = firmText(`${r.title} ${r.text ?? ""}`); upCache.set(i, h); } return h; };
     for (const [slug, p] of Object.entries(links)) {
-      const firms = [...p.firms.map((f) => ({ n: core(f.name), how: "негова/нейна фирма" })), ...p.co.flatMap((c) => c.firms.map((f) => ({ n: core(f.name), how: `фирма на съдружника му/ѝ ${tc(c.n)}` })))].filter((f) => f.n.replace(/\s/g, "").length >= 5);
+      const firms = [...p.firms.map((f) => ({ n: core(f.name), how: "негова/нейна фирма" })), ...p.co.flatMap((c) => c.firms.map((f) => ({ n: core(f.name), how: `фирма на съдружника му/ѝ ${tc(c.n)}` })))].filter((f) => f.n.replace(/\s/g, "").length >= 5 && (f.n.includes(" ") || f.n.length >= 8)); // кратко име от една дума („ПАЗАРИ“) често е друга фирма със същото име
       if (!firms.length) continue;
       const me = key(p.name);
       // Името трябва да е с правна форма или в кавички („ИМОТИ“ ЕООД, ЕТ „…“): иначе общи думи като „имоти“ дават лъжливи сигнали
