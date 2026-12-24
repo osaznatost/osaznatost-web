@@ -20,7 +20,7 @@ export default async function Resheniya({ params, searchParams }: { params: Prom
   const res = m ? (await localData(m.code))?.resolutions ?? [] : [];
   if (!o || !m || !res.length) notFound();
   const by = new Map<string, typeof res>();
-  for (const r of [...res].sort((a, b) => (a.date < b.date ? 1 : -1))) by.set(r.date.slice(0, 7), [...(by.get(r.date.slice(0, 7)) ?? []), r]);
+  for (const r of [...res].filter((x) => /^\d{4}-(0[1-9]|1[0-2])/.test(x.date ?? "")).sort((a, b) => (a.date < b.date ? 1 : -1))) by.set(r.date.slice(0, 7), [...(by.get(r.date.slice(0, 7)) ?? []), r]);
   const keys = [...by.keys()];
   const cur = sel && by.has(sel) ? sel : keys[0];
   return (
