@@ -73,7 +73,7 @@ await pool(codes, 4, async (code) => {
   let resolutions = null;
   if (res) {
     const votes = (await get(`council/votes/${ccode}.json`))?.votesById ?? {};
-    resolutions = res.slice(0, 400).map((r) => ({
+    resolutions = res.filter((r) => { const m = /^(\d{4})-(\d\d)-(\d\d)/.exec(r.date ?? ""); return m && +m[2] >= 1 && +m[2] <= 12 && +m[3] >= 1 && +m[3] <= 31; }).slice(0, 400).map((r) => ({
       id: r.id, date: r.date, session: r.session, number: r.number, title: r.title, tags: r.tags ?? [], url: r.sourceUrl ?? r.url ?? null, result: r.result ?? null,
       tally: r.tally ? { for: r.tally.for, against: r.tally.against, abstain: r.tally.abstain, method: r.tally.method } : null,
       votes: (votes[r.id] ?? []).map((v) => [v.name, v.vote]),
