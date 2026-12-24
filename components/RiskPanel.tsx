@@ -168,15 +168,21 @@ async function RiskPanelInner({ codes, f, scope }: { codes: string[]; f: PlaceFi
     if (!links || !L.resolutions?.length) continue;
     const key = (n: string) => { const w = n.toUpperCase().replace(/[^А-ЯЁA-Z\s-]/g, "").split(/\s+/).filter(Boolean); return `${w[0]} ${w.at(-1)}`; };
     const core = (f: string) => normFirm(f).replace(/^(ЕТ|СД|КД)\s+/, "");
+    // Текстът на всяко решение се нормализира веднъж (беше за всеки човек × всяко решение — десетки секунди за голяма община)
+    const hayCache = new Map<number, string>();
+    const voteCache = new Map<number, Map<string, string>>();
+    const voteOf = (i: number, me: string) => { let m = voteCache.get(i); if (!m) { m = new Map(L.resolutions![i].votes.map(([n, v]) => [key(n), v] as [string, string])); voteCache.set(i, m); } return m.get(me); };
+    const hayOf = (i: number) => { let h = hayCache.get(i); if (h === undefined) { const r = L.resolutions![i]; h = normFirm(`${r.title} ${r.text ?? ""}`); hayCache.set(i, h); } return h; };
     for (const [slug, p] of Object.entries(links)) {
       const firms = [...p.firms.map((f) => ({ n: core(f.name), how: "негова/нейна фирма" })), ...p.co.flatMap((c) => c.firms.map((f) => ({ n: core(f.name), how: `фирма на съдружника му/ѝ ${tc(c.n)}` })))].filter((f) => f.n.replace(/\s/g, "").length >= 5);
       if (!firms.length) continue;
       const me = key(p.name);
-      for (const r of L.resolutions) {
-        const v = r.votes.find(([n]) => key(n) === me);
-        if (!v || v[1] !== "for") continue;
-        const hay = normFirm(`${r.title} ${r.text ?? ""}`);
-        const hit = firms.find((f) => new RegExp(`(^|\\s)${f.n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(\\s|$)`).test(hay));
+      const res = firms.map((f) => ({ f, re: new RegExp(`(^|\\s)${f.n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(\\s|$)`) }));
+      for (let ri = 0; ri < L.resolutions.length; ri++) {
+        const r = L.resolutions[ri];
+        if (voteOf(ri, me) !== "for") continue;
+        const hay = hayOf(ri);
+        const hit = res.find((x) => x.re.test(hay))?.f;
         if (hit) sigs.push({ level: "high", title: `${tc(p.name)} е гласувал(а) „за“ решение, в което се споменава свързана с него/нея фирма`, body: <>Решение № {r.number} от {r.date.split("-").reverse().join(".")}: {r.title.slice(0, 160)} · <b>{hit.n}</b> ({hit.how}). {r.url && <a href={r.url} target="_blank" rel="noreferrer">Източник</a>} · <Link href={personHref(slug)}>Профил</Link></> });
       }
     }
@@ -184,7 +190,7 @@ async function RiskPanelInner({ codes, f, scope }: { codes: string[]; f: PlaceFi
     const lf = firmsOf(links as unknown as TrLinks);
     const cz = (await within(concessionsOfMuni(L.code), [], 3000, "conc")).flatMap((c) => c.firms.filter((x) => x.eik).map((x) => ({ c, f: lf.find((f) => f.eik.slice(0, 9) === x.eik!.slice(0, 9)) }))).filter((x) => x.f);
     if (cz.length) sigs.push({ href: "#koncesii", level: "high", title: `${cz.length} концеси${cz.length > 1 ? "и" : "я"} на фирма, свързана с длъжностно лице`, body: <ul className="mt-1 space-y-1">{cz.slice(0, 6).map(({ c, f }) => <li key={c.id + f!.slug}><Link href={firmUrl(f!.eik)} className="font-semibold">{f!.name}</Link> — {f!.via ? <>фирма на <b>{f!.via}</b>, съдружник на </> : <>фирма на </>}<Link href={`/lica/${f!.slug}#svarzani`}>{f!.who}</Link>: {c.name.slice(0, 110)}…</li>)}</ul> });
-    const prop = await propertyDeals(L.code, lf).catch(() => []);
+    const prop = await propertyDeals(L.code).catch(() => []); // същото като с всички фирми (lf), но се помни за процеса
     if (prop.length) sigs.push({ href: prop.length === 1 ? firmUrl(prop[0].firm.eik) : undefined, level: "high", title: `${prop.length} решени${prop.length > 1 ? "я" : "е"} за общинско имущество в полза на фирма, свързана с длъжностно лице`, body: <><ul className="mt-1 space-y-1">{prop.slice(0, 6).map((d) => <li key={d.number}><Link href={firmUrl(d.firm.eik)} className="font-semibold">{d.firm.name}</Link> — {d.firm.via ? <>фирма на <b>{d.firm.via}</b>, бивш или настоящ съдружник на </> : <>фирма на </>}<Link href={`/lica/${d.firm.slug}#svarzani`}>{d.firm.who}</Link>. Решение № {d.number} от {d.date.split("-").reverse().join(".")}: {d.title.slice(0, 120)}{d.url ? <> · <a href={d.url} target="_blank" rel="noreferrer">текстът на решението</a></> : null}</li>)}</ul><p className="text-sm text-muted mt-1">Продажба, наем, право на строеж или концесия. Връзката е по Търговския регистър; фирмата е намерена по името ѝ в текста на решението.</p></> });
   }
 

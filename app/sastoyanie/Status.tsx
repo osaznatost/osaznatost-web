@@ -2,7 +2,7 @@
 import { useEffect, useState } from "react";
 
 type Feed = { file: string; label: string; every: string; maxHours: number };
-type Run = { status: string; conclusion: string | null; created_at: string; html_url: string };
+type Run = { status: string; conclusion: string | null; created_at: string; html_url: string; path?: string };
 type Row = { last?: Run; lastOk?: Run; error?: boolean; now?: number };
 
 const API = "https://api.github.com/repos/osaznatost/osaznatost-web/actions/workflows";
@@ -17,16 +17,28 @@ export function Status({ feeds }: { feeds: Feed[] }) {
   const [rows, setRows] = useState<Record<string, Row>>({});
   useEffect(() => {
     let off = false;
-    for (const f of feeds) {
-      fetch(`${API}/${f.file}/runs?per_page=15`, { headers: { Accept: "application/vnd.github+json" } })
-        .then((r) => (r.ok ? r.json() : Promise.reject(r.status)))
-        .then((j: { workflow_runs: Run[] }) => {
-          if (off) return;
-          const runs = j.workflow_runs ?? [];
-          setRows((p) => ({ ...p, [f.file]: { last: runs[0], lastOk: runs.find((x) => x.conclusion === "success"), now: Date.now() } }));
-        })
-        .catch(() => !off && setRows((p) => ({ ...p, [f.file]: { error: true } })));
-    }
+    // GitHub позволява 60 заявки на час от един адрес без вход: една обща заявка за последните 100 пускания,
+    // и отделни заявки само за редките потоци, които не са сред тях (иначе страницата се „чупи“ след второ отваряне).
+    const put = (file: string, runs: Run[]) => setRows((p) => ({ ...p, [file]: { last: runs[0], lastOk: runs.find((x) => x.conclusion === "success"), now: Date.now() } }));
+    const fail = (file: string) => setRows((p) => ({ ...p, [file]: { error: true } }));
+    const one = (file: string) => fetch(`${API}/${file}/runs?per_page=15`, { headers: { Accept: "application/vnd.github+json" } })
+      .then((r) => (r.ok ? r.json() : Promise.reject(r.status)))
+      .then((j: { workflow_runs: Run[] }) => { if (!off) put(file, j.workflow_runs ?? []); })
+      .catch(() => { if (!off) fail(file); });
+    fetch(`${API.replace(/\/workflows$/, "")}/runs?per_page=100`, { headers: { Accept: "application/vnd.github+json" } })
+      .then((r) => (r.ok ? r.json() : Promise.reject(r.status)))
+      .then((j: { workflow_runs: Run[] }) => {
+        if (off) return;
+        const all = j.workflow_runs ?? [];
+        const rest: string[] = [];
+        for (const f of feeds) {
+          const runs = all.filter((x) => x.path?.endsWith(`/${f.file}`));
+          if (runs.length) put(f.file, runs); else rest.push(f.file);
+        }
+        rest.slice(0, 20).forEach(one);
+        rest.slice(20).forEach(fail);
+      })
+      .catch(() => { if (!off) feeds.forEach((f) => fail(f.file)); });
     return () => { off = true; };
   }, [feeds]);
 
