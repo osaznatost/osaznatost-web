@@ -114,3 +114,9 @@ input[type="range"] {
   table.stacked td:empty { display: none; }
   table.stacked tfoot { display: block; }
 }
+
+/* Легендите на Observable Plot са с 10 px по подразбиране — нечетимо на телефон */
+[class^="plot-"][class$="-swatches"], [class^="plot-"][class$="-swatch"] { font-size: 13px !important; }
+
+/* Сума и мерна единица на един ред: „12,27 €“ не бива да се пречупва преди „€“ */
+span.num, td.text-right, th.text-right, td.num { white-space: nowrap; }

@@ -54,7 +54,7 @@ async function LawsAndPlaces({ q }: { q: string }) {
   const STOP = new Set(["закон", "законът", "закона", "законопроект", "за", "на", "и", "в", "община", "област", "село", "град", "гр", "гр.", "с.", "с"]);
   const ws = lc(q).split(/[\s,]+/).filter((w) => w.length >= 3 && !STOP.has(w));
   if (!ws.length || ws.length > 6) return null;
-  const has = (name: string) => { const n = lc(name); return ws.every((w) => n.includes(w)); };
+  const has = (name: string) => { const parts = lc(name).split(/[\s,„“"()-]+/); return ws.every((w) => parts.some((p) => p.startsWith(w))); };
   const laws = new Map<string, string>();
   for (const [slug, l] of Object.entries(LAWS)) if (has(l.name)) laws.set(slug, l.name);
   for (const r of await lawIndex()) if (!laws.has(r.slug) && has(r.name)) laws.set(r.slug, r.name);
@@ -150,7 +150,7 @@ async function Box({ sp }: { sp: Promise<{ q?: string }> }) {
 export default function Tarsene({ searchParams }: { searchParams: Promise<{ q?: string }> }) {
   return (
     <Page>
-      <Title kicker="Търсене: хора, фирми, поръчки" lead="Къде отиват парите, при кои фирми и колко. Без изкуствен интелект: заявката се разделя на думи, които стават филтри, и винаги виждате какво точно сме разбрали.">Търсене</Title>
+      <Title kicker="Търсене: хора, фирми, поръчки, закони, места" lead="Къде отиват парите, при кои фирми и колко. Без изкуствен интелект: заявката се разделя на думи, които стават филтри, и винаги виждате какво точно сме разбрали.">Търсене</Title>
       <Suspense fallback={null}><Box sp={searchParams} /></Suspense>
       <Suspense fallback={<p className="text-muted">Търсене…</p>}><Results sp={searchParams} /></Suspense>
       <p className="text-xs text-muted mt-8">Данни: ЦАИС ЕОП (договори от 2022 г. насам; по-старите са непълни). Сумите са по договорите, без анексите. <Link href="/porachki/metodologiya">Как работи анализът</Link>.</p>
