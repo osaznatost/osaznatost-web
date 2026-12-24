@@ -31,7 +31,7 @@ export default async function Dareniya() {
                   {[...el.participants].sort((a, b) => b.eur - a.eur).slice(0, 25).map((p) => (
                     <li key={p.name} className="text-[15px]">
                       <span className="font-semibold">{p.name}</span>
-                      <span className="text-muted"> · <span className="num">{e(p.eur)}</span> от {p.n} дарения{p.inKind ? ` (непарични: ${e(p.inKind)})` : ""}</span>
+                      <span className="text-muted"> · <span className="num whitespace-nowrap">{e(p.eur)}</span> от {p.n} дарения{p.inKind ? ` (непарични: ${e(p.inKind)})` : ""}</span>
                       {p.big.length > 0 && (
                         <details className="mt-1">
                           <summary className="cursor-pointer text-green font-semibold text-sm">Дарения от {e(E.bigFrom)} нагоре ({p.big.length}){DF && p.big.some((b) => b[1] >= DF.min && DF.items[b[0]]) ? " · има възможни съвпадения с фирми" : ""}</summary>
