@@ -10,6 +10,7 @@ export type Deal = { code: string; number: string; date: string; title: string; 
 
 export const PROP = /продажб|продава|отдава.{0,20}наем|под наем|аренд|право на строеж|право на ползване|право на надстрояване|концеси|замяна|безвъзмездно|учредява/i;
 const LAT = "ABCEHKMOPTXY", CYR = "АВСЕНКМОРТХУ";
+export const firmText = (x: string) => up(x);
 const up = (x: string) => x.toUpperCase().replace(/[ABCEHKMOPTXY]/g, (c) => CYR[LAT.indexOf(c)]);
 const esc = (x: string) => x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/ /g, "[\\s\\-–]+");
 const core = (f: string) => normFirm(f).replace(/^(ЕТ|СД|КД)\s+/, "");
