@@ -128,11 +128,11 @@ export default async function Ceni() {
               <div className="pb-4 text-[15px] grid gap-4 md:grid-cols-2">
                 <div><p className="text-sm text-muted mb-1">Обичайно между {eur(c.p25)} и {eur(c.p75)}; {c.n.toLocaleString("bg-BG")} предложения.</p>
                   <p className="font-semibold">Най-евтини вериги (типична цена)</p>
-                  <ol className="space-y-0.5">{chains.slice(0, 6).map(([n, v]) => <li key={n} className="flex justify-between"><span>{n}</span><span className="num">{eur(v.med)}</span></li>)}</ol>
-                  {chains.length > 6 && <><p className="font-semibold mt-2">Най-скъпи</p><ol className="space-y-0.5">{chains.slice(-3).reverse().map(([n, v]) => <li key={n} className="flex justify-between"><span>{n}</span><span className="num">{eur(v.med)}</span></li>)}</ol></>}
+                  <ol className="space-y-0.5">{chains.slice(0, 6).map(([n, v]) => <li key={n} className="flex justify-between"><span>{n}</span><span className="num whitespace-nowrap">{eur(v.med)}</span></li>)}</ol>
+                  {chains.length > 6 && <><p className="font-semibold mt-2">Най-скъпи</p><ol className="space-y-0.5">{chains.slice(-3).reverse().map(([n, v]) => <li key={n} className="flex justify-between"><span>{n}</span><span className="num whitespace-nowrap">{eur(v.med)}</span></li>)}</ol></>}
                 </div>
                 <div><p className="font-semibold">По области</p>
-                  <ol className="space-y-0.5 columns-2 text-sm">{Object.entries(c.oblasts).sort((a, b) => a[1] - b[1]).map(([o, v]) => <li key={o} className="flex justify-between gap-2"><span>{o}</span><span className="num">{eur(v)}</span></li>)}</ol>
+                  <ol className="space-y-0.5 columns-2 text-sm">{Object.entries(c.oblasts).sort((a, b) => a[1] - b[1]).map(([o, v]) => <li key={o} className="flex justify-between gap-2"><span>{o}</span><span className="num whitespace-nowrap">{eur(v)}</span></li>)}</ol>
                 </div>
               </div>
             </details></li>); })}
