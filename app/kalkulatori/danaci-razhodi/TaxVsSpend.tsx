@@ -31,7 +31,7 @@ export function TaxVsSpend({ taxes, spend, year }: { taxes: Tax[]; spend: Spend[
       <div className="bg-surface rounded-sm p-4 mt-5">
         <p className="text-sm text-muted">Приходи от този данък в държавния бюджет за {year} г.: {bn(t.eur)}</p>
         <p className="text-lg mt-1">
-          {r === t.rate ? "Без промяна." : <>При ставка {r}% вместо {t.rate}%: <b className="num">{mn(Math.abs(delta))}</b> на година {up ? "повече" : "по-малко"} (статична оценка).</>}
+          {r === t.rate ? "Без промяна." : <>При ставка {r}% вместо {t.rate}%: <b className="num whitespace-nowrap">{mn(Math.abs(delta))}</b> на година {up ? "повече" : "по-малко"} (статична оценка).</>}
         </p>
         {t.note && <p className="text-sm text-muted mt-1">{t.note}</p>}
       </div>
