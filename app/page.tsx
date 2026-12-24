@@ -97,7 +97,7 @@ export default async function Home() {
           href="/kalkulatori/lichna-inflaciya"
         />
         <KeyNumber
-          label="Минимална заплата, 2026"
+          label={`Минимална заплата, ${P.minWage.validFrom.slice(0, 4)}`}
           value={`${num(P.minWage.value, 2)} €`}
           note={`бруто · нето ≈ ${num(P.minWage.value * (1 - P.employeeRate.value) * 0.9, 2)} €`}
           source={P.minWage.source}

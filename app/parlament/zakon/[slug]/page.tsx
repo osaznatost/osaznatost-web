@@ -81,7 +81,7 @@ export default async function Zakon({ params }: { params: Promise<{ slug: string
 
   return (
     <Page>
-      <Title back={{ href: "/parlament", label: "Парламент" }} kicker="Закон" lead={law?.status ?? statusLine(votes, bills)}>
+      <Title back={{ href: "/parlament", label: "Парламент" }} kicker="Закон" lead={currentStatus(law?.status, votes, bills)}>
         {name}
       </Title>
       <SectionNav items={nav} />
@@ -182,6 +182,20 @@ export default async function Zakon({ params }: { params: Promise<{ slug: string
 function who(b: Bill) {
   if (!b.sponsors.length) return "депутати";
   return b.sponsors.length > 3 ? `${b.sponsors.slice(0, 3).join(", ")} и още ${b.sponsors.length - 3} депутати` : b.sponsors.join(", ");
+}
+
+/** Ръчно написаният етап остарява: ако след датата му има второ гласуване, казваме го. */
+function currentStatus(manual: string | undefined, votes: { date: string; title: string; outcome: string }[], bills: Bill[]) {
+  if (!manual) return statusLine(votes, bills);
+  if (/окончателно|обнародван|отхвърлен|оттеглен/i.test(manual)) return manual;
+  const second = votes.filter((v) => /второ гласуване/i.test(v.title)).map((v) => v.date).sort().at(-1);
+  const dates = [...manual.matchAll(/(\d{1,2})\.(\d{1,2})\.(\d{4})/g)].map((m) => `${m[3]}-${m[2].padStart(2, "0")}-${m[1].padStart(2, "0")}`).sort();
+  const manualDate = dates.at(-1);
+  if (second && (!manualDate || second > manualDate)) {
+    const done = bills.find((b) => b.dv);
+    return done ? statusLine(votes, bills) : `Второ гласуване на ${formatDate(second)}. По-рано: ${manual.replace(/;?\s*предстои второ четене/i, "")}`;
+  }
+  return manual;
 }
 
 function statusLine(votes: { date: string; title: string; outcome: string }[], bills: Bill[]) {

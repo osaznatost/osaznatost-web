@@ -19,7 +19,12 @@ export function NumInput({
         step={step}
         min={min}
         max={max}
-        onChange={(e) => onChange(e.target.value === "" ? 0 : Number(e.target.value))}
+        onChange={(e) => {
+          // Без отрицателни и прекалено големи стойности: иначе напр. срок 999999999 г. срива страницата
+          const n = e.target.value === "" ? 0 : Number(e.target.value);
+          if (!Number.isFinite(n)) return;
+          onChange(Math.min(max ?? (suffix?.includes("%") ? 100 : 1e12), Math.max(min, n)));
+        }}
       />
       {suffix && <span className="text-muted text-sm whitespace-nowrap">{suffix}</span>}
     </div>

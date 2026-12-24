@@ -153,6 +153,9 @@ export function signals(c: Contract, annexes: Annex[] = []) {
   return out;
 }
 
+/** Кратко за големи суми в плочки: „16,3 млрд. €“, „2,2 млн. €“ (пълното число да е в title). */
+export const fmtEurShort = (n: number | null | undefined) =>
+  n == null ? "—" : Math.abs(n) >= 1e9 ? `${(n / 1e9).toLocaleString("bg-BG", { maximumFractionDigits: 1 })} млрд. €` : Math.abs(n) >= 1e7 ? `${(n / 1e6).toLocaleString("bg-BG", { maximumFractionDigits: 1 })} млн. €` : fmtEur(n);
 export const fmtEur = (n: number | null | undefined) =>
   n == null ? "—" : new Intl.NumberFormat("bg-BG", { style: "currency", currency: "EUR", maximumFractionDigits: 0 }).format(n);
 export const fmtDate = (d: string | null | undefined) =>

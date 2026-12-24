@@ -46,10 +46,11 @@ async function nsi() {
     // Първата таблица е ИПЦ; третата колона е „<месец> <година> г. спрямо <месец> <година-1> г.“
     const tbl = html.slice(html.indexOf("<table"), html.indexOf("</table>") + 8);
     const head = strip(tbl.match(/<thead[\s\S]*?<\/thead>/)?.[0] ?? "");
-    const hm = [...head.matchAll(new RegExp(`(${MONTHS.join("|")}) (\\d{4}) г\\. спрямо \\1 (\\d{4}) г\\.`, "g"))].at(-1);
+    const hm = [...head.matchAll(new RegExp(`(${MONTHS.join("|")})\\s+(\\d{4})\\s*г\\.\\s+спрямо\\s+\\1\\s+(\\d{4})\\s*г\\.`, "g"))].at(-1);
     if (!hm || Number(hm[2]) - Number(hm[3]) !== 1) { console.log("НСИ: неразпозната таблица", url); continue; }
     const period = `${hm[2]}-${String(MONTHS.indexOf(hm[1]) + 1).padStart(2, "0")}`;
-    const rows = [...tbl.matchAll(/<tr>\s*<td>(\d{2})<\/td>\s*<td>[^<]*<\/td>\s*<td>([\d.]+)<\/td>\s*<td>([\d.]+)<\/td>\s*<td>([\d.]+)<\/td>/g)];
+    // НСИ сменя разметката: кодът е в <td> или в <th scope="row" …>
+    const rows = [...tbl.matchAll(/<tr[^>]*>\s*<t[hd][^>]*>\s*(\d{2})\s*<\/t[hd]>\s*<td[^>]*>[^<]*<\/td>\s*<td[^>]*>\s*([\d.]+)\s*<\/td>\s*<td[^>]*>\s*([\d.]+)\s*<\/td>\s*<td[^>]*>\s*([\d.]+)\s*<\/td>/g)];
     const idx = Object.fromEntries(rows.map((r) => [r[1], Math.round((Number(r[4]) - 100) * 10) / 10]));
     if (idx["00"] == null || Math.abs(idx["00"]) > 50) { console.log("НСИ: липсва общ ИПЦ", url); continue; }
     const i = cpi.monthly.findIndex((m) => m.period === period);

@@ -3,7 +3,7 @@ import { Suspense } from "react";
 import { Page, SectionTitle, Title } from "@/components/ui";
 import { CPV_DIV } from "@/lib/analytics";
 import { KIND_NAME, PLAN_YEAR, type PlanFilter, SRC_NAME, planMeta, planSearch } from "@/lib/plan";
-import { buyerUrl, fmtEur } from "@/lib/procurement";
+import { buyerUrl, fmtEur, fmtEurShort } from "@/lib/procurement";
 import { PlanReality } from "@/components/PlanReality";
 
 export const metadata = { title: `План за поръчките ${PLAN_YEAR}` };
@@ -30,8 +30,8 @@ async function Content({ searchParams }: { searchParams: Promise<SP> }) {
       {missing.length > 0 && <p className="text-[15px] bg-surface rounded-sm p-3 mb-4">Засега е зареден планът само за: <b>{Object.keys(meta.kinds).map((k) => KIND_NAME[k]).join(", ")}</b>. Добавяме {missing.map((k) => KIND_NAME[k].toLowerCase()).join(" и ")}.</p>}
       {!filtered && (
         <section className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-8">
-          {[["Планирани поръчки", meta.total.n.toLocaleString("bg-BG")], ["Прогнозна стойност", fmtEur(meta.total.value)], ["С пари от ЕС", fmtEur(meta.eu.value)], ["Без осигурено финансиране", fmtEur(meta.unfunded.value)]].map(([l, v]) => (
-            <div key={l} className="bg-surface rounded-sm p-4"><p className="text-sm text-muted">{l}</p><p className="display num text-[1.5rem] sm:text-[2rem] leading-none mt-1 break-words">{v}</p></div>
+          {[["Планирани поръчки", meta.total.n.toLocaleString("bg-BG")], ["Прогнозна стойност", fmtEurShort(meta.total.value), fmtEur(meta.total.value)], ["С пари от ЕС", fmtEurShort(meta.eu.value), fmtEur(meta.eu.value)], ["Без осигурено финансиране", fmtEurShort(meta.unfunded.value), fmtEur(meta.unfunded.value)]].map(([l, v, full]) => (
+            <div key={l} className="bg-surface rounded-sm p-4"><p className="text-sm text-muted">{l}</p><p className="display num text-[1.5rem] sm:text-[2rem] leading-none mt-1" title={full}>{v}</p>{full && <p className="text-xs text-muted mt-1 num">{full}</p>}</div>
           ))}
         </section>
       )}

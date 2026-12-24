@@ -61,6 +61,15 @@ for (const f of readdirSync(DIR).filter((x) => /^[A-Z]{3}\d\d\.json$/.test(x))) 
   const raw = readFileSync(p, "utf8");
   const j = JSON.parse(raw);
   let n = 0;
+  // Дата в бъдещето = разчетена е друга дата от текста (напр. „платима до 25.06.2029 г.“): вземаме датата от адреса на файла или махаме записа
+  { const max = new Date(Date.now() + 2 * 864e5).toISOString().slice(0, 10); const before = (j.decisions ?? []).length;
+    j.decisions = (j.decisions ?? []).filter((d) => {
+      if (!d.date || d.date <= max) return true;
+      const u = decodeURIComponent(d.url ?? ""); const m = u.match(/(20\d\d)\/[IVXLC]+-(\d{1,2})\.(\d{1,2})\b/);
+      if (m) { d.date = `${m[1]}-${m[3].padStart(2, "0")}-${m[2].padStart(2, "0")}`; n++; return d.date <= max; }
+      return false;
+    });
+    n += before - j.decisions.length; }
   for (const d of j.decisions ?? []) {
     for (const k of ["title", "text"]) if (d[k]) { const v = maskPersonal(d[k]); if (v !== d[k]) { d[k] = v; n++; } }
     const head = `${d.title ?? ""} ${(d.text ?? "").slice(0, 600)}`;

@@ -98,8 +98,8 @@ export async function HomeGlance() {
             <p className="font-semibold">Цените за месец</p>
             <p className="text-sm text-muted mb-3">Типична цена в магазините, {formatDate(prices.then)} → {formatDate(prices.date)}</p>
             <ul className="space-y-1.5 text-[15px]">
-              {prices.up.map((x) => <li key={x.id} className="flex justify-between gap-3"><span>{x.name}</span><span className="num whitespace-nowrap">{x.now.toFixed(2)} € <span className="text-red">{pct(x.ch)}</span></span></li>)}
-              {prices.down.map((x) => <li key={x.id} className="flex justify-between gap-3"><span>{x.name}</span><span className="num whitespace-nowrap">{x.now.toFixed(2)} € <span className="text-green">{pct(x.ch)}</span></span></li>)}
+              {prices.up.map((x) => <li key={x.id} className="flex justify-between gap-3"><span>{x.name}</span><span className="num whitespace-nowrap">{x.now.toLocaleString("bg-BG", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} € <span className="text-red">{pct(x.ch)}</span></span></li>)}
+              {prices.down.map((x) => <li key={x.id} className="flex justify-between gap-3"><span>{x.name}</span><span className="num whitespace-nowrap">{x.now.toLocaleString("bg-BG", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} € <span className="text-green">{pct(x.ch)}</span></span></li>)}
             </ul>
             <p className="text-sm mt-3"><Link href="/ceni">Цени по вериги и градове</Link> · <Link href="/ceni/nadcenki">Надценки</Link></p>
           </div>

@@ -1,8 +1,8 @@
 {
- "updated": "2026-11-21",
+ "updated": "2026-12-24",
  "source": {
-  "title": "НСИ, Инфлация и индекси на потребителските цени, октомври 2026",
-  "url": "https://www.nsi.bg/press-release/inflaciya-i-indeksi-na-potrebitelskite-ceni-oktomvri-2026-godina-9216"
+  "title": "НСИ, Инфлация и индекси на потребителските цени, ноември 2026",
+  "url": "https://www.nsi.bg/press-release/inflaciya-i-indeksi-na-potrebitelskite-ceni-noemvri-2026-godina-9252"
  },
  "monthly": [
   {
@@ -60,24 +60,28 @@
   {
    "period": "2026-10",
    "value": 6
+  },
+  {
+   "period": "2026-11",
+   "value": 5.9
   }
  ],
  "groups": {
-  "period": "2026-10",
+  "period": "2026-11",
   "rates": {
    "education": 9.2,
-   "restaurants": 9.8,
-   "insurance": 1.9,
-   "personal": 5.3,
-   "food": 2,
-   "alc": 7.5,
-   "clothing": 0.3,
-   "housing": 5.6,
-   "furnishing": 0.1,
-   "health": 3.2,
-   "transport": 26.2,
-   "communication": 1.9,
-   "recreation": 9.1
+   "restaurants": 10.4,
+   "insurance": 1.5,
+   "personal": 4.9,
+   "food": 2.2,
+   "alc": 9,
+   "clothing": -0.1,
+   "housing": 6.6,
+   "furnishing": -1.2,
+   "health": 3.4,
+   "transport": 22.4,
+   "communication": 3.3,
+   "recreation": 6.9
   }
  }
 }

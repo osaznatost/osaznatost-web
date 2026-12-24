@@ -7,6 +7,9 @@ import { parse, toQuery } from "@/lib/search";
 import { data } from "@/lib/data";
 import { MPS, partyName } from "@/lib/parliament";
 import { localPeople } from "@/lib/local";
+import { LAWS } from "@/lib/laws";
+import { lawIndex } from "@/lib/lawIndex";
+import { oblastList, placeHref } from "@/lib/regions";
 
 export const metadata = { title: "Търсене в обществените поръчки" };
 
@@ -46,10 +49,38 @@ async function People({ q }: { q: string }) {
 
 const EXAMPLES = ["асфалт Ботевград 2024", "колко е платила Варна за храна 2023-2025", "една оферта горива Софийска област", "„Пътстрой-92“", "без конкурс компютри под 50 000", "с. Трудовец ремонт", "училище покрив над 100 хил. Пловдив", "снегопочистване Смолян"];
 
+/** Закони и места по име: търсачката в менюто обещава „фирма, закон, депутат, село“. */
+async function LawsAndPlaces({ q }: { q: string }) {
+  const STOP = new Set(["закон", "законът", "закона", "законопроект", "за", "на", "и", "в", "община", "област", "село", "град", "гр", "гр.", "с.", "с"]);
+  const ws = lc(q).split(/[\s,]+/).filter((w) => w.length >= 3 && !STOP.has(w));
+  if (!ws.length || ws.length > 6) return null;
+  const has = (name: string) => { const n = lc(name); return ws.every((w) => n.includes(w)); };
+  const laws = new Map<string, string>();
+  for (const [slug, l] of Object.entries(LAWS)) if (has(l.name)) laws.set(slug, l.name);
+  for (const r of await lawIndex()) if (!laws.has(r.slug) && has(r.name)) laws.set(r.slug, r.name);
+  const places: { href: string; name: string; what: string }[] = [];
+  const starts = (name: string) => { const parts = lc(name).split(/[\s-]+/); return ws.every((w) => parts.some((p) => p.startsWith(w))); };
+  for (const o of oblastList()) {
+    if (starts(o.name)) places.push({ href: placeHref.oblast(o.name), name: `Област ${o.name}`, what: `${o.municipalities.length} общини` });
+    for (const m of o.municipalities) {
+      if (starts(m.name)) places.push({ href: placeHref.muni(m.code), name: `Община ${m.name}`, what: `област ${o.name}` });
+      for (const st of m.settlements) if (starts(String(st[1])) && lc(String(st[1])) !== lc(m.name)) places.push({ href: placeHref.settlement(m.code, String(st[0])), name: String(st[1]), what: `община ${m.name}, област ${o.name}` });
+    }
+  }
+  const L = [...laws].slice(0, 10), P = places.slice(0, 12);
+  if (!L.length && !P.length) return null;
+  return (
+    <section className="mb-8 max-w-3xl">
+      {L.length > 0 && <><SectionTitle>Закони</SectionTitle><ul className="divide-y divide-rule border-y border-rule text-[15px] mb-6">{L.map(([slug, name]) => <li key={slug} className="py-2"><Link href={`/parlament/zakon/${slug}`}>{name}</Link></li>)}</ul></>}
+      {P.length > 0 && <><SectionTitle>Места</SectionTitle><ul className="divide-y divide-rule border-y border-rule text-[15px] mb-6">{P.map((x) => <li key={x.href} className="py-2"><Link href={x.href}>{x.name}</Link> <span className="text-sm text-muted">— {x.what}</span></li>)}</ul>{places.length > P.length && <p className="text-sm text-muted -mt-4 mb-6">Още {places.length - P.length} места — уточнете името.</p>}</>}
+    </section>
+  );
+}
+
 async function Results({ sp }: { sp: Promise<{ q?: string }> }) {
   const q = ((await sp).q ?? "").trim().slice(0, 200);
   if (!q) return <Examples />;
-  return <><People q={q} /><Contracts q={q} /></>;
+  return <><LawsAndPlaces q={q} /><People q={q} /><Contracts q={q} /></>;
 }
 
 async function Contracts({ q }: { q: string }) {
