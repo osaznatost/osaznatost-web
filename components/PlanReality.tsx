@@ -17,7 +17,7 @@ export async function PlanReality() {
       <p className="text-[15px]">От {dt(pm.from)} тук ще се вижда всеки ден кои обявени процедури са в плана, кои са над планираната стойност и кои не намираме в плана.</p>
     </section>
   );
-  const List = ({ rows }: { rows: Row[] }) => (
+  const list = (rows: Row[]) => (
     <ul className="divide-y divide-rule border-y border-rule text-[15px]">{rows.map((r) => (
       <li key={r.unp} className="py-2 grid sm:grid-cols-[1fr_auto] gap-x-4">
         <span>{r.tid ? <a href={`https://app.eop.bg/today/${r.tid}`} target="_blank" rel="noopener">{r.title}</a> : r.title}
@@ -38,8 +38,8 @@ export async function PlanReality() {
         ))}
       </div>
       <p className="text-sm text-muted mb-4">Още {c.noPlanBuyer.toLocaleString("bg-BG")} процедури са на възложители без публикуван план за {pm.year} г. Съвпадението е приблизително: „не е намерена в плана“ може да значи и различно описан предмет, а договор за няколко години може да е по-голям от годишния план. Повод за въпрос, не доказателство.</p>
-      {over.length > 0 && <><p className="font-semibold mb-2">Най-големите обявени с над 20% над плана</p><List rows={over} /></>}
-      {missing.length > 0 && <><p className="font-semibold mt-6 mb-2">Най-големите обявени, които не намираме в плана</p><List rows={missing} /></>}
+      {over.length > 0 && <><p className="font-semibold mb-2">Най-големите обявени с над 20% над плана</p>{list(over)}</>}
+      {missing.length > 0 && <><p className="font-semibold mt-6 mb-2">Най-големите обявени, които не намираме в плана</p>{list(missing)}</>}
     </section>
   );
 }
