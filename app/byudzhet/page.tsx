@@ -250,7 +250,7 @@ export default function Byudzhet() {
         ].map(([l, v, n]) => (
           <div key={l} className="bg-surface rounded-sm p-4">
             <p className="text-sm text-muted">{l}</p>
-            <p className="display num text-[2.6rem] leading-none mt-1">{v}</p>
+            <p className="display num text-[2rem] sm:text-[2.6rem] leading-none mt-1 whitespace-nowrap">{v}</p>
             <p className="text-sm mt-1">{n}</p>
           </div>
         ))}
