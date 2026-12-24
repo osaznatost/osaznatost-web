@@ -19,8 +19,8 @@ export default async function Mesta() {
               <td className="p-3"><Link href={`/mesta/${o.slug}`} className="font-semibold">{o.name}</Link></td>
               <td className="p-3 num">{o.municipalities.length}</td>
               <td className="p-3 num">{s.pop ? s.pop.toLocaleString("bg-BG") : "–"}</td>
-              <td className="p-3 num">{s.gdpPc ? `${Math.round(s.gdpPc.value).toLocaleString("bg-BG")} €` : "–"}</td>
-              <td className="p-3 num">{s.euPc ? `${Math.round(s.euPc).toLocaleString("bg-BG")} €` : "–"}</td>
+              <td className="p-3 num">{s.gdpPc ? `${Math.round(s.gdpPc.value).toLocaleString("bg-BG")} €` : "–"}</td>
+              <td className="p-3 num">{s.euPc ? `${Math.round(s.euPc).toLocaleString("bg-BG")} €` : "–"}</td>
             </tr>
           ))}</tbody>
         </table>

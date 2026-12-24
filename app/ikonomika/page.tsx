@@ -136,7 +136,7 @@ export default function Ikonomika() {
       </Block>
 
       <Block id="trud" title="Труд и доходи" sources={["une_rt_a", "lfsi_emp_a", "earn_mw_cur", "ilc_di12"]}
-        lead={<>Работят <b>{fmt(emp.value)}%</b> от хората на 20–64 г., безработицата е <b>{fmt(un.value)}%</b>. Минималната заплата е <b>{fmt(mwLast.value, 0)} €</b>{mw5 && <> ({mw5.x} г.: {fmt(mw5.value, 0)} €)</>}. Неравенството в доходите (Джини <b>{fmt(gini.value)}</b>) е сред най-високите в ЕС ({fmt(giniEu.value)}).</>}>
+        lead={<>Работят <b>{fmt(emp.value)}%</b> от хората на 20–64 г., безработицата е <b>{fmt(un.value)}%</b>. Минималната заплата е <b>{fmt(mwLast.value, 0)} €</b>{mw5 && <> ({mw5.x} г.: {fmt(mw5.value, 0)} €)</>}. Неравенството в доходите (Джини <b>{fmt(gini.value)}</b>) е сред най-високите в ЕС ({fmt(giniEu.value)}).</>}>
         <div className="grid gap-4 lg:grid-cols-2">
           <Chart title="Безработица, %"><MultiLine data={multi("unemployment", ["BG", "EU27_2020"])} unit="%" /></Chart>
           <Chart title="Безработица сред младите (15–24 г.), %"><MultiLine data={multi("youth_unemployment", ["BG", "EU27_2020"])} unit="%" /></Chart>

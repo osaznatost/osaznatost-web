@@ -36,8 +36,8 @@ function Delta({ now, before, year = PREV_Y }: { now: number; before?: number | 
   return <span className={`text-xs ${cls}`}>{year} г.: {mn(before)} · {d > 0 ? "+" : ""}{d.toLocaleString("bg-BG", { maximumFractionDigits: 1 })}% ({d > 0 ? "+" : "−"}{mn(Math.abs(now - before))})</span>;
 }
 
-const bn = (n: number, d = 2) => `${(n / 1e9).toLocaleString("bg-BG", { maximumFractionDigits: d, minimumFractionDigits: d })} млрд. €`;
-const mn = (n: number) => `${Math.round(n / 1e6).toLocaleString("bg-BG")} млн. €`;
+const bn = (n: number, d = 2) => `${(n / 1e9).toLocaleString("bg-BG", { maximumFractionDigits: d, minimumFractionDigits: d })} млрд. €`;
+const mn = (n: number) => `${Math.round(n / 1e6).toLocaleString("bg-BG")} млн. €`;
 const POS: Record<string, string> = { y: "За", n: "Против", a: "Въздържал се", split: "Разделени", absent: "Отсъства" };
 const MONTHS = ["", "януари", "февруари", "март", "април", "май", "юни", "юли", "август", "септември", "октомври", "ноември", "декември"];
 

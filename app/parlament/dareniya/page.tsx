@@ -5,7 +5,7 @@ import { donorFirms, erik } from "@/lib/erik";
 
 export const metadata = { title: "Дарения за предизборни кампании" };
 
-const e = (v: number) => `${Math.round(v).toLocaleString("bg-BG")} €`;
+const e = (v: number) => `${Math.round(v).toLocaleString("bg-BG")} €`;
 const d = (s: string) => s.split("-").reverse().join(".");
 
 export default async function Dareniya() {

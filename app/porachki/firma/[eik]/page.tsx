@@ -36,7 +36,7 @@ async function FirmSignals({ eik, pl, political, offs, scored, single, total }: 
   if (sanc) items.push({ level: "high", href: "#sankcii", text: <>В санкционен списък: {[...new Set(sanc.programs.map(programBg))].join("; ")}</> });
   if (offs.length) items.push({ level: "high", href: "#svarzani-lica", text: <>Свързана с {offs.length} длъжностн{offs.length > 1 ? "и лица" : "о лице"} по Търговския регистър: {offs.slice(0, 3).map((r, i) => <span key={i}>{i ? ", " : ""}<Link href={officialHref(r)}>{r.n}</Link> ({r.r.toLowerCase()})</span>)}{offs.length > 3 ? "…" : ""}</> });
   if (pl) items.push({ level: political === 2 ? "high" : "mid", href: "#vrazki", text: <>{political === 2 ? "Свързана с" : "Възможна връзка (по имена) с"} {pl} {pl === 1 ? "политик" : "политици"} (депутати или фирми от декларации)</> });
-  if (debt) items.push({ level: debt.eur >= 50000 ? "high" : "mid", href: "#nap", text: <>Длъжник към държавата: {Math.round(debt.eur).toLocaleString("bg-BG")} € неплатени данъци и осигуровки (списъкът на НАП)</> });
+  if (debt) items.push({ level: debt.eur >= 50000 ? "high" : "mid", href: "#nap", text: <>Длъжник към държавата: {Math.round(debt.eur).toLocaleString("bg-BG")} € неплатени данъци и осигуровки (списъкът на НАП)</> });
   if (deals.length) items.push({ level: "high", href: "#imushtestvo", text: <>{deals.length} решени{deals.length > 1 ? "я" : "е"} на общински съвет за общинско имущество в полза на фирмата, докато е свързана с длъжностно лице там</> });
   // Тежките флагове са отделен сигнал дори в един иначе нискорисков договор; обичайните само допълват реда за рисковите договори.
   const sharp = [...byFlag.entries()].filter(([id]) => SHARP.has(id)).map(([, v]) => v);
@@ -115,7 +115,7 @@ async function NapDebtBox({ eik }: { eik: string }) {
   return (
     <section id="nap" className="mb-10 border-2 border-red rounded-sm p-4 sm:p-5 scroll-mt-32 lg:scroll-mt-20">
       <p className="text-sm font-semibold text-red">Длъжник към държавата</p>
-      <p className="text-[15px] mt-1">Фирмата е в публичния списък на НАП за неплатени данъци и осигуровки: <b className="num">{Math.round(d.eur).toLocaleString("bg-BG")} €</b>{d.since ? <> от {d.since.split("-").reverse().join(".")}</> : null} (ТД {d.td}). По Закона за обществените поръчки такива задължения са основание за отстраняване от поръчка (чл. 54, ал. 1, т. 3), освен ако са под 1% от оборота.</p>
+      <p className="text-[15px] mt-1">Фирмата е в публичния списък на НАП за неплатени данъци и осигуровки: <b className="num">{Math.round(d.eur).toLocaleString("bg-BG")} €</b>{d.since ? <> от {d.since.split("-").reverse().join(".")}</> : null} (ТД {d.td}). По Закона за обществените поръчки такива задължения са основание за отстраняване от поръчка (чл. 54, ал. 1, т. 3), освен ако са под 1% от оборота.</p>
       <p className="text-xs text-muted mt-2">Източник: НАП, списък по чл. 182, ал. 3, т. 2 от ДОПК{I?.asOf ? `, към ${I.asOf.split("-").reverse().join(".")}` : ""}. Сумата е необезпеченият остатък с лихвите.</p>
     </section>
   );

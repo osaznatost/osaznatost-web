@@ -80,7 +80,7 @@ export function GrowthChart({ series }: { series: { name: string; year: number; 
           ...(width < 500
             ? []
             : [Plot.text(series, Plot.selectLast({ x: "year", y: "value", z: "name", text: "name", textAnchor: "start", dx: 6, fill: "name" }))]),
-          Plot.tip(series, Plot.pointer({ x: "year", y: "value", title: (d) => `${d.name}, година ${d.year}: ${Math.round(d.value).toLocaleString("bg-BG")} €` })),
+          Plot.tip(series, Plot.pointer({ x: "year", y: "value", title: (d) => `${d.name}, година ${d.year}: ${Math.round(d.value).toLocaleString("bg-BG")} €` })),
         ],
       }) as SVGSVGElement,
   );

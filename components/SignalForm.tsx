@@ -3,7 +3,7 @@ import { useState } from "react";
 
 type Declared = { name: string; role: string; place: string; year: number | null; url: string | null; income: number | null; realEstate: number | null; vehicles: number | null; bankEur: number | null; stakes: number };
 
-const eur = (v: number | null) => (v == null ? "–" : `${Math.round(v).toLocaleString("bg-BG")} €`);
+const eur = (v: number | null) => (v == null ? "–" : `${Math.round(v).toLocaleString("bg-BG")} €`);
 
 /** Шаблон за сигнал: „в декларацията е посочено X, а публично известно е Y“. Не се изпраща от сайта: гражданинът го копира и подава сам. */
 export function SignalForm({ d }: { d: Declared }) {

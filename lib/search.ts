@@ -68,8 +68,8 @@ export function parse(input: string): Parsed {
   if (over) { p.min = money(over[1], over[2]); q = q.replace(over[0], " "); }
   const under = q.match(new RegExp(`(?:под|по-малко от|до)\\s+${NUM}${U}\\s`));
   if (under && !/^20[0-3]\d$/.test(under[1])) { p.max = money(under[1], under[2]); q = q.replace(under[0], " "); }
-  if (p.min) p.understood.push(`над ${p.min.toLocaleString("bg-BG")} €`);
-  if (p.max) p.understood.push(`под ${p.max.toLocaleString("bg-BG")} €`);
+  if (p.min) p.understood.push(`над ${p.min.toLocaleString("bg-BG")} €`);
+  if (p.max) p.understood.push(`под ${p.max.toLocaleString("bg-BG")} €`);
 
   // Години: „2024“, „2022-2024“, „от 2023“, „след 2023“, „преди 2025“
   const range = q.match(/(20[0-3]\d)\s*[-–]\s*(20[0-3]\d)/);

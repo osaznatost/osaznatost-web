@@ -7,8 +7,8 @@ import { MAIN_SECTORS, lastYear, val } from "@/lib/economy";
 import { fmt } from "@/lib/stats";
 
 export const metadata = { title: "Кръвоносната система на икономиката" };
-const bn = (v: number) => `${fmt(v / 1000, 1)} млрд. €`;
-const mn = (v: number) => `${fmt(Math.abs(v), 0)} млн. €`;
+const bn = (v: number) => `${fmt(v / 1000, 1)} млрд. €`;
+const mn = (v: number) => `${fmt(Math.abs(v), 0)} млн. €`;
 
 export default function Potoci() {
   const y = lastYear("gva_sectors");

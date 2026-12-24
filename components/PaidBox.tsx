@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { paidTo, payersLike, paymentsIndex } from "@/lib/payments";
 
-const eur = (v: number) => `${Math.round(v).toLocaleString("bg-BG")} €`;
+const eur = (v: number) => `${Math.round(v).toLocaleString("bg-BG")} €`;
 const d = (s: string | null) => (s ? s.split("-").reverse().join(".") : "");
 async function Note() {
   const I = await paymentsIndex();

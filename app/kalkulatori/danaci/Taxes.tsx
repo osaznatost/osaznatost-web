@@ -64,7 +64,7 @@ export function Taxes() {
       result={
         <div aria-live="polite">
           <p className="text-sm text-muted">От всеки 100 €, които струва трудът ви на работодателя, до вас стигат</p>
-          <p className="display num text-[4.2rem] mt-1">{num(per100, 1)} €</p>
+          <p className="display num text-[4.2rem] mt-1">{num(per100, 1)} €</p>
 
           <h2 className="display text-[1.8rem] mt-8">Заплата</h2>
           <Row label="Цена на труда за работодателя" value={eur(s.laborCost)} />

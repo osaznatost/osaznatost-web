@@ -42,7 +42,7 @@ function lastOf(id: string, key: string): [string, number] | undefined {
 const pli = (geo: string, cat: string) => lastOf("price_levels", `${geo}|${cat}`)?.[1];
 const wkey = (g: string) => (g === "EL" ? "GR" : g);
 const wage = (geo: string) => lastOf("min_wage_all", wkey(geo))?.[1] ?? lastOf("min_wage_all", geo)?.[1] ?? lastOf("min_wage", wkey(geo))?.[1];
-const eur = (v?: number) => (v == null ? "–" : `${Math.round(v).toLocaleString("bg-BG")} €`);
+const eur = (v?: number) => (v == null ? "–" : `${Math.round(v).toLocaleString("bg-BG")} €`);
 const name = (g: string) => GEO[g] ?? g;
 
 export default function PokupatelnaSila() {

@@ -41,7 +41,7 @@ export async function generateMetadata({ params }: { params: Promise<{ obl: stri
   const m = findOblastBySlug(obl)?.municipalities.find((x) => muniSlug(x.code) === muni);
   return { title: m ? `Община ${m.name}` : "Община" };
 }
-const mn = (v?: number | null) => (v == null ? "–" : `${fmt(v / 1e6, 2)} млн. €`);
+const mn = (v?: number | null) => (v == null ? "–" : `${fmt(v / 1e6, 2)} млн. €`);
 
 export default async function MuniPage({ params }: { params: Promise<{ obl: string; muni: string }> }) {
   const { obl, muni } = await params;
@@ -72,7 +72,7 @@ export default async function MuniPage({ params }: { params: Promise<{ obl: stri
         <div className="bg-surface rounded-sm p-4"><p className="text-sm text-muted">Собствени приходи на общината</p><p className="display text-[2.2rem]">{mn(fin?.revenue)}</p><p className="text-xs text-muted">{fin ? quarterLabel(fin.period) : ""}</p></div>
         <div className="bg-surface rounded-sm p-4"><p className="text-sm text-muted">Дълг на общината</p><p className="display text-[2.2rem]">{mn(fin?.debt)}</p><p className="text-xs text-muted">{fin?.arrears ? `просрочени задължения: ${mn(fin.arrears)}` : "без просрочени задължения"}</p></div>
         <div className="bg-surface rounded-sm p-4"><p className="text-sm text-muted">Евросредства (договорени)</p><p className="display text-[2.2rem]">{mn(f?.total)}</p><p className="text-xs text-muted">{f ? `${f.contracts} договора, изплатени ${mn(f.paid)}` : ""}</p></div>
-        <div className="bg-surface rounded-sm p-4"><p className="text-sm text-muted">Евросредства на човек</p><p className="display text-[2.2rem]">{f ? `${Math.round(f.perCapita).toLocaleString("bg-BG")} €` : "–"}</p></div>
+        <div className="bg-surface rounded-sm p-4"><p className="text-sm text-muted">Евросредства на човек</p><p className="display text-[2.2rem]">{f ? `${Math.round(f.perCapita).toLocaleString("bg-BG")} €` : "–"}</p></div>
       </div>
 
 
@@ -140,7 +140,7 @@ export default async function MuniPage({ params }: { params: Promise<{ obl: stri
         return (
           <section className="mb-12">
             <SectionTitle>Пари от държавата</SectionTitle>
-            <p className="text-[15px] -mt-2 mb-4 max-w-3xl">По закона за бюджета за {last.year} г. общината получава <b>{mn(last.total)}</b>{perCap ? <> ({Math.round(perCap).toLocaleString("bg-BG")} € на жител)</> : null}, {last.total >= prev.total ? "с" : "със"} {fmt(Math.abs((last.total - prev.total) / prev.total) * 100, 1)}% {last.total >= prev.total ? "повече" : "по-малко"} от {prev.year} г. и {fmt(last.total / first.total, 1)} пъти повече от {first.year} г. Най-голямата част са <b>делегираните дейности</b>: заплати в училищата, детските градини и социалните услуги. Те се плащат по единни стандарти и общината не може да ги пренасочва.</p>
+            <p className="text-[15px] -mt-2 mb-4 max-w-3xl">По закона за бюджета за {last.year} г. общината получава <b>{mn(last.total)}</b>{perCap ? <> ({Math.round(perCap).toLocaleString("bg-BG")} € на жител)</> : null}, {last.total >= prev.total ? "с" : "със"} {fmt(Math.abs((last.total - prev.total) / prev.total) * 100, 1)}% {last.total >= prev.total ? "повече" : "по-малко"} от {prev.year} г. и {fmt(last.total / first.total, 1)} пъти повече от {first.year} г. Най-голямата част са <b>делегираните дейности</b>: заплати в училищата, детските градини и социалните услуги. Те се плащат по единни стандарти и общината не може да ги пренасочва.</p>
             <div className="ring-1 ring-rule rounded-sm p-4 bg-white"><MultiLine data={series.flatMap(([k, l]) => T.map((t) => ({ series: l, x: t.year, value: Math.round(t[k] / 1e4) / 100 })))} yLabel="млн. €" height={300} /></div>
             <p className="text-xs text-muted mt-2">Закон за държавния бюджет, трансфери за общините (обща субсидия за делегирани дейности, изравнителна субсидия, капиталови разходи, зимно поддържане), обработени от „Наясно“.</p>
           </section>

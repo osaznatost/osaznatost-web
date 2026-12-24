@@ -5,7 +5,7 @@ export function FindingLine({ f }: { f?: AdfiFinding }) {
   if (!f) return null;
   if (!adfiBad(f)) return <span className="block text-sm text-muted">{f.clean ? "Не са установени нарушения." : "В текста не открихме акт или нарушение."}</span>;
   const dmg = f.damages.reduce((s, d) => s + eur(d), 0);
-  return <span className="block text-sm text-red">{[f.auan ? `${f.auan} акт${f.auan > 1 ? "а" : ""} за нарушение` : "", f.violations ? "установени нарушения" : "", dmg ? `вреди около ${dmg.toLocaleString("bg-BG")} €` : "", f.prosecutor ? "материалите са изпратени на прокуратурата" : ""].filter(Boolean).join(" · ")}{f.unps.length ? <span className="text-muted"> · проверени поръчки: {f.unps.length}</span> : null}</span>;
+  return <span className="block text-sm text-red">{[f.auan ? `${f.auan} акт${f.auan > 1 ? "а" : ""} за нарушение` : "", f.violations ? "установени нарушения" : "", dmg ? `вреди около ${dmg.toLocaleString("bg-BG")} €` : "", f.prosecutor ? "материалите са изпратени на прокуратурата" : ""].filter(Boolean).join(" · ")}{f.unps.length ? <span className="text-muted"> · проверени поръчки: {f.unps.length}</span> : null}</span>;
 }
 
 /** Докладите на АДФИ за общината и нейните училища, болници и фирми. */

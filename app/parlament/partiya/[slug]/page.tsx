@@ -22,7 +22,7 @@ import { DonorList } from "@/components/DonorList";
 async function Donations({ names }: { names: string[] }) {
   const [r, DF] = await Promise.all([erikForParty(names).catch(() => null), donorFirms().catch(() => null)]);
   if (!r) return null;
-  const e = (v: number) => `${Math.round(v).toLocaleString("bg-BG")} €`;
+  const e = (v: number) => `${Math.round(v).toLocaleString("bg-BG")} €`;
   const d = (s: string) => s.split("-").reverse().join(".");
   return (
     <section id="dareniya" className="mb-14 scroll-mt-32 lg:scroll-mt-20">
@@ -57,7 +57,7 @@ const MIR: Record<string, string> = {
   SZR: "Стара Загора", TGV: "Търговище", HKV: "Хасково", SHU: "Шумен", JAM: "Ямбол", "32": "Извън страната",
 };
 const n = (v: number) => v.toLocaleString("bg-BG");
-const eur = (v: number) => `${fmt(v / 1e6, 2)} млн. €`;
+const eur = (v: number) => `${fmt(v / 1e6, 2)} млн. €`;
 
 export default async function PartyPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
@@ -117,7 +117,7 @@ export default async function PartyPage({ params }: { params: Promise<{ slug: st
         {[
           { l: "Депутати сега", v: n(mps.length), s: <Link href="/parlament/partii">списък и поведение</Link> },
           { l: `Гласове на ${p.sharedList ? "общата листа" : "листата"} (19.04.2026)`, v: n(list.votes), s: `${fmt(list.pct, 2)}% · ${rank}-во място` },
-          { l: "Годишна субсидия на листата", v: eur(yearly), s: `по ${fmt(SUBSIDY.after, 2)} € на глас` },
+          { l: "Годишна субсидия на листата", v: eur(yearly), s: `по ${fmt(SUBSIDY.after, 2)} € на глас` },
           { l: "Единство при гласуване", v: `${Math.round(st.unity * 100)}%`, s: "колко от групата гласува еднакво средно" },
         ].map((k) => (
           <div key={k.l} className="bg-surface rounded-sm p-4">
@@ -231,8 +231,8 @@ export default async function PartyPage({ params }: { params: Promise<{ slug: st
       <section id="subsidiya" className="mb-14 scroll-mt-32 lg:scroll-mt-20">
         <SectionTitle>Държавна субсидия</SectionTitle>
         <div className="grid gap-4 md:grid-cols-3 mb-4">
-          <div className="ring-1 ring-rule rounded-sm p-4 bg-white"><p className="text-sm text-muted">По старата ставка ({fmt(SUBSIDY.before, 2)} € на глас)</p><p className="display text-[2rem]">{eur(list.votes * SUBSIDY.before)}</p><p className="text-xs text-muted">годишно, до 30 април 2026 г.</p></div>
-          <div className="ring-1 ring-rule rounded-sm p-4 bg-white"><p className="text-sm text-muted">По новата ставка ({fmt(SUBSIDY.after, 2)} € на глас)</p><p className="display text-[2rem]">{eur(yearly)}</p><p className="text-xs text-muted">годишно, от 30 април 2026 г.</p></div>
+          <div className="ring-1 ring-rule rounded-sm p-4 bg-white"><p className="text-sm text-muted">По старата ставка ({fmt(SUBSIDY.before, 2)} € на глас)</p><p className="display text-[2rem]">{eur(list.votes * SUBSIDY.before)}</p><p className="text-xs text-muted">годишно, до 30 април 2026 г.</p></div>
+          <div className="ring-1 ring-rule rounded-sm p-4 bg-white"><p className="text-sm text-muted">По новата ставка ({fmt(SUBSIDY.after, 2)} € на глас)</p><p className="display text-[2rem]">{eur(yearly)}</p><p className="text-xs text-muted">годишно, от 30 април 2026 г.</p></div>
           <div className="ring-1 ring-rule rounded-sm p-4 bg-white"><p className="text-sm text-muted">Разлика за хазната</p><p className="display text-[2rem]">−{eur(list.votes * (SUBSIDY.before - SUBSIDY.after))}</p><p className="text-xs text-muted">по-малко годишно за тази листа</p></div>
         </div>
         <ul className="list-disc pl-5 space-y-1.5 text-[15px] max-w-3xl">

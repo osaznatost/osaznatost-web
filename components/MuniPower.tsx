@@ -5,7 +5,7 @@ import { SectionTitle } from "@/components/ui";
 import { VOTE_BG, localIndex, localData, normFirm, personHref, type Official, type Resolution } from "@/lib/local";
 import { firmUrl, placeSuppliersAll } from "@/lib/procurement";
 
-const eur = (v?: number | null) => (v == null ? "–" : `${Math.round(v).toLocaleString("bg-BG")} €`);
+const eur = (v?: number | null) => (v == null ? "–" : `${Math.round(v).toLocaleString("bg-BG")} €`);
 const LEAD = ["mayor", "deputy_mayor", "council_chair", "chief_architect"];
 
 function DeclLine({ o }: { o: Official }) {

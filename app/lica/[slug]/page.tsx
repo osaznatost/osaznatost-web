@@ -35,7 +35,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   return { title: p ? `${p.o.name}, ${p.o.roleRaw.toLowerCase()}` : "Профил" };
 }
 
-const eur = (v?: number | null) => (v == null ? "–" : `${Math.round(v).toLocaleString("bg-BG")} €`);
+const eur = (v?: number | null) => (v == null ? "–" : `${Math.round(v).toLocaleString("bg-BG")} €`);
 const norm = (s: string) => s.toUpperCase().replace(/\s+/g, " ").trim();
 
 async function StakeCheck({ code, o }: { code: string; o: Official }) {

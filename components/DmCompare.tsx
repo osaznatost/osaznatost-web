@@ -5,7 +5,7 @@ type Sum = { n: number; median: number | null; dearer: number | null; cheaper: n
 type Dm = { date: string; ron: number; summary: Record<"de" | "at" | "ro" | "hr", Sum>; items: Item[] };
 
 const C = [["de", "Германия"], ["at", "Австрия"], ["ro", "Румъния"], ["hr", "Хърватия"]] as const;
-const eur = (v?: number) => (v == null ? "–" : `${v.toLocaleString("bg-BG", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €`);
+const eur = (v?: number) => (v == null ? "–" : `${v.toLocaleString("bg-BG", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €`);
 const pc = (v: number) => `${v > 0 ? "+" : ""}${v.toLocaleString("bg-BG", { maximumFractionDigits: 1 })}%`;
 const dmy = (d: string) => d.split("-").reverse().join(".");
 const med = (a: number[]) => { const s = [...a].sort((x, y) => x - y); return s[Math.floor(s.length / 2)]; };

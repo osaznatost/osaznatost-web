@@ -6,8 +6,8 @@ import { STATS, eurostatUrl, fmt } from "@/lib/stats";
 
 export const metadata = { title: "Чуждестранни инвестиции" };
 
-const bn = (v?: number) => (v == null ? "–" : `${fmt(v / 1000, 1)} млрд. €`);
-const mn = (v?: number) => (v == null ? "–" : `${Math.round(v).toLocaleString("bg-BG")} млн. €`);
+const bn = (v?: number) => (v == null ? "–" : `${fmt(v / 1000, 1)} млрд. €`);
+const mn = (v?: number) => (v == null ? "–" : `${Math.round(v).toLocaleString("bg-BG")} млн. €`);
 
 export default function Investicii() {
   const W = "WRL_REST";

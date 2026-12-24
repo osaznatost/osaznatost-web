@@ -13,7 +13,7 @@ type Hist = { dates: string[]; cats: Record<string, Record<string, number>> };
 type Place = { name: string; oblast: string; muni: string; index: number; items: number };
 
 const read = <T,>(f: string): Promise<T | null> => data<T>(`prices/${f}`);
-const eur = (v: number) => `${v.toLocaleString("bg-BG", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €`;
+const eur = (v: number) => `${v.toLocaleString("bg-BG", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €`;
 const pc = (v: number) => `${v > 0 ? "+" : ""}${v.toLocaleString("bg-BG", { maximumFractionDigits: 1 })}%`;
 const dmy = (d: string) => d.split("-").reverse().join(".");
 
