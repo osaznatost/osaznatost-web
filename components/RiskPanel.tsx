@@ -182,7 +182,7 @@ async function RiskPanelInner({ codes, f, scope }: { codes: string[]; f: PlaceFi
         const r = L.resolutions[ri];
         if (voteOf(ri, me) !== "for") continue;
         const hay = hayOf(ri);
-        const hit = res.find((x) => x.re.test(hay))?.f;
+        const hit = res.find((x) => hay.includes(x.f.n) && x.re.test(hay))?.f; // бързата проверка с includes спестява повечето изрази
         if (hit) sigs.push({ level: "high", title: `${tc(p.name)} е гласувал(а) „за“ решение, в което се споменава свързана с него/нея фирма`, body: <>Решение № {r.number} от {r.date.split("-").reverse().join(".")}: {r.title.slice(0, 160)} · <b>{hit.n}</b> ({hit.how}). {r.url && <a href={r.url} target="_blank" rel="noreferrer">Източник</a>} · <Link href={personHref(slug)}>Профил</Link></> });
       }
     }
