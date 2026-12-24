@@ -16,7 +16,7 @@ export function generateStaticParams() { return oblastList().map((o) => ({ obl: 
 export async function generateMetadata({ params }: { params: Promise<{ obl: string }> }) {
   const { obl } = await params; const o = findOblastBySlug(obl); return { title: o ? `Област ${o.name}` : "Област" };
 }
-const mn = (v?: number | null) => (v == null ? "–" : `${fmt(v / 1e6, 1)} млн. €`);
+const mn = (v?: number | null) => (v == null ? "–" : `${fmt(v / 1e6, 1)} млн. €`);
 
 export default async function OblastPage({ params }: { params: Promise<{ obl: string }> }) {
   const { obl } = await params;
@@ -45,10 +45,10 @@ export default async function OblastPage({ params }: { params: Promise<{ obl: st
       <SectionNav items={[["riskove", "Рискове"], ["obshtini", "Общините"], ["savet", "Общински съвети"], ["hora", "Хората"], ["ikonomika", "Икономика"], ["izbori", "Избори"], ["porachki", "Поръчки"]]} />
       <div id="riskove" className="scroll-mt-32 lg:scroll-mt-20"><Suspense fallback={<p className="text-muted mb-12">Проверка за сигнали…</p>}><RiskPanel codes={o.municipalities.map((x) => x.code)} f={{ oblast: o.name }} scope={`област ${o.name}`} /></Suspense></div>
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4 mb-12">
-        <div className="bg-surface rounded-sm p-4"><p className="text-sm text-muted">БВП на човек{ s.gdpPc ? `, ${s.gdpPc.year}` : ""}</p><p className="display text-[2.2rem]">{s.gdpPc ? `${Math.round(s.gdpPc.value).toLocaleString("bg-BG")} €` : "–"}</p></div>
-        <div className="bg-surface rounded-sm p-4"><p className="text-sm text-muted">Добавена стойност{gy ? `, ${gy}` : ""}</p><p className="display text-[2.2rem]">{tot ? `${fmt(tot / 1000, 1)} млрд. €` : "–"}</p></div>
+        <div className="bg-surface rounded-sm p-4"><p className="text-sm text-muted">БВП на човек{ s.gdpPc ? `, ${s.gdpPc.year}` : ""}</p><p className="display text-[2.2rem]">{s.gdpPc ? `${Math.round(s.gdpPc.value).toLocaleString("bg-BG")} €` : "–"}</p></div>
+        <div className="bg-surface rounded-sm p-4"><p className="text-sm text-muted">Добавена стойност{gy ? `, ${gy}` : ""}</p><p className="display text-[2.2rem]">{tot ? `${fmt(tot / 1000, 1)} млрд. €` : "–"}</p></div>
         <div className="bg-surface rounded-sm p-4"><p className="text-sm text-muted">Евросредства (договорени)</p><p className="display text-[2.2rem]">{mn(s.eu)}</p></div>
-        <div className="bg-surface rounded-sm p-4"><p className="text-sm text-muted">Евросредства на човек</p><p className="display text-[2.2rem]">{s.euPc ? `${Math.round(s.euPc).toLocaleString("bg-BG")} €` : "–"}</p></div>
+        <div className="bg-surface rounded-sm p-4"><p className="text-sm text-muted">Евросредства на човек</p><p className="display text-[2.2rem]">{s.euPc ? `${Math.round(s.euPc).toLocaleString("bg-BG")} €` : "–"}</p></div>
       </div>
 
       {secs.length > 0 && (
@@ -124,7 +124,7 @@ export default async function OblastPage({ params }: { params: Promise<{ obl: st
                 <td className="p-3 num">{f?.pop ? f.pop.toLocaleString("bg-BG") : "–"}</td>
                 <td className="p-3 num">{mn(fin?.revenue)}</td>
                 <td className="p-3 num">{mn(fin?.debt)}</td>
-                <td className="p-3 num">{f ? `${Math.round(f.perCapita).toLocaleString("bg-BG")} €` : "–"}</td>
+                <td className="p-3 num">{f ? `${Math.round(f.perCapita).toLocaleString("bg-BG")} €` : "–"}</td>
                 <td className="p-3 table-cell">{el ? `${el.lists[0].name} ${fmt(el.lists[0].pct, 0)}%` : "–"}</td>
               </tr>
             ))}</tbody>

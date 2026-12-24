@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { DeclLink } from "@/lib/declLinks";
 
-const eur = (n: number) => `${Math.round(n).toLocaleString("bg-BG")} €`;
+const eur = (n: number) => `${Math.round(n).toLocaleString("bg-BG")} €`;
 
 /** Списък „лице – декларирана фирма – поръчки“. mode: person (показва фирмата) или company (показва лицето). */
 export function DeclLinks({ items, mode }: { items: DeclLink[]; mode: "person" | "company" }) {

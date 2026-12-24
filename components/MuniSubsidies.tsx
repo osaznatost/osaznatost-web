@@ -6,7 +6,7 @@ import { firmUrl } from "@/lib/procurement";
 
 type Y = { n: number; total: number; top: [string, number, number, number][] };
 type F = { years: number[]; updated: string; munis: Record<string, Record<string, Y>>; links: { code: string; year: number; name: string; eur: number; eik: string; firm: string; person: string; slug: string; role: string }[] };
-const eur = (n: number) => `${n.toLocaleString("bg-BG")} €`;
+const eur = (n: number) => `${n.toLocaleString("bg-BG")} €`;
 
 /** Земеделски субсидии (ДФЗ) за фирмите в общината, с възможни връзки с местната власт. */
 export async function MuniSubsidies({ code }: { code: string }) {

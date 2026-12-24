@@ -6,14 +6,14 @@ import { fmt } from "@/lib/stats";
 
 export const metadata = { title: "Дружествата на фондовата борса" };
 
-const mn = (v: number) => (v >= 1e6 ? `${fmt(v / 1e6, 1)} млн. €` : v >= 1e4 ? `${fmt(v / 1e3, 0)} хил. €` : `${fmt(v, 0)} €`);
+const mn = (v: number) => (v >= 1e6 ? `${fmt(v / 1e6, 1)} млн. €` : v >= 1e4 ? `${fmt(v / 1e3, 0)} хил. €` : `${fmt(v, 0)} €`);
 const ORDER = ["Premium", "Standard", "акции", "специална инвестиционна цел", "beam"];
 const rank = (s: string) => { const i = ORDER.findIndex((o) => s.includes(o)); return i < 0 ? 99 : i; };
 
 function Chg({ r }: { r: { close: number; chg: number | null; turnover: number } }) {
   return (
     <span className="num text-right text-sm">
-      {fmt(r.close, 3)} €
+      {fmt(r.close, 3)} €
       <span className={`block text-xs ${r.chg == null ? "text-muted" : r.chg >= 0 ? "text-[#2f7d57]" : "text-red"}`}>{r.chg == null ? "първа сделка" : `${r.chg >= 0 ? "+" : "−"}${fmt(Math.abs(r.chg * 100), 1)}%`} · {mn(r.turnover)}</span>
     </span>
   );

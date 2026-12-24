@@ -3,7 +3,7 @@ import { MultiLine } from "@/components/Charts";
 import { SectionTitle } from "@/components/ui";
 import { muniFunctions } from "@/lib/muniFunctions";
 
-const mn = (v: number) => (v >= 1e6 ? `${(v / 1e6).toLocaleString("bg-BG", { maximumFractionDigits: 1 })} млн. €` : `${Math.round(v / 1e3).toLocaleString("bg-BG")} хил. €`);
+const mn = (v: number) => (v >= 1e6 ? `${(v / 1e6).toLocaleString("bg-BG", { maximumFractionDigits: 1 })} млн. €` : `${Math.round(v / 1e3).toLocaleString("bg-BG")} хил. €`);
 const pc = (a: number, b: number) => (b ? `${((a / b) * 100).toLocaleString("bg-BG", { maximumFractionDigits: 1 })}%` : "–");
 
 export async function MuniFunctions({ code, population }: { code: string; population?: number | null }) {
@@ -26,7 +26,7 @@ export async function MuniFunctions({ code, population }: { code: string; popula
   return (
     <section id="razhodi" className="mb-12 scroll-mt-32 lg:scroll-mt-20">
       <SectionTitle>За какво харчи общината</SectionTitle>
-      <p className="text-[15px] -mt-2 mb-4 max-w-3xl">През {y} г. общината е похарчила <b>{mn(tot)}</b>{population ? <> ({Math.round(tot / population).toLocaleString("bg-BG")} € на жител)</> : null}. Делът за администрацията (кмет, общински съвет, служители) е <b>{pc(admin, tot)}</b> при средно {pc(natAdmin, natTot)} за общините в страната.</p>
+      <p className="text-[15px] -mt-2 mb-4 max-w-3xl">През {y} г. общината е похарчила <b>{mn(tot)}</b>{population ? <> ({Math.round(tot / population).toLocaleString("bg-BG")} € на жител)</> : null}. Делът за администрацията (кмет, общински съвет, служители) е <b>{pc(admin, tot)}</b> при средно {pc(natAdmin, natTot)} за общините в страната.</p>
       <div className="overflow-x-auto max-w-4xl"><table className="w-full text-[15px] num">
         <thead><tr className="text-left border-b border-rule text-sm text-muted"><th className="py-2 pr-3">Функция</th><th className="text-right px-2">{y} г.</th><th className="text-right px-2">Дял</th><th className="text-right px-2">Средно за общините</th></tr></thead>
         <tbody>{order.map(({ n, i, v }) => (

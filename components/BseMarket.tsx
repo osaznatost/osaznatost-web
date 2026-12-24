@@ -11,7 +11,7 @@ const ABOUT: Record<string, string> = {
   "BGBX40 TR": "BGBX40 с реинвестирани дивиденти",
 };
 const pct = (v: number | null) => (v == null ? "–" : `${v >= 0 ? "+" : "−"}${fmt(Math.abs(v * 100), 1)}%`);
-const eur = (v: number) => (v >= 1e9 ? `${fmt(v / 1e9, 2)} млрд. €` : `${fmt(v / 1e6, 1)} млн. €`);
+const eur = (v: number) => (v >= 1e9 ? `${fmt(v / 1e9, 2)} млрд. €` : `${fmt(v / 1e6, 1)} млн. €`);
 
 /** Българският пазар като цяло: индексите, капитализацията и оборота по седмици, плюс сравнение с другите борси. */
 export async function BseMarket() {

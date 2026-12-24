@@ -34,7 +34,7 @@ const roleText = (r: Role) => [r.role, period(r)].filter(Boolean).join(" ");
 const titleCase = (s: string) => s.toLowerCase().replace(/(^|[\s-])(\p{L})/gu, (_, a, b) => a + b.toUpperCase());
 const firmName = (s: string) => s.replace(/["„“”]/g, "").replace(/\s+/g, " ").trim();
 const short = (s: string, n = 26) => (s.length > n ? s.slice(0, n - 1) + "…" : s);
-const mln = (v: number | null | undefined) => (v == null ? "–" : v >= 1e6 ? `${(v / 1e6).toLocaleString("bg-BG", { maximumFractionDigits: 2 })} млн. €` : fmtEur(v));
+const mln = (v: number | null | undefined) => (v == null ? "–" : v >= 1e6 ? `${(v / 1e6).toLocaleString("bg-BG", { maximumFractionDigits: 2 })} млн. €` : fmtEur(v));
 
 function overlap(a: { from?: string; to?: string | null }, b: { from?: string; to?: string | null }) {
   return (a.from ?? "0000") <= (b.to ?? "9999") && (b.from ?? "0000") <= (a.to ?? "9999");

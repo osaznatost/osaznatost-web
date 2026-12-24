@@ -3,8 +3,8 @@ import { useState } from "react";
 
 type Tax = { id: string; name: string; rate: number; eur: number; note: string };
 type Spend = { name: string; eur: number };
-const bn = (x: number) => `${(x / 1e9).toLocaleString("bg-BG", { maximumFractionDigits: 2 })} млрд. €`;
-const mn = (x: number) => Math.abs(x) >= 1e9 ? bn(x) : `${Math.round(x / 1e6).toLocaleString("bg-BG")} млн. €`;
+const bn = (x: number) => `${(x / 1e9).toLocaleString("bg-BG", { maximumFractionDigits: 2 })} млрд. €`;
+const mn = (x: number) => Math.abs(x) >= 1e9 ? bn(x) : `${Math.round(x / 1e6).toLocaleString("bg-BG")} млн. €`;
 
 export function TaxVsSpend({ taxes, spend, year }: { taxes: Tax[]; spend: Spend[]; year: number }) {
   const [id, setId] = useState(taxes[0].id);

@@ -21,8 +21,8 @@ export const FUNDS = funds as unknown as {
   mpConnected: { mpId: number; mp: string; eik: string; name: string; type: string; rel: { kind: string; current: boolean }[]; contracts: number; contracted: number; paid: number }[];
   confirmed: { measure: { name: string; fund: string; note: string; officialList: string }; cases: ConfirmedCase[] };
 };
-export const bn = (v: number) => `${fmt(v / 1e9, 2)} млрд. €`;
-export const mn = (v: number) => (v >= 1e9 ? bn(v) : v >= 1e5 ? `${fmt(v / 1e6, 1)} млн. €` : `${Math.round(v).toLocaleString("bg-BG")} €`);
+export const bn = (v: number) => `${fmt(v / 1e9, 2)} млрд. €`;
+export const mn = (v: number) => (v >= 1e9 ? bn(v) : v >= 1e5 ? `${fmt(v / 1e6, 1)} млн. €` : `${Math.round(v).toLocaleString("bg-BG")} €`);
 export const PERIOD: Record<string, string> = { "2014-20": "2014–2020", "2021-27": "2021–2027", RRP: "План за възстановяване", "2007-13": "2007–2013" };
 export const FUND_NAME: Record<string, string> = { RRP: "Механизъм за възстановяване", ERDF: "Европейски фонд за регионално развитие", CF: "Кохезионен фонд", EAFRD: "Земеделски фонд за селските райони", ESF: "Европейски социален фонд", EMFF: "Фонд за морско дело и рибарство", JTF: "Фонд за справедлив преход", Other: "Други фондове" };
 export const REL: Record<string, string> = {

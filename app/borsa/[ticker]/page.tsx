@@ -15,7 +15,7 @@ export async function generateMetadata({ params }: { params: Promise<{ ticker: s
   return { title: c ? `${c.name} (${c.ticker}) — цена, отчети, съотношения` : "Борса" };
 }
 
-const eur = (v: number | null | undefined) => (v == null ? "–" : Math.abs(v) >= 1e9 ? `${fmt(v / 1e9, 2)} млрд. €` : Math.abs(v) >= 1e6 ? `${fmt(v / 1e6, 1)} млн. €` : Math.abs(v) >= 1e4 ? `${fmt(v / 1e3, 0)} хил. €` : `${fmt(v, 0)} €`);
+const eur = (v: number | null | undefined) => (v == null ? "–" : Math.abs(v) >= 1e9 ? `${fmt(v / 1e9, 2)} млрд. €` : Math.abs(v) >= 1e6 ? `${fmt(v / 1e6, 1)} млн. €` : Math.abs(v) >= 1e4 ? `${fmt(v / 1e3, 0)} хил. €` : `${fmt(v, 0)} €`);
 const mln = (v: number | null | undefined) => (v == null ? "–" : fmt(v / 1e6, Math.abs(v) >= 1e8 ? 0 : 1));
 // В част от записите в Търговския регистър дейността е с латински букви, които приличат на кирилица (Tьpгobия). Връщаме ги на кирилица.
 const LAT: Record<string, string> = { a: "а", b: "в", c: "с", e: "е", h: "н", k: "к", m: "м", o: "о", p: "р", t: "т", x: "х", y: "у", A: "А", B: "В", C: "С", E: "Е", H: "Н", K: "К", M: "М", O: "О", P: "Р", T: "Т", X: "Х", Y: "У" };
@@ -207,7 +207,7 @@ export default async function Stock({ params }: { params: Promise<{ ticker: stri
           {isBank ? <Stat l="Кредити / депозити" v={pctPlain(div(ly?.loansToCustomers, ly?.deposits))} s={ly?.deposits != null ? `депозити ${eur(ly.deposits)}` : undefined} /> : <Stat l="Стойност на предприятието (EV)" v={eur(ev)} s="капитализация + дълг − пари" />}
           <Stat l={`Приходи${r.year ? ` ${r.year}` : ""}`} v={eur(ly?.revenue)} />
           <Stat l={`Нетна печалба${r.year ? ` ${r.year}` : ""}`} v={eur(ly?.netIncome)} />
-          <Stat l="Печалба на акция" v={ly?.eps != null ? `${fmt(ly.eps, 3)} €` : r.cap != null && ly?.netIncome != null && c.shares ? `${fmt(ly.netIncome / c.shares, 3)} €` : "–"} />
+          <Stat l="Печалба на акция" v={ly?.eps != null ? `${fmt(ly.eps, 3)} €` : r.cap != null && ly?.netIncome != null && c.shares ? `${fmt(ly.netIncome / c.shares, 3)} €` : "–"} />
           <Stat l="Цена / печалба (P/E)" v={x(r.pe)} />
           <Stat l="Цена / балансова стойност (P/B)" v={x(r.pb, 2)} />
           <Stat l="Дивидентна доходност" v={pctPlain(r.divYield)} s={ly?.dividends != null && Math.abs(ly.dividends) >= 1e4 ? `изплатени ${eur(Math.abs(ly.dividends))}` : undefined} />
@@ -285,7 +285,7 @@ export default async function Stock({ params }: { params: Promise<{ ticker: stri
               <Stat l="Дълг / капитал" v={x(r.de, 2)} />
               <Stat l="Пиотроски F-score" v={r.fscore == null ? "–" : `${r.fscore} / 9`} s="9 = най-здрав баланс" />
             </div>
-            {r.graham != null && <p className="text-[15px] mt-3">Числото на Греъм (√22,5 × печалба на акция × балансова стойност на акция) е <b className="num">{fmt(r.graham, 3)} €</b> при цена <b className="num">{fmt(last.close, 3)} €</b>. Това е груба мярка за горна граница на „разумна“ цена при стойностно инвестиране, не препоръка.</p>}
+            {r.graham != null && <p className="text-[15px] mt-3">Числото на Греъм (√22,5 × печалба на акция × балансова стойност на акция) е <b className="num">{fmt(r.graham, 3)} €</b> при цена <b className="num">{fmt(last.close, 3)} €</b>. Това е груба мярка за горна граница на „разумна“ цена при стойностно инвестиране, не препоръка.</p>}
           </>
         ) : (
           <Pending>P/E, P/B, P/S, EV/EBIT, EV/EBITDA, доходност от паричен поток и дивидент, F-score на Пиотроски и числото на Греъм се смятат автоматично, щом има цена и годишен отчет.</Pending>
@@ -307,7 +307,7 @@ export default async function Stock({ params }: { params: Promise<{ ticker: stri
                   <tbody>{rows.map(([lab, v, kind, hint]) => (
                     <tr key={lab} className="border-b border-rule align-top">
                       <td className="py-1.5 pr-3">{lab}{hint && kind !== "s" && <span className="block text-xs text-muted">{hint}</span>}</td>
-                      <td className="py-1.5 text-right whitespace-nowrap font-semibold">{kind === "s" ? hint ?? "–" : kind === "x" ? x(v, 2) : kind === "p" ? pctPlain(v) : kind === "e" ? (Math.abs(v!) < 1000 ? `${fmt(v!, Math.abs(v!) < 10 ? 3 : 2)} €` : eur(v)) : fmt(v!, v! < 10 ? 2 : 0)}</td>
+                      <td className="py-1.5 text-right whitespace-nowrap font-semibold">{kind === "s" ? hint ?? "–" : kind === "x" ? x(v, 2) : kind === "p" ? pctPlain(v) : kind === "e" ? (Math.abs(v!) < 1000 ? `${fmt(v!, Math.abs(v!) < 10 ? 3 : 2)} €` : eur(v)) : fmt(v!, v! < 10 ? 2 : 0)}</td>
                     </tr>
                   ))}</tbody>
                 </table>

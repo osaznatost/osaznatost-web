@@ -98,15 +98,15 @@ export default async function Home() {
         />
         <KeyNumber
           label={`Минимална заплата, ${P.minWage.validFrom.slice(0, 4)}`}
-          value={`${num(P.minWage.value, 2)} €`}
-          note={`бруто · нето ≈ ${num(P.minWage.value * (1 - P.employeeRate.value) * 0.9, 2)} €`}
+          value={`${num(P.minWage.value, 2)} €`}
+          note={`бруто · нето ≈ ${num(P.minWage.value * (1 - P.employeeRate.value) * 0.9, 2)} €`}
           source={P.minWage.source}
           href="/kalkulatori/danaci"
         />
         {b && (
           <KeyNumber
             label={`Кошница от ${b.n} основни стоки`}
-            value={`${num(b.now, 2)} €`}
+            value={`${num(b.now, 2)} €`}
             note={`${b.change > 0 ? "+" : ""}${num(b.change)}% от ${b.from.split("-").reverse().join(".")} · по вериги и градове`}
             source={{ title: "КЗП, „Колко струва“", url: "https://kolkostruva.bg" }}
             href="/ceni"

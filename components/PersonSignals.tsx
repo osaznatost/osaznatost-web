@@ -8,7 +8,7 @@ import { napDebtsMany } from "@/lib/napDebtors";
 import { firmRe, firmsOf, propertyDeals, type TrLinks } from "@/lib/propertyDeals";
 
 type H = { year: number; income: number; incomeSpouse: number; bankEur: number; receivableEur: number; debtEur: number };
-const eur = (v: number) => `${Math.round(v).toLocaleString("bg-BG")} €`;
+const eur = (v: number) => `${Math.round(v).toLocaleString("bg-BG")} €`;
 const key = (n: string) => { const w = n.toUpperCase().replace(/[^А-ЯЁA-Z\s-]/g, "").split(/\s+/).filter(Boolean); return `${w[0]} ${w.at(-1)}`; };
 
 export async function PersonSignals({ code, slug, name, history }: { code: string; slug: string; name: string; history: H[] }) {

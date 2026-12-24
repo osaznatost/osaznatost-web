@@ -162,7 +162,7 @@ export function fullStats(points: BsePrices["points"], shares: number | null, fi
       ["Средна за 20 дни", ma(20), "e"], ["Средна за 50 дни", ma(50), "e", "още няма 50 дни"], ["RSI (14 дни)", rsi, "n", "над 70 — прекупена, под 30 — препродадена"],
       ["Среден дневен оборот (20 дни)", t20.length ? t20.reduce((a, q) => a + (q.turnover ?? 0), 0) / t20.length : null, "e"],
       ["Среден брой сделки на ден", t20.length ? t20.reduce((a, q) => a + (q.trades ?? 0), 0) / t20.length : null, "n"],
-      ["Най-висока / най-ниска", null, "s", points.length ? `${String(Math.max(...points.map((q) => q.high ?? q.close))).replace(".", ",")} / ${String(Math.min(...points.map((q) => q.low ?? q.close))).replace(".", ",")} €` : undefined],
+      ["Най-висока / най-ниска", null, "s", points.length ? `${String(Math.max(...points.map((q) => q.high ?? q.close))).replace(".", ",")} / ${String(Math.min(...points.map((q) => q.low ?? q.close))).replace(".", ",")} €` : undefined],
     ] },
     { t: "Оценка", rows: [
       ["Пазарна капитализация", cap, "e"], ["Стойност на предприятието (EV)", nb(ev), "e"],

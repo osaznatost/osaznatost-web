@@ -10,7 +10,7 @@ import { formatDate } from "@/lib/parliament";
 import { PROGRAM, parsePoint, programIsPast } from "@/lib/program";
 
 const card = "ring-1 ring-rule rounded-lg p-5 bg-white min-w-0 break-words";
-const bn = (n: number, d = 1) => `${(n / 1e9).toLocaleString("bg-BG", { maximumFractionDigits: d, minimumFractionDigits: d })} млрд. €`;
+const bn = (n: number, d = 1) => `${(n / 1e9).toLocaleString("bg-BG", { maximumFractionDigits: d, minimumFractionDigits: d })} млрд. €`;
 const pct = (n: number) => `${n > 0 ? "+" : ""}${n.toLocaleString("bg-BG", { maximumFractionDigits: 1, minimumFractionDigits: 1 })}%`;
 const MONTHS = ["", "януари", "февруари", "март", "април", "май", "юни", "юли", "август", "септември", "октомври", "ноември", "декември"];
 const STAGE: Record<string, string> = { "първо четене": "1-во четене", "второ четене": "2-ро четене", контрол: "контрол", избор: "избор", решение: "решение", друго: "" };
@@ -98,8 +98,8 @@ export async function HomeGlance() {
             <p className="font-semibold">Цените за месец</p>
             <p className="text-sm text-muted mb-3">Типична цена в магазините, {formatDate(prices.then)} → {formatDate(prices.date)}</p>
             <ul className="space-y-1.5 text-[15px]">
-              {prices.up.map((x) => <li key={x.id} className="flex justify-between gap-3"><span>{x.name}</span><span className="num whitespace-nowrap">{x.now.toLocaleString("bg-BG", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} € <span className="text-red">{pct(x.ch)}</span></span></li>)}
-              {prices.down.map((x) => <li key={x.id} className="flex justify-between gap-3"><span>{x.name}</span><span className="num whitespace-nowrap">{x.now.toLocaleString("bg-BG", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} € <span className="text-green">{pct(x.ch)}</span></span></li>)}
+              {prices.up.map((x) => <li key={x.id} className="flex justify-between gap-3"><span>{x.name}</span><span className="num whitespace-nowrap">{x.now.toLocaleString("bg-BG", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} € <span className="text-red">{pct(x.ch)}</span></span></li>)}
+              {prices.down.map((x) => <li key={x.id} className="flex justify-between gap-3"><span>{x.name}</span><span className="num whitespace-nowrap">{x.now.toLocaleString("bg-BG", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} € <span className="text-green">{pct(x.ch)}</span></span></li>)}
             </ul>
             <p className="text-sm mt-3"><Link href="/ceni">Цени по вериги и градове</Link> · <Link href="/ceni/nadcenki">Надценки</Link></p>
           </div>

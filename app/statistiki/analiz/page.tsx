@@ -202,7 +202,7 @@ export default function Statistiki() {
         lead={`Брутен вътрешен продукт на човек по области, ${oblYear} г. Това е стойността, която икономиката на областта създава на жител, не заплата.`}
         sources={["nama_10r_3gdp"]}
         takeaway={<>
-          Най-високият БВП на човек е в {top.name} (<b>{fmt(top.value, 0)} €</b>), най-ниският в {bottom.name} (<b>{fmt(bottom.value, 0)} €</b>), разлика <b>{fmt(top.value / bottom.value)} пъти</b>.
+          Най-високият БВП на човек е в {top.name} (<b>{fmt(top.value, 0)} €</b>), най-ниският в {bottom.name} (<b>{fmt(bottom.value, 0)} €</b>), разлика <b>{fmt(top.value / bottom.value)} пъти</b>.
         </>}
       >
         <div className="grid gap-4 lg:grid-cols-2">

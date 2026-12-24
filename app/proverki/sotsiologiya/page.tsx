@@ -43,7 +43,7 @@ export default async function Sotsiologiya() {
               <td className="px-2 text-right num">{a.elections}</td>
               <td className="px-2 text-right num">{a.polls}</td>
               <td className="px-2 text-sm">{a.bias.map((b) => `${b[0]} ${pp(b[1])} (${b[2]} пъти)`).join("; ") || "–"}</td>
-              <td className="px-2 text-right num text-sm">{paid ? `${Math.round(paid.total).toLocaleString("bg-BG")} €` : "–"}</td>
+              <td className="px-2 text-right num text-sm">{paid ? `${Math.round(paid.total).toLocaleString("bg-BG")} €` : "–"}</td>
             </tr>
           ); })}</tbody>
         </table></div>

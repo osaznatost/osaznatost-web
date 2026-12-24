@@ -78,7 +78,7 @@ export async function contractFlags(c: Contract, annexes: Annex[] = [], politica
   if (c.contract_date) {
     const debts = await napDebtsMany(c.supplier_eiks ?? []).catch(() => new Map());
     const d = [...debts.values()].find((x) => x.since && x.since <= c.contract_date!);
-    if (d) f.push({ id: "debtor", label: "Длъжник към държавата", why: `Изпълнителят е в публичния списък на НАП за неплатени данъци и осигуровки от ${d.since!.split("-").reverse().join(".")} (сега ${Math.round(d.eur).toLocaleString("bg-BG")} €), т.е. преди договора. По закон такива задължения са основание за отстраняване от поръчка, освен ако са под 1% от оборота.`, weight: 10 });
+    if (d) f.push({ id: "debtor", label: "Длъжник към държавата", why: `Изпълнителят е в публичния списък на НАП за неплатени данъци и осигуровки от ${d.since!.split("-").reverse().join(".")} (сега ${Math.round(d.eur).toLocaleString("bg-BG")} €), т.е. преди договора. По закон такива задължения са основание за отстраняване от поръчка, освен ако са под 1% от оборота.`, weight: 10 });
   }
   // КЗК е отменила решение на възложителя по същата поръчка (по УНП)
   const kz = (await kzkByUnp(c.unp).catch(() => [])).filter((x) => x.outcome === "отменено");

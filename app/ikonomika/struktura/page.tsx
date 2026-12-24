@@ -11,7 +11,7 @@ export const metadata = { title: "Анатомия на икономиката" 
 
 const pct = (a?: number, b?: number) => (a != null && b ? (a / b) * 100 : undefined);
 const f1 = (v?: number) => (v == null ? "–" : fmt(v, 1));
-const bn = (v?: number) => (v == null ? "–" : `${fmt(v / 1000, 1)} млрд. €`);
+const bn = (v?: number) => (v == null ? "–" : `${fmt(v / 1000, 1)} млрд. €`);
 
 export default function Struktura() {
   const y = lastYear("gva_sectors");
@@ -91,7 +91,7 @@ export default function Struktura() {
         {[
           { l: `БВП, ${y}`, v: bn(gdp), s: "всичко произведено за година" },
           { l: `Заети, ${yEmp}`, v: `${fmt(empT / 1000, 2)} млн.`, s: "души, по националните сметки" },
-          { l: "Добавена стойност на зает", v: `${fmt(prodAvg, 1)} хил. €`, s: "средно за икономиката" },
+          { l: "Добавена стойност на зает", v: `${fmt(prodAvg, 1)} хил. €`, s: "средно за икономиката" },
           { l: "Дял на заплатите в БВП", v: `${f1(pct(val("gdp_income", "D1", y), gdp))}%`, s: "заплати и осигуровки на наетите" },
         ].map((k) => (
           <div key={k.l} className="bg-surface rounded-sm p-4"><p className="text-sm text-muted">{k.l}</p><p className="display text-[2.4rem] leading-none mt-1">{k.v}</p><p className="text-xs text-muted mt-1">{k.s}</p></div>
@@ -125,7 +125,7 @@ export default function Struktura() {
                   <td className="p-3 num table-cell">{f1(r.shareEu)}%</td>
                   <td className={`p-3 num ${r.real != null && r.real < 0 ? "text-red" : ""}`}>{r.real == null ? "–" : `${r.real > 0 ? "+" : ""}${fmt(r.real, 1)}%`}</td>
                   <td className="p-3 num">{f1(r.emp)}%</td>
-                  <td className="p-3 num">{r.prod ? `${fmt(r.prod, 1)} хил. €` : "–"}</td>
+                  <td className="p-3 num">{r.prod ? `${fmt(r.prod, 1)} хил. €` : "–"}</td>
                   <td className="p-3 num table-cell">{f1(r.labour)}%</td>
                 </tr>
               ))}
@@ -142,8 +142,8 @@ export default function Struktura() {
             const top = [...rows].filter((r) => !r.sub && r.prod && r.code !== "L").sort((a, b) => b.prod! - a.prod!);
             const it = rows.find((r) => r.code === "J")!, agr = rows.find((r) => r.code === "A")!;
             return (<>
-              <li>Най-много стойност на зает създават <b>{top[0].short}</b> ({fmt(top[0].prod!, 1)} хил. €) и <b>{top[1].short}</b> ({fmt(top[1].prod!, 1)} хил. €). Най-малко: <b>{top.at(-1)!.short}</b> ({fmt(top.at(-1)!.prod!, 1)} хил. €).</li>
-              <li>Недвижимите имоти изглеждат с огромна стойност на зает ({fmt(rows.find((r) => r.code === "L")!.prod!, 0)} хил. €), но това е счетоводно: в тях влиза и условният наем, който собствениците „плащат“ сами на себе си за дома, в който живеят. Затова не ги сравняваме с другите.</li>
+              <li>Най-много стойност на зает създават <b>{top[0].short}</b> ({fmt(top[0].prod!, 1)} хил. €) и <b>{top[1].short}</b> ({fmt(top[1].prod!, 1)} хил. €). Най-малко: <b>{top.at(-1)!.short}</b> ({fmt(top.at(-1)!.prod!, 1)} хил. €).</li>
+              <li>Недвижимите имоти изглеждат с огромна стойност на зает ({fmt(rows.find((r) => r.code === "L")!.prod!, 0)} хил. €), но това е счетоводно: в тях влиза и условният наем, който собствениците „плащат“ сами на себе си за дома, в който живеят. Затова не ги сравняваме с другите.</li>
               <li>Земеделието дава {f1(agr.share)}% от добавената стойност, но заема {f1(agr.emp)}% от заетите. Това е белег за ниска производителност и скрита безработица на село.</li>
               <li>ИТ и комуникациите са {f1(it.share)}% от икономиката при {f1(it.shareFirst)}% през {first} г.</li>
             </>);
@@ -198,7 +198,7 @@ export default function Struktura() {
                 <tr key={o.code} className="border-t border-rule">
                   <td className="p-3"><Link href={`/statistiki/gdp_pc_oblasts`}>{o.name}</Link></td>
                   <td className="p-3 num">{bn(o.tot)}</td>
-                  <td className="p-3 num">{o.pc ? `${Math.round(o.pc).toLocaleString("bg-BG")} €` : "–"}</td>
+                  <td className="p-3 num">{o.pc ? `${Math.round(o.pc).toLocaleString("bg-BG")} €` : "–"}</td>
                   <td className="p-3">{o.top.name} <span className="text-muted">{f1(o.top.share)}%</span></td>
                   {o.secs.slice(0, 2).map((s) => <td key={s.code} className="p-3 num table-cell">{f1(s.share)}%</td>)}
                   <td className="p-3 num table-cell">{f1(o.secs.find((s) => s.code === "J")?.share)}%</td>

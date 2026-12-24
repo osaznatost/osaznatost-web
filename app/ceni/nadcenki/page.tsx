@@ -17,7 +17,7 @@ type Latest = { date: string; chains: Record<string, number>; cats: Record<strin
 type EU = { year: string; food: Record<string, number>; aic: Record<string, number>; aicYear: string | null };
 
 const read = <T,>(f: string): Promise<T | null> => data<T>(`prices/${f}`);
-const eur = (v: number) => `${v.toLocaleString("bg-BG", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €`;
+const eur = (v: number) => `${v.toLocaleString("bg-BG", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €`;
 const pc = (v: number) => `${v > 0 ? "+" : ""}${Math.round(v).toLocaleString("bg-BG")}%`;
 const dmy = (d: string) => d.split("-").reverse().join(".");
 

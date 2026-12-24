@@ -22,8 +22,8 @@ const F = funds as unknown as {
   political: { totals: { flaggedEiks: number; mpOnly: number; officialOnly: number; both: number; contractedEur: number; paidEur: number };
     top: { eik: string; name: string; type: string; contracted: number; paid: number; mps: { id: number; name: string; rel: string[]; current: boolean }[]; officials: { name: string; institution: string }[] }[] };
 };
-const bn = (v: number) => `${fmt(v / 1e9, 2)} млрд. €`;
-const mn = (v: number) => `${fmt(v / 1e6, 1)} млн. €`;
+const bn = (v: number) => `${fmt(v / 1e9, 2)} млрд. €`;
+const mn = (v: number) => `${fmt(v / 1e6, 1)} млн. €`;
 const PERIOD: Record<string, string> = { "2014-20": "Програмен период 2014–2020", "2021-27": "Програмен период 2021–2027", RRP: "План за възстановяване (ПВУ)" };
 const REL: Record<string, string> = { director: "управител", representative: "представител", owner: "собственик", partner: "съдружник", board: "член на съвет", procurator: "прокурист" };
 
@@ -95,8 +95,8 @@ export default function Evrosredstva() {
         <p className="text-[15px] text-muted -mt-3 mb-4 max-w-3xl">Договорени средства на човек от населението. Проекти, които обхващат няколко общини, са разделени поравно между тях. Националните проекти (пътища, железници) не са включени.</p>
         <div className="ring-1 ring-rule rounded-sm p-4 bg-white"><ChoroMap values={mapValues} color="#1F4D3A" legend="Договорени евросредства на човек, €" unit=" €" /></div>
         <div className="grid gap-6 md:grid-cols-2 mt-6">
-          <div><p className="font-semibold mb-2">Най-много на човек</p><ol className="text-[15px]">{topPc.map((m) => <li key={m.c} className="flex justify-between border-b border-rule py-1"><span>{m.name}</span><span className="num">{Math.round(m.perCapita).toLocaleString("bg-BG")} € · {mn(m.total)}</span></li>)}</ol></div>
-          <div><p className="font-semibold mb-2">Най-малко на човек</p><ol className="text-[15px]">{lowPc.map((m) => <li key={m.c} className="flex justify-between border-b border-rule py-1"><span>{m.name}</span><span className="num">{Math.round(m.perCapita).toLocaleString("bg-BG")} € · {mn(m.total)}</span></li>)}</ol></div>
+          <div><p className="font-semibold mb-2">Най-много на човек</p><ol className="text-[15px]">{topPc.map((m) => <li key={m.c} className="flex justify-between border-b border-rule py-1"><span>{m.name}</span><span className="num">{Math.round(m.perCapita).toLocaleString("bg-BG")} € · {mn(m.total)}</span></li>)}</ol></div>
+          <div><p className="font-semibold mb-2">Най-малко на човек</p><ol className="text-[15px]">{lowPc.map((m) => <li key={m.c} className="flex justify-between border-b border-rule py-1"><span>{m.name}</span><span className="num">{Math.round(m.perCapita).toLocaleString("bg-BG")} € · {mn(m.total)}</span></li>)}</ol></div>
         </div>
       </section>
 

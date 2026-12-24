@@ -3,7 +3,7 @@ import Link from "next/link";
 import type { DonorFirm } from "@/lib/erik";
 import { firmUrl } from "@/lib/procurement";
 
-const e = (v: number) => `${Math.round(v).toLocaleString("bg-BG")} €`;
+const e = (v: number) => `${Math.round(v).toLocaleString("bg-BG")} €`;
 const d = (s: string) => s.split("-").reverse().join(".");
 const title = (s: string) => s.toLowerCase().replace(/(^|\s|-)\S/g, (m) => m.toUpperCase());
 

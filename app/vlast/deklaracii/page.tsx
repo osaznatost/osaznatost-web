@@ -18,7 +18,7 @@ type TL = { who: string; kind: string; party: string | null; mpId: number | null
 type Data = { updated: string; people: number; stats?: { declarations: number; people: number; mps: number; years: string[]; trPeople?: number; trMps?: number; allPeople?: number; allMps?: number }; links: L[]; trLinks?: TL[]; ambiguous: number; publicRoles?: number; trOnly?: T[] };
 
 const read = (): Promise<Data | null> => data<Data>("declarations/links.json");
-const eur = (v: number) => `${Math.round(v).toLocaleString("bg-BG")} €`;
+const eur = (v: number) => `${Math.round(v).toLocaleString("bg-BG")} €`;
 const dmy = (d: string) => d.split("-").reverse().join(".");
 
 function Row({ l }: { l: L }) {
@@ -127,7 +127,7 @@ function TRow({ t }: { t: TL }) {
   return (
     <li className="py-2 border-b border-rule">
       {who} <span className="text-muted text-sm">{t.kind === "mp" ? `народен представител${t.party ? `, ${t.party}` : ""}` : t.position ?? "длъжностно лице"}</span>
-      <span className="block">{t.roles.join(", ")} в <Link href={`/porachki/firma/${t.eik}`}>{t.co}</Link> · {t.n} договора за {Math.round(t.eur).toLocaleString("bg-BG")} €</span>
+      <span className="block">{t.roles.join(", ")} в <Link href={`/porachki/firma/${t.eik}`}>{t.co}</Link> · {t.n} договора за {Math.round(t.eur).toLocaleString("bg-BG")} €</span>
     </li>
   );
 }
