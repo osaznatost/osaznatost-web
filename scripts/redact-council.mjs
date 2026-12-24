@@ -48,7 +48,13 @@ function redactText(s) {
   return out + s.slice(last);
 }
 
-const EGN = /(ЕГН[:\s]*)\d{10}/g;
+// ЕГН/ЛНЧ с всякакви разделители („ЕГН: “, „ЕГН - “, „ЕГН№“, „ЕГН:-“). Без .test() с флаг g — той пази lastIndex между низовете.
+const EGN = /((?:ЕГН|ЛНЧ|Е\.Г\.Н\.)\s*[:\-–—№.]*\s*[:\-–—]?\s*)\d{6}[\dXxХх*#+«»“”"?]{0,4}(?![\dXxХх*#])/gi;
+// ЕГН без етикет веднага след три имена („Иван Петров Иванов 8401278232“) — само ако контролната цифра съвпада.
+const EGN_W = [2, 4, 8, 5, 10, 9, 7, 3, 6];
+const validEgn = (e) => { let m = +e.slice(2, 4); const d = +e.slice(4, 6); if (m > 40) m -= 40; else if (m > 20) m -= 20; if (m < 1 || m > 12 || d < 1 || d > 31) return false; return (EGN_W.reduce((a, w, i) => a + w * +e[i], 0) % 11) % 10 === +e[9]; };
+const NAMED = /([А-Я][а-я]+\s+[А-Я][а-я]+\s+[А-Я][а-я]+(?:-[А-Я][а-я]+)?,?\s+)(\d{10})(?!\d)/g;
+const maskPersonal = (t) => t.replace(EGN, "$1[скрито]").replace(NAMED, (all, pre, e) => (validEgn(e) ? pre + "[ЕГН скрито]" : all));
 let files = 0, changed = 0;
 for (const f of readdirSync(DIR).filter((x) => /^[A-Z]{3}\d\d\.json$/.test(x))) {
   const p = `${DIR}/${f}`;
@@ -56,7 +62,7 @@ for (const f of readdirSync(DIR).filter((x) => /^[A-Z]{3}\d\d\.json$/.test(x))) 
   const j = JSON.parse(raw);
   let n = 0;
   for (const d of j.decisions ?? []) {
-    for (const k of ["title", "text"]) if (d[k] && EGN.test(d[k])) { d[k] = d[k].replace(EGN, "$1[скрито]"); n++; }
+    for (const k of ["title", "text"]) if (d[k]) { const v = maskPersonal(d[k]); if (v !== d[k]) { d[k] = v; n++; } }
     const head = `${d.title ?? ""} ${(d.text ?? "").slice(0, 600)}`;
     if (!AID.test(head) || NOT_AID.test(head)) continue;
     for (const k of ["title", "text"]) {

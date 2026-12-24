@@ -39,6 +39,7 @@ jobs:
         run: |
           git fetch -q origin main && node scripts/merge-council.mjs origin/main
           node scripts/redact-council.mjs
+          node scripts/redact-personal.mjs data/council
           git add data/council
           node scripts/guard-data.mjs || { git reset -q; exit 1; }
           if git diff --cached --quiet; then exit 0; fi

@@ -34,6 +34,7 @@ jobs:
           git config user.name "osaznatost-bot"
           git config user.email "osaznatost-bot@users.noreply.github.com"
           node scripts/redact-council.mjs
+          node scripts/redact-personal.mjs data/council
           git add data/council
           git diff --cached --quiet && exit 0
           git commit -qm "Общински съвети от портала egov.bg (Mac)"

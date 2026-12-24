@@ -27,6 +27,7 @@ jobs:
         run: node scripts/import-ocds-people.mjs
       - name: Запис, ако има промяна
         run: |
+          node scripts/redact-personal.mjs data/projects/people
           git add data/projects
           node scripts/guard-data.mjs || { git reset -q; exit 1; }
           if git diff --cached --quiet; then echo "Няма нови данни"; exit 0; fi

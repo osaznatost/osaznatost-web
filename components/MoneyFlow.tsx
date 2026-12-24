@@ -12,7 +12,7 @@ const KIND: Record<FlowNode["kind"], string> = {
 /** Палитра за първата колона: всеки източник с отделен цвят, който „тече“ през потоците му. */
 const PALETTE = ["#2f6f8f", "#c46a4a", "#2f7d57", "#b08436", "#8a5a8c", "#3d5a80", "#c8102e", "#5f7f4e", "#a0614a", "#4f6b8a", "#9a7b4f", "#2a7f7a"];
 
-const eur = (n: number) => new Intl.NumberFormat("bg-BG", { style: "currency", currency: "EUR", notation: n >= 1e6 ? "compact" : "standard", maximumFractionDigits: n >= 1e6 ? 1 : 0 }).format(n);
+const eur = (n: number) => new Intl.NumberFormat("bg-BG", { style: "currency", currency: "EUR", notation: n >= 1e6 ? "compact" : "standard", minimumFractionDigits: 0, maximumFractionDigits: n >= 1e6 ? 1 : 0 }).format(n);
 const pc = (a: number, b: number) => (b ? `${(Math.round((a / b) * 1000) / 10).toLocaleString("bg-BG")}%` : "");
 
 type N = FlowNode & { x0?: number; x1?: number; y0?: number; y1?: number; value?: number; depth?: number; sourceLinks?: L[]; targetLinks?: L[]; index?: number };
