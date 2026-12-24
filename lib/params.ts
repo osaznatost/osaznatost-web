@@ -24,10 +24,14 @@ const BNB_MACRO = {
   url: "https://www.bnb.bg/bnbweb/groups/public/documents/bnb_pressrelease/pr_20240911_1_bg.doc",
 };
 const NSI_SRC = CPI.source;
+const TODAY = new Date().toISOString().slice(0, 10);
 const lastCpi = CPI.monthly[CPI.monthly.length - 1];
 
 export const P = {
-  minWage: { value: 620.2, unit: "€/месец", validFrom: "2026-01-01", source: { title: "ПМС № 243 от 13.11.2025 г. (ДВ, бр. 98/2025), съобщение на НАП", url: "https://nra.bg/wps/portal/nra/actualno/vpisvane_v_registura_na_zaetostta_vuv_vruzka_s_opredelenata_mrz_ot_01.01.2026" } },
+  // МРЗ: сменя се сама на 1 януари (сайтът се качва наново на всеки 6 часа)
+  minWage: TODAY >= "2027-01-01"
+    ? { value: 660, unit: "€/месец", validFrom: "2027-01-01", source: { title: "ПМС № 235 от 29.10.2026 г. (ДВ, бр. 100/2026) — 660 € от 1 януари 2027 г.", url: "https://www.strategy.bg/download/1328167" } }
+    : { value: 620.2, unit: "€/месец", validFrom: "2026-01-01", source: { title: "ПМС № 243 от 13.11.2025 г. (ДВ, бр. 98/2025), съобщение на НАП", url: "https://nra.bg/wps/portal/nra/actualno/vpisvane_v_registura_na_zaetostta_vuv_vruzka_s_opredelenata_mrz_ot_01.01.2026" } },
   maxInsurable: { value: 2300, unit: "€/месец", validFrom: "2026-08-01", source: KIK_OSIG },
   employeeRate: { value: 0.1378, unit: "", validFrom: "2026-08-01", source: KIK_OSIG, note: "пенсии 6,58 + ДЗПО 2,2 + ОЗМ 1,4 + безработица 0,4 + здравно 3,2" },
   employerRate: { value: 0.1892, unit: "", validFrom: "2026-08-01", source: KIK_OSIG, note: "пенсии 8,22 + ДЗПО 2,8 + ОЗМ 2,1 + безработица 0,6 + здравно 4,8 + ТЗПБ 0,4 (най-ниската ставка; до 1,1 според дейността)" },

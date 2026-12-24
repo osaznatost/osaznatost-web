@@ -24,6 +24,7 @@ jobs:
           git config user.name "osaznatost-bot"
           git config user.email "osaznatost-bot@users.noreply.github.com"
           node scripts/redact-council.mjs
+          node scripts/redact-personal.mjs data/council
           git add "data/council/${{ inputs.code }}.json"
           git diff --cached --quiet && exit 0
           git commit -qm "Общински съвет ${{ inputs.name }}: решения от портала egov.bg"

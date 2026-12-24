@@ -47,6 +47,7 @@ jobs:
       - name: Запис
         if: always()
         run: |
+          node scripts/redact-personal.mjs data/declarations data/tr data/tr-hist data/tr-links
           git add data/declarations data/declarations/undeclared.json
           node scripts/guard-data.mjs || { git reset -q; exit 1; }
           if git diff --cached --quiet; then exit 0; fi

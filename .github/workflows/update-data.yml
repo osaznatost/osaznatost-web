@@ -75,6 +75,7 @@ jobs:
       - name: Запис, ако има промяна
         run: |
           node scripts/redact-council.mjs
+          node scripts/redact-personal.mjs data/council data/projects/people data/declarations data/payments data/payments/receivers
           git add data/
           node scripts/guard-data.mjs || { git reset -q; exit 1; }
           if git diff --cached --quiet; then echo "Няма нови данни"; exit 0; fi
