@@ -122,6 +122,8 @@ async function fetchDay(kind, day) {
       // (До 14.12.2026 404 се броеше за празен ден и дните 09–13.12 бяха прескочени.)
       if ((res.status === 404 || res.status === 403) && day >= addDays(yesterday, -7)) return null;
       if (res.status === 404) return [];
+      // По-стар ден без файл (403): записваме го в data/proc/missing.json и продължаваме, вместо да спираме всичко.
+      if (res.status === 403) return "missing";
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const js = JSON.parse((await res.text()).replace(/^﻿/, ""));
       return Array.isArray(js) ? js : [];
@@ -190,17 +192,28 @@ if (!from) {
 }
 to = to ?? yesterday;
 
-let day = from, done = 0, nC = 0, nA = 0;
+let day = from, done = 0, nC = 0, nA = 0, missRun = 0;
 const fresh = { annexes: [], subs: [] }; // за „Какво се промени“ (data/changes/proc.json), без четене от базата
 while (day <= to && done < MAX_DAYS) {
   const [c, a] = await Promise.all([fetchDay("договори", day), fetchDay("анекси", day)]);
   if (c === null || a === null) { console.log(`${day}: данните още не са публикувани — ще опитам при следващото пускане`); break; }
-  const cr = c.map(contractRow), ar = a.map(annexRow);
+  if (c === "missing" || a === "missing") {
+    // Повече от 2 поредни дни без файл = вероятно ни отказват достъп, не липсващ ден: спираме, без да местим състоянието.
+    if (++missRun > 2) { console.log(`::warning::${day}: 3 поредни дни с 403 — спирам, ще опитам при следващото пускане`); break; }
+    const { existsSync, mkdirSync, readFileSync, writeFileSync } = await import("node:fs");
+    mkdirSync("data/proc", { recursive: true });
+    const M = "data/proc/missing.json", miss = existsSync(M) ? JSON.parse(readFileSync(M, "utf8")) : [];
+    for (const k of [c === "missing" && "договори", a === "missing" && "анекси"].filter(Boolean)) if (!miss.some((x) => x.day === day && x.kind === k)) miss.push({ day, kind: k, seen: new Date().toISOString().slice(0, 10) });
+    writeFileSync(M, JSON.stringify(miss, null, 1));
+    console.log(`::warning::${day}: ЦАИС ЕОП няма файл (403) — записан в ${M}, продължавам`);
+  }
+  else missRun = 0;
+  const cr = (Array.isArray(c) ? c : []).map(contractRow), ar = (Array.isArray(a) ? a : []).map(annexRow);
   if (!process.env.CHANGES_ONLY) { nC += await upsert("proc_contracts", cr); nA += await upsert("proc_annexes", ar); }
   for (const x of ar) if ((x.value_difference_eur ?? 0) > 0) fresh.annexes.push({ id: x.id, day, tender_name: x.tender_name, buyer_eik: x.buyer_eik, buyer_name: x.buyer_name, contract_number: x.contract_number, supplier_eiks: x.supplier_eiks, supplier_names: x.supplier_names, value_difference_eur: x.value_difference_eur, current_value_eur: x.current_value_eur, change_description: x.change_description });
   for (const x of cr) if (x.has_subcontractors) fresh.subs.push({ id: x.id, day, tender_name: x.tender_name, buyer_eik: x.buyer_eik, buyer_name: x.buyer_name, contract_date: x.contract_date, contract_value_eur: x.contract_value_eur, supplier_eiks: x.supplier_eiks, supplier_names: x.supplier_names, subcontractor_names: x.subcontractor_names, subcontractor_eiks: x.subcontractor_eiks, subcontracting_percent: x.subcontracting_percent });
   if (!manual) await setState(day);
-  if (done % 20 === 0) console.log(`${day}: ${c.length} договора, ${a.length} анекса`);
+  if (done % 20 === 0) console.log(`${day}: ${cr.length} договора, ${ar.length} анекса`);
   day = addDays(day, 1);
   done++;
 }
