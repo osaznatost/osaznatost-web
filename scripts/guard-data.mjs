@@ -20,6 +20,12 @@ function size(x, d = 0) {
   return 0;
 }
 const bad = [];
+// Лични данни: никога не записваме ЕГН/ЛНЧ с цифри (скриват се от scripts/redact-*.mjs преди това).
+{
+  const all = (sh(["diff", "--cached", "--name-only", "--diff-filter=AM", "--", "data", "content"]) ?? "").split("\n").filter((f) => /\.(json|md|txt)$/.test(f));
+  const EGN = /(?:ЕГН|ЛНЧ|Е\.Г\.Н\.)\s*[:\-–—№.]*\s*\d{6}/iu;
+  for (const f of all) { if (existsSync(f) && EGN.test(readFileSync(f, "utf8"))) bad.push(`${f}: съдържа ЕГН/ЛНЧ — пуснете scripts/redact-personal.mjs`); }
+}
 for (const f of files) {
   if (!existsSync(f)) continue;
   const old = sh(["show", `HEAD:${f}`]);

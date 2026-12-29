@@ -321,7 +321,7 @@ for (const eik of targets) {
   for (const f of files) {
     if (done[f]?.years?.length || done[f]?.err) continue;
     try {
-      const buf = await get(f, true); await sleep(700);
+      const buf = await get(f, true); await sleep(Number(process.env.DELAY_MS || 700));
       let ys = {}, kind = /[-_]con(?![a-z])|consol/i.test(f) ? "con" : /[-_]sep(?![a-z])|separate|самостоят|индивид/i.test(f) ? "sep" : null;
       for (const x of xhtmlOf(f, buf)) {
         const fy = (f.match(/-(\d{4})1231-/)?.[1]) ?? (x.match(/31\.12\.(20\d\d)/)?.[1]);
