@@ -290,6 +290,12 @@ const get0 = async (u, bin = false, tries = 3) => {
     try {
       const b = execFileSync("curl", ["-sSLf", "-m", "90", "-A", UA["User-Agent"], "-e", new URL(u).origin + "/", u], { maxBuffer: 1 << 28 });
       if (!bin && /request is being verified|One moment, please/i.test(b.toString("utf8").slice(0, 3000))) { blocked = true; console.log("Сайтът пусна проверка срещу ботове: спираме за днес"); return null; }
+      // Платформата „service-download-file.php“ (Угърчин, Бяла Слатина…) връща HTML страница „Redirecting…“ с directLink = "?exec=…":
+      // следваме този линк веднъж — същият файл, който браузърът би свалил.
+      if (bin && b.subarray(0, 300).toString("utf8").includes("<")) {
+        const dl = /directLink\s*=\s*"(\?exec=[^"]+)"/.exec(b.toString("utf8"));
+        if (dl) { const u2 = new URL(dl[1], u.split("?")[0]).href; await new Promise((s) => setTimeout(s, 1500)); return execFileSync("curl", ["-sSLf", "-m", "90", "-A", UA["User-Agent"], "-e", u, u2], { maxBuffer: 1 << 28 }); }
+      }
       return bin ? b : b.toString("utf8");
     } catch {
       // Някои сайтове (Черноочене) късат TLS връзката с curl, а fetch() в Node минава.
@@ -317,7 +323,7 @@ const render0 = async (u) => {
     try { await pg.goto(u, { waitUntil: "networkidle", timeout: 60000 }); return await pg.content(); } finally { await pg.close(); }
   } catch (e) { console.log("Браузър:", String(e).slice(0, 120)); return null; }
 };
-const fileKind = (buf) => { const h = buf.subarray(0, 4).toString("binary"); return h.startsWith("%PDF") ? "pdf" : h.startsWith("PK") ? "docx" : h === "\xD0\xCF\x11\xE0" ? "doc" : "pdf"; };
+const fileKind = (buf) => { const h = buf.subarray(0, 4).toString("binary"); return h === "Rar!" || h.startsWith("7z") ? "arc" : h.startsWith("%PDF") ? "pdf" : h.startsWith("PK") ? "docx" : h === "\xD0\xCF\x11\xE0" ? "doc" : "pdf"; };
 const ws = (s) => s.replace(/[ \t ]+/g, " ").replace(/\s*\n\s*/g, "\n").trim();
 const flat = (s) => s.replace(/\s+/g, " ").trim();
 
@@ -1065,7 +1071,7 @@ const archiveText = (buf) => {
   try {
     execFileSync("rm", ["-rf", "/tmp/arc"]); mkdirSync("/tmp/arc");
     let ok = false;
-    for (const [bin, args] of [["7zz", ["x", "-y", "-o/tmp/arc", "/tmp/c.arc"]], ["unrar", ["x", "-y", "-o+", "/tmp/c.arc", "/tmp/arc/"]], ["7z", ["x", "-y", "-o/tmp/arc", "/tmp/c.arc"]]]) {
+    for (const [bin, args] of [["7zz", ["x", "-y", "-o/tmp/arc", "/tmp/c.arc"]], ["unrar", ["x", "-y", "-o+", "/tmp/c.arc", "/tmp/arc/"]], ["7z", ["x", "-y", "-o/tmp/arc", "/tmp/c.arc"]], ["bsdtar", ["-xf", "/tmp/c.arc", "-C", "/tmp/arc"]]]) {
       try { execFileSync(bin, args, { stdio: "ignore" }); ok = true; break; } catch { /* следващата програма */ }
     }
     if (!ok) return "";
@@ -1073,7 +1079,7 @@ const archiveText = (buf) => {
     return list.map((f) => { const b = readFileSync(f); return /\.docx$/i.test(f) ? docxText(b) : /\.doc$/i.test(f) ? docText(b) : /\.pdf$/i.test(f) ? pdfText(b) : ""; }).join("\n\f\n");
   } catch { return ""; }
 };
-const docText = (buf) => { writeFileSync("/tmp/c.doc", buf); try { return execFileSync("antiword", ["-w", "0", "/tmp/c.doc"], { maxBuffer: 1 << 28, stdio: ["ignore", "pipe", "ignore"] }).toString(); } catch { return ""; } };
+const docText = (buf) => { writeFileSync("/tmp/c.doc", buf); try { return execFileSync("antiword", ["-m", "UTF-8.txt", "-w", "0", "/tmp/c.doc"], { maxBuffer: 1 << 28, stdio: ["ignore", "pipe", "ignore"] }).toString(); } catch { return ""; } };
 async function blgDir(code, S, prev) {
   const dir = `${process.env.BLG_DIR}/${code}`;
   if (!existsSync(`${dir}/index.json`)) return 0;
@@ -1434,10 +1440,10 @@ async function filesGeneric(code, S, prev) {
     if (process.env.DEBUG) console.log("DBG page", pu, html.length, "files", files.length);
     for (const f of files) {
       if (timeUp() || blocked) break;
-      if (f.u in prev.files) continue;
+      if (f.u in prev.files) { if (process.env.DEBUG) console.log("DBG skip", f.u.slice(-60)); continue; }
       const buf = await get(f.u, true, 2);
-      if (!buf) continue;
-      const kind = /\.(rar|zip|7z)(\?|$)/i.test(f.u) ? "arc" : /\.odt(\?|$)/i.test(f.u) ? "odt" : /\.docx(\?|$)/i.test(f.u) ? "docx" : /\.doc(\?|$)/i.test(f.u) ? "doc" : /\.pdf(\?|$)/i.test(f.u) ? "pdf" : fileKind(buf);
+      if (!buf) { if (process.env.DEBUG) console.log("DBG nobuf", f.u.slice(-60)); continue; }
+      const kind = /\.(rar|zip|7z)(\?|$)/i.test(f.u) || fileKind(buf) === "arc" ? "arc" : /\.odt(\?|$)/i.test(f.u) ? "odt" : /\.docx(\?|$)/i.test(f.u) ? "docx" : /\.doc(\?|$)/i.test(f.u) ? "doc" : /\.pdf(\?|$)/i.test(f.u) ? "pdf" : fileKind(buf);
       let tx = kind === "arc" ? archiveText(buf) : kind === "odt" ? odtText(buf) : kind === "docx" ? docxText(buf) : kind === "doc" ? docText(buf) : pdfText(buf);
       // Сканиран PDF (почти без текст): разпознаване на текста от изображенията.
       // Също и PDF със скрит „разпознат“ текст, в който кирилицата е станала латиница („PEIIIEHHE“ вместо „РЕШЕНИЕ“, Родопи).

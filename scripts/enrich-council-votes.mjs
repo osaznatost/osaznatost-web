@@ -174,7 +174,7 @@ function docText(buf) {
   writeFileSync("/tmp/v.bin", buf);
   try {
     if (k.startsWith("PK")) return execFileSync("sh", ["-c", "unzip -p /tmp/v.bin word/document.xml | sed -e 's/<\\/w:p>/\\n/g' -e 's/<[^>]*>//g'"], { maxBuffer: 1 << 28 }).toString();
-    if (buf[0] === 0xd0 && buf[1] === 0xcf) return execFileSync("antiword", ["-w", "0", "/tmp/v.bin"], { maxBuffer: 1 << 28, stdio: ["ignore", "pipe", "ignore"] }).toString();
+    if (buf[0] === 0xd0 && buf[1] === 0xcf) return execFileSync("antiword", ["-m", "UTF-8.txt", "-w", "0", "/tmp/v.bin"], { maxBuffer: 1 << 28, stdio: ["ignore", "pipe", "ignore"] }).toString();
   } catch { return ""; }
   return buf.toString("utf8").replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>/gi, " ").replace(/<[^>]+>/g, " ").replace(/&nbsp;/g, " ").replace(/&[a-z]+;/g, " ");
 }
