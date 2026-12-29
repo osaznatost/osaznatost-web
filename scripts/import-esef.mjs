@@ -305,7 +305,9 @@ const byEik = new Map();
 for (const c of companies) if (c.eik && c.lei && !byEik.has(c.eik)) byEik.set(c.eik, c);
 const targets = [...new Set([...Object.keys(sites), ...Object.keys(direct)])].filter((e) => !ONLY.length || ONLY.includes(e) || ONLY.includes(byEik.get(e)?.ticker));
 let written = 0;
+const T0 = Date.now(), BUDGET = Number(process.env.MINUTES || 95) * 60e3; // спираме навреме и пазим прочетеното
 for (const eik of targets) {
+  if (Date.now() - T0 > BUDGET) { console.log("Времето свърши — продължава при следващото пускане"); break; }
   const c = byEik.get(eik); if (!c) { console.log(`${eik}: няма LEI в списъка на БФБ`); continue; }
   const start = [].concat(sites[eik] ?? []);
   let files = [...(direct[eik] ?? [])];
@@ -357,7 +359,7 @@ for (const eik of targets) {
   const main = con ? per.con : per.sep;
   if (!Object.keys(main).length) { console.log(`${c.ticker}: няма намерени отчети (${files.length} файла)`); continue; }
   writeFileSync(`data/bse/fin/${eik}.json`, JSON.stringify({
-    source: Object.values(done).some((d) => d.eik === eik && d.pdf && d.years?.length) && !Object.values(done).some((d) => d.eik === eik && !d.pdf && d.years?.length) ? "годишните финансови отчети на дружеството (PDF от сайта му, прочетени по редовете на баланса и отчета за доходите; приети само години, в които балансът се връзва); сумите до 2025 г. са превърнати от лева в евро по 1,95583" : "годишните отчети на дружеството в ESEF (iXBRL), от сайта му; сумите до 2025 г. са превърнати от лева в евро по 1,95583",
+    source: Object.values(done).some((d) => d.eik === eik && d.pdf && d.years?.length) && !Object.values(done).some((d) => d.eik === eik && !d.pdf && d.years?.length) ? "годишните финансови отчети на дружеството (PDF от сайта му, прочетени по редовете на баланса и отчета за доходите; приети само години, в които балансът се връзва); сумите до 2025 г. са превърнати от лева в евро по 1,95583" : Object.entries(done).some(([u, d]) => d.eik === eik && d.years?.length && u.startsWith("https://eis.fsc.bg/")) ? "годишните отчети на дружеството в ESEF (iXBRL), от публичния регистър на КФН (eis.fsc.bg); сумите до 2025 г. са превърнати от лева в евро по 1,95583" : "годишните отчети на дружеството в ESEF (iXBRL), от сайта му; сумите до 2025 г. са превърнати от лева в евро по 1,95583",
     updated: new Date().toISOString().slice(0, 10), consolidated: con, years: main, raw: per,
     files: Object.entries(done).filter(([, d]) => d.eik === eik && d.years?.length).map(([u, d]) => ({ url: u, kind: d.kind, years: d.years })),
   }));
