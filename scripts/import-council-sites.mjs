@@ -1461,7 +1461,7 @@ async function filesGeneric(code, S, prev) {
     if (S.elhovo && isSub) { const ds = elhovoSplit(htmlText2((html.match(/<article[\s\S]*?<\/article>/i) ?? [html])[0]), pu); take(ds); prev.files[pu] = ds.length; }
     if (S.inline && isSub) { const tx = htmlText2(main); const pd = S.protoDate && tx.match(/Протокол\s*№\s*\d+\s*(?:\/|от)\s*(\d\d\.\d\d\.\d{4})/)?.[1]; take(splitDecisions(tx, pu, pd ? dateOf(pd) : dateOf(tx.slice(0, 600)))); prev.files[pu] = 1; }
     if (S.pagePdf && isSub) { const buf = await get(`${pu}?pdf=1`, true, 2); if (buf) { const ds = splitDecisions(pdfText(buf), pu, null); take(ds); prev.files[pu] = ds.length; } }
-    const files = [...main.matchAll(new RegExp(String.raw`href="([^"]+(?:\.(?:pdf|docx?|odt|rar|zip|7z)(?:[?#][^"]*)?|download-file\.php[^"]*|\/api\/file-download\/[\w-]+))"[^>]*>([\s\S]{0,${S.linkLen ?? 200}}?)<\/a>`, "gi"))]
+    const files = [...main.matchAll(new RegExp(String.raw`href="([^"]+(?:\.(?:pdf|docx?|odt|rar|zip|7z)(?:[?#][^"]*)?|download-file\.php[^"]*|\/api\/file-download\/[\w-]+))"[^>]*>([\s\S]{0,${S.linkLen ?? 600}}?)<\/a>`, "gi"))]
       .filter((m) => !S.fileRe || S.fileRe.test(m[1] + " " + m[2]) || S.fileRe.test(m[1])).map((m) => ({ u: new URL(unent(m[1]).replace(/#.*$/, ""), S.pageBase ? pu : S.base).href, t: htmlText2(m[2]) }));
     if (S.rawFileRe) for (const m of html.matchAll(S.rawFileRe)) { const u = new URL(unent(unent(m[0])), S.base).href; if (!files.some((x) => x.u === u)) files.push({ u, t: "" }); }
     if (process.env.DEBUG) console.log("DBG page", pu, html.length, "files", files.length);
