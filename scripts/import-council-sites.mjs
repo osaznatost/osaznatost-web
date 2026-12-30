@@ -1415,7 +1415,7 @@ function splitReshi(tx, url) {
 async function filesGeneric(code, S, prev) {
   let added = 0;
   const seenPages = new Set(), queue = [...S.pages()];
-  const take = (ds) => { for (const d of ds) if (d.date >= S.from) { prev.decisions.push(d); added++; } };
+  const take = (ds) => { if (process.env.DEBUG) console.log("DBG dates", JSON.stringify(ds.slice(0, 3).map((d) => [d.number, d.date]))); for (const d of ds) if (d.date >= S.from) { prev.decisions.push(d); added++; } };
   while (queue.length) {
     if (timeUp() || blocked) break;
     const pu = queue.shift();
