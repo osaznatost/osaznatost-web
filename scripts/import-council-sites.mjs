@@ -196,6 +196,7 @@ const SITES = {
   JAM07: { name: "Елхово", render: true, linkLen: 3000, elhovo: true, pages: () => [1,2,3,4,5,6,7,8,9,10,11].map((p) => `https://elhovo.bg/?paged=${p}&cat=6`), sub: /href="(https:\/\/elhovo\.bg\/\?p=\d+)"[^>]*>[^<]*заседание/gi, whole: true, fileRe: /wp-content\/uploads\/20(?:2[3-9])\/[^"]*\.(pdf|docx?)/i, base: "https://elhovo.bg/", from: "2023-11-01" },
   VID30: { name: "Ново село", pages: () => [1, 2, 3, 4, 5, 6, 7, 8].map((n) => `https://obshtina-novoselo.com/bg/?cat=11${n > 1 ? `&paged=${n}` : ""}`), whole: true, sub: /href="(https:\/\/obshtina-novoselo\.com\/bg\/\?p=\d+)"/g, base: "https://obshtina-novoselo.com/bg/", from: "2023-11-01" },
   VRC20: { name: "Козлодуй", render: true, pages: () => { const b = "https://kozloduy.bg/wps/portal/municipality-kozloduy/municipal-council/protocols-and-decisions-obs-2023-2027/decisions"; return [b, ...Array.from({ length: 9 }, (_, i) => `${b}?query=&cP=${i + 2}`)]; }, sub: /href="(https:\/\/kozloduy\.bg\/wps\/portal\/municipality-kozloduy\/municipal-council\/protocols-and-decisions-obs-2023-2027\/decisions\/[\w.-]+)"/g, inline: true, protoDate: true, base: "https://kozloduy.bg/", from: "2023-11-01", auto: true },
+  BGS09: { name: "Карнобат", pages: () => ["https://obskarnobat.acstre.com/section-18-content.html"], whole: true, unnumbered: true, fileRe: /протокол/i, base: "https://obskarnobat.acstre.com/", from: "2023-11-01", auto: true },
   VTR32: { name: "Сухиндол", render: true, pages: () => { const b = "https://suhindol.bg/wps/portal/municipality-suhindol/municipal-council/protocols-and-decisions/decisions/decision23-27"; return [b, ...[2, 3, 4, 5, 6, 7, 8].map((p) => `${b}?query=&cP=${p}`)]; }, whole: true, fileRe: /Решени|Протокол/i, base: "https://suhindol.bg/", from: "2023-11-01" },
   SFO09: { name: "Годеч", pages: () => ["https://www.godech.bg/obshtinski-savet/resheniya"], sub: /href="(\/obshtinski-savet\/resheniya\/(?:193|188|181|175)-[^"]+)"/g, whole: true, fileRe: /\.(pdf|docx?|rar|zip)(\?|\s|$)/i, base: "https://www.godech.bg/", from: "2023-11-01" },
   VID22: { name: "Кула", render: true, pages: () => { const b = "https://staging.egov.bg/wps/portal/kula/municipality-kula/municipal-council/protocols-and-decisions/decisions"; return [b, ...[2, 3, 4, 5, 6].map((p) => `${b}?query=&cP=${p}`)]; }, whole: true, fileRe: /Решени/i, base: "https://staging.egov.bg/", from: "2023-11-01" },
@@ -1345,6 +1346,28 @@ function elhovoSplit(raw, url) {
   }
   return ds;
 }
+
+// Протоколи, в които решенията нямат номер („Р Е Ш Е Н И Е:“ след всяка точка, Карнобат): номерираме ги „протокол-поредно“.
+function unnumberedSplit(text, f) {
+  const pn = (f.t + " " + decodeURIComponent(f.u)).match(/(?:№|N)\s*(\d+)/)?.[1] ?? "x";
+  const date = dateOf(f.t) ?? dateOf(text.slice(0, 1500));
+  const parts = text.split(/\n\s*Р\s*Е\s*Ш\s*Е\s*Н\s*И\s*[ЕЯ]\s*:?\s*\n/);
+  const out = [];
+  for (let i = 1; i < parts.length; i++) {
+    const h = parts[i - 1].slice(-2500), body0 = parts[i];
+    const tm = [...h.matchAll(/относно:?\s*([^\n]{8,400})/gi)].at(-1);
+    let title = tm ? tm[1].split(/\s*Вх\.?\s*№|\s*\/\s*вх/i)[0].trim() : "";
+    const t = h.match(/(\d+)\s*глас\S*\s*[„"“”]?\s*за\s*[“”"]?,?\s*(\d+)\s*(?:глас\S*\s*)?[„"“”]?\s*против[“”"]?,?\s*(\d+)\s*(?:глас\S*\s*)?[„"“”\s]*въздърж/i);
+    let body = ws(body0.split(/\n\s*ПО\s+\S+\s+ТОЧКА|\n\s*(?:ЗА\s+)?ПРЕДСЕДАТЕЛ НА ОБЩИНСКИ/)[0]);
+    if (!title) title = body.replace(/^Общински съвет[^:]{0,300}?(?:Р\s*Е\s*Ш\s*И|реши)\s*:?\s*/i, "").slice(0, 200);
+    out.push({ number: `${pn}-${i}`, date, url: f.u, title: title.slice(0, 400), rapporteur: null,
+      tally: t ? { for: +t[1], against: +t[2], abstain: +t[3], method: /поименно/.test(h.slice(-600)) ? "named" : "open" } : null,
+      result: /^\s*(1\.\s*)?не\s+(приема|одобрява|дава)/i.test(body) || (t && +t[1] <= +t[2] + +t[3]) ? "rejected" : "adopted",
+      tags: TAGS.filter(([, re]) => re.test(title + " " + body.slice(0, 300))).map(([k]) => k).slice(0, 2),
+      text: body.length > 900 ? body.slice(0, 900).replace(/\s+\S*$/, "") + " …" : body });
+  }
+  return out;
+}
 function splitDecisions(text, url, fallbackDate) {
   const t = text.replace(/\f/g, "\n");
   const head = dateOf(t.slice(0, 800).match(/проведено\s+на\s+([^\n/]{6,40})/i)?.[1] ?? "") ?? dateOf((t.match(/П\s*Р\s*О\s*Т\s*О\s*К\s*О\s*Л[\s\S]{0,200}/i) ?? [""])[0]) ?? fallbackDate;
@@ -1454,7 +1477,7 @@ async function filesGeneric(code, S, prev) {
       tx = tx.replace(/(^|\n)\s*[РP]\s*[ЕE]\s*[ШW]\s*[ЕE]\s*[НH]\s*[ИI]\s*[ЕE]\s*(?:[№N][!2sоo°Qq]?|No|[ХЖМ][еоaа]?)\s*(?=\d)/g, "$1РЕШЕНИЕ № ");
       if (process.env.DEBUG && !tx.trim()) console.log("DBG empty", f.u.slice(0, 120), buf.length, JSON.stringify(buf.subarray(0, 160).toString("latin1")));
       if (S.pre) tx = S.pre(tx);
-      const ds = S.reshi ? splitReshi(tx, f.u) : S.elhovo ? elhovoSplit(tx, f.u) : splitDecisions(tx, f.u, dateOf(f.t));
+      const ds = S.unnumbered ? unnumberedSplit(tx, f) : S.reshi ? splitReshi(tx, f.u) : S.elhovo ? elhovoSplit(tx, f.u) : splitDecisions(tx, f.u, dateOf(f.t));
       if (process.env.DEBUG) { const hs = [...tx.matchAll(/[^\n]{0,30}Р\s*Е\s*Ш\s*Е\s*Н\s*И\s*Е[^\n]{0,40}/gi)]; console.log("DBG heads", hs.length, ds.length, JSON.stringify(hs.slice(0, 40).map((m) => m[0]))); }
       if (process.env.DEBUG) { const k = Math.max(0, tx.search(/\s(?:-|–|в|0|П|В)\s*\n/) - 1200); console.log("DBG file", kind, ds.length, k, JSON.stringify(tx.slice(k, k + 1800).replace(/ {3,}/g, "  "))); }
       // Един файл = едно решение, а номерът е само във връзката („Решение 331“).
