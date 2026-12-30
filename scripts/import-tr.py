@@ -126,6 +126,14 @@ if os.path.exists("data/tr/priority-bse.json"): prio |= set(json.load(open("data
 if os.path.exists("content/person-firms.json"):
     for v in json.load(open("content/person-firms.json"))["people"].values(): prio |= {e[:9] for e in v.get("eiks", [])}
 eiks = sorted(set(tot) | prio, key=lambda e: (e not in prio, -tot.get(e, 0)))
+# След тях — длъжниците към НАП (публичният списък по чл. 182 ДОПК), първо най-големите: за седалището (община).
+import glob
+debt = {}
+for f in glob.glob("data/proc/nap-debtors/[0-9]*.json"):
+    for e, v in json.load(open(f)).items():
+        if re.fullmatch(r"\d{9}", e[:9]): debt[e[:9]] = max(debt.get(e[:9], 0), v[2] or 0)
+have = set(eiks)
+eiks += sorted((e for e in debt if e not in have), key=lambda e: -debt[e])
 print("Изпълнители в базата:", len(eiks))
 cutoff = (date.today() - timedelta(days=REFRESH)).isoformat()
 todo = [e for e in eiks if (load(e).get(e) or {}).get("fetched", "") < cutoff]

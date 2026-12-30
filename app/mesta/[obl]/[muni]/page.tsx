@@ -23,6 +23,7 @@ import { KzkList } from "@/components/KzkList";
 import { TenderCancel } from "@/components/TenderCancel";
 import { MuniPopulation } from "@/components/MuniPopulation";
 import { MuniSubsidies } from "@/components/MuniSubsidies";
+import { MuniNapDebtors } from "@/components/MuniNapDebtors";
 import { ConcessionList } from "@/components/Concessions";
 import { AdfiList } from "@/components/AdfiList";
 import { MuniPower } from "@/components/MuniPower";
@@ -199,6 +200,7 @@ export default async function MuniPage({ params }: { params: Promise<{ obl: stri
 
       <TenderCancel muni={m.code} />
       <MuniSubsidies code={m.code} />
+      <MuniNapDebtors code={m.code} name={m.name} />
 
       {conc.length > 0 && (
         <section id="koncesii" className="mb-12 scroll-mt-32 lg:scroll-mt-20">
