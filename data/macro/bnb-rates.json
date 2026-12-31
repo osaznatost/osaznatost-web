@@ -1,11 +1,11 @@
 {
- "updated": "2026-11-27",
- "period": "2026-10",
- "mortgage": 2.43,
- "consumer": 8.65,
- "deposit": 1.44,
+ "updated": "2026-12-31",
+ "period": "2026-11",
+ "mortgage": 2.41,
+ "consumer": 8.87,
+ "deposit": 1.54,
  "source": {
-  "title": "БНБ, лихвена статистика, октомври 2026",
-  "url": "https://bnb.bg/bnbweb/groups/public/documents/bnb_download/202610_s_irs_press_a1_bg.pdf"
+  "title": "БНБ, лихвена статистика, ноември 2026",
+  "url": "https://bnb.bg/bnbweb/groups/public/documents/bnb_download/202611_s_irs_press_a1_bg.pdf"
  }
 }
